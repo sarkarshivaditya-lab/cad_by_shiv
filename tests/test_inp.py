@@ -65,6 +65,24 @@ def test_export_rejects_degenerate_tetrahedron(tmp_path, steel):
         export_calculix_inp(mesh_path, tmp_path / "test.inp", steel)
 
 
+def test_export_degeneracy_check_uses_local_element_scale(tmp_path, steel):
+    mesh_path = tmp_path / "graded.msh"
+    points = np.array([
+        [0.0, 0.0, 0.0], [1.0, 0.0, 0.0],
+        [0.0, 1.0, 0.0], [0.0, 0.0, 1.0],
+        [1e6, 0.0, 0.0], [0.0, 1e6, 0.0],
+        [0.0, 0.0, 1e6], [0.0, 0.0, 0.0],
+    ])
+    meshio.write(
+        mesh_path,
+        meshio.Mesh(points, [("tetra", [[0, 1, 2, 3], [7, 4, 5, 6]])]),
+        file_format="gmsh",
+    )
+
+    result = export_calculix_inp(mesh_path, tmp_path / "graded.inp", steel)
+    assert result["tetrahedra"] == 2
+
+
 def test_export_normalizes_inverted_tetrahedron_before_pressure_face_numbering(tmp_path, steel):
     mesh_path = tmp_path / "inverted.msh"
     output_path = tmp_path / "inverted.inp"
