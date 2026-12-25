@@ -102,6 +102,7 @@ def test_export_cantilever_load_case(tmp_path, steel):
     assert "*CLOAD" in deck
     assert "2, 3, -1" in deck
     assert "*STATIC" in deck
+    assert "0.1, 1., 1e-5, 0.1" in deck
     assert "*NODE FILE" in deck and "U" in deck
     assert "*EL FILE" in deck and "S" in deck
 
