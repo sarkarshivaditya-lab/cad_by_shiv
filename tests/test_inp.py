@@ -25,7 +25,7 @@ def tetra_mesh(path, cell_type="tetra", node_count=4):
         [0.0, 0.0, 1.0],
     ] + [[0.5, 0.5, 0.5] for _ in range(node_count - 4)])
     cells = [(cell_type, np.arange(node_count).reshape(1, node_count))]
-    meshio.write(path, meshio.Mesh(points, cells))
+    meshio.write(path, meshio.Mesh(points, cells), file_format="gmsh")
 
 
 def test_export_linear_tetra_mesh(tmp_path, steel):
@@ -65,7 +65,7 @@ def test_export_rejects_degenerate_tetrahedron(tmp_path, steel):
         [2.0, 0.0, 0.0],
         [0.0, 1.0, 0.0],
     ])
-    meshio.write(mesh_path, meshio.Mesh(points, [("tetra", [[0, 1, 2, 3]])]))
+    meshio.write(\n        mesh_path,\n        meshio.Mesh(points, [("tetra", [[0, 1, 2, 3]])]),\n        file_format="gmsh",\n    )
 
     with pytest.raises(ValueError, match="degenerate"):
         export_calculix_inp(mesh_path, tmp_path / "test.inp", steel)
