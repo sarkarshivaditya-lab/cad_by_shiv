@@ -92,6 +92,18 @@ def main() -> None:
 
     total_force = sum(nodal_forces.values())
     expected_force = -PRESSURE_MPA * total_area
+
+    # Loads on the fixed x=min edge are especially important to inspect:
+    # these nodes are both on the pressure surface and fully constrained.
+    support_node_ids = set(
+        (np.flatnonzero(np.abs(points[:, 0] - points[:, 0].min()) <=
+                        max(float(np.ptp(points[:, 0])) * 1e-9, 1e-8)) + 1).tolist()
+    )
+    constrained_edge_force = sum(
+        force for node_id, force in nodal_forces.items()
+        if node_id in support_node_ids
+    )
+    free_surface_force = total_force - constrained_edge_force
     if not np.isclose(total_force, expected_force, rtol=1e-10, atol=1e-12):
         raise AssertionError(
             f"Equivalent nodal resultant is {total_force:.12g} N; "
@@ -124,6 +136,9 @@ def main() -> None:
     print(f"Reconstructed top area: {total_area:.9f} mm^2")
     print(f"Equivalent loaded nodes: {len(nodal_forces)}")
     print(f"Equivalent total force: {total_force:.12f} N")
+    print(f"Loaded nodes also on fixed x=min support: {len(support_node_ids.intersection(nodal_forces))}")
+    print(f"Load assigned to constrained support edge: {constrained_edge_force:.12f} N")
+    print(f"Load assigned to unconstrained part of top surface: {free_surface_force:.12f} N")
     print(f"Expected support reaction: {abs(total_force):.12f} N")
     print("Created:", NODAL_DECK)
 
