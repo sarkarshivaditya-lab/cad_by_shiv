@@ -3,7 +3,7 @@ import numpy as np
 import pytest
 
 from cadshiv.config import Material
-from cadshiv.inp import export_calculix_inp
+from cadshiv.inp import FixedSupport, NodalForce, export_calculix_inp
 
 
 @pytest.fixture
@@ -114,4 +114,105 @@ def test_export_rejects_nonpositive_cantilever_load(tmp_path, steel):
     with pytest.raises(ValueError, match="finite positive"):
         export_calculix_inp(
             mesh_path, tmp_path / "cantilever.inp", steel, cantilever_load_n=0
+        )
+
+
+def test_generic_support_and_arbitrary_force(tmp_path, steel):
+    mesh_path = tmp_path / "generic.msh"
+    output_path = tmp_path / "generic.inp"
+    tetra_mesh(mesh_path)
+
+    result = export_calculix_inp(
+        mesh_path,
+        output_path,
+        steel,
+        supports=[FixedSupport(axis="x", position="min")],
+        loads=[NodalForce(
+            axis="x", position="max", direction=(1, 2, -2), total_force_n=3.0
+        )],
+    )
+
+    deck = output_path.read_text()
+    assert result["support_nodes"] == 3
+    assert result["loaded_nodes"] == 1
+    assert "*NSET, NSET=SUPPORT_1" in deck
+    assert "*NSET, NSET=LOAD_1" in deck
+    assert "SUPPORT_1, 1, 3, 0." in deck
+    # Direction (1, 2, -2) is normalised; resultant magnitude remains 3 N.
+    assert "2, 1, 1" in deck
+    assert "2, 2, 2" in deck
+    assert "2, 3, -2" in deck
+
+
+def test_generic_selection_supports_all_axes(tmp_path, steel):
+    mesh_path = tmp_path / "generic.msh"
+    tetra_mesh(mesh_path)
+
+    for axis in ("x", "y", "z"):
+        output = tmp_path / f"{axis}.inp"
+        result = export_calculix_inp(
+            mesh_path,
+            output,
+            steel,
+            supports=[FixedSupport(axis=axis, position="min")],
+            loads=[NodalForce(
+                axis=axis, position="max", direction=(0, 0, -1), total_force_n=1.0
+            )],
+        )
+        assert result["support_nodes"] > 0
+        assert result["loaded_nodes"] > 0
+
+
+@pytest.mark.parametrize(
+    "support, load, message",
+    [
+        (FixedSupport(axis="q", position="min"),
+         NodalForce(axis="x", position="max", direction=(0, 0, -1), total_force_n=1),
+         "axis"),
+        (FixedSupport(axis="x", position="middle"),
+         NodalForce(axis="x", position="max", direction=(0, 0, -1), total_force_n=1),
+         "position"),
+        (FixedSupport(axis="x", position="min", tolerance=0),
+         NodalForce(axis="x", position="max", direction=(0, 0, -1), total_force_n=1),
+         "tolerance"),
+        (FixedSupport(axis="x", position="min"),
+         NodalForce(axis="x", position="max", direction=(0, 0, 0), total_force_n=1),
+         "nonzero"),
+    ],
+)
+def test_generic_boundary_conditions_validate_inputs(
+    tmp_path, steel, support, load, message
+):
+    mesh_path = tmp_path / "generic.msh"
+    tetra_mesh(mesh_path)
+    with pytest.raises(ValueError, match=message):
+        export_calculix_inp(
+            mesh_path, tmp_path / "generic.inp", steel,
+            supports=[support], loads=[load],
+        )
+
+
+def test_generic_boundary_conditions_reject_support_load_overlap(tmp_path, steel):
+    mesh_path = tmp_path / "generic.msh"
+    tetra_mesh(mesh_path)
+    with pytest.raises(ValueError, match="overlaps"):
+        export_calculix_inp(
+            mesh_path, tmp_path / "generic.inp", steel,
+            supports=[FixedSupport(axis="x", position="max")],
+            loads=[NodalForce(
+                axis="x", position="max", direction=(0, 0, -1), total_force_n=1
+            )],
+        )
+
+
+def test_generic_boundary_conditions_reject_mixed_api(tmp_path, steel):
+    mesh_path = tmp_path / "generic.msh"
+    tetra_mesh(mesh_path)
+    with pytest.raises(ValueError, match="either the legacy"):
+        export_calculix_inp(
+            mesh_path, tmp_path / "generic.inp", steel, cantilever_load_n=1,
+            supports=[FixedSupport(axis="x", position="min")],
+            loads=[NodalForce(
+                axis="x", position="max", direction=(0, 0, -1), total_force_n=1
+            )],
         )
