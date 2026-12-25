@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cad-by-shiv"
+version = "0.1.0"
+description = "Python structural FEA prototype for mechanical CAD"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { file = "LICENSE" }
+dependencies = ["gmsh>=4.12", "numpy>=1.26", "scipy>=1.12", "meshio>=5.3", "pyvista>=0.43", "vtk>=9.3", "streamlit>=1.35", "pandas>=2.2", "reportlab>=4.2"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.5"]
+
+[project.scripts]
+cadshiv = "cadshiv.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["cadshiv*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
