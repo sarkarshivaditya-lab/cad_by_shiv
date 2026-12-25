@@ -18,6 +18,8 @@ def mesh_step(step_path: str | Path, output_path: str | Path, element_size: floa
         gmsh.option.setNumber("General.Terminal", 0)
         gmsh.option.setNumber("Mesh.MeshSizeMin", element_size)
         gmsh.option.setNumber("Mesh.MeshSizeMax", element_size)
+        # Gmsh 2.2 is reliably supported by the meshio reader used by the exporter.
+        gmsh.option.setNumber("Mesh.MshFileVersion", 2.2)
         gmsh.model.add("cadshiv_mesh")
         gmsh.model.occ.importShapes(str(source), highestDimOnly=True)
         gmsh.model.occ.synchronize()
