@@ -183,6 +183,7 @@ def test_surface_pressure_exports_boundary_tetra_faces(tmp_path, steel):
     assert result["pressured_faces"] == 1
     assert "*ELSET, ELSET=PRESSURE_1" in deck
     assert "*DLOAD" in deck
+    assert "*NODE PRINT, NSET=SUPPORT_1, TOTALS=ONLY\nRF\n" in deck
     # For the fixture tetrahedron, the x-min boundary triangle is C3D4 face 4.
     assert "1, P4, 2.5" in deck
 
