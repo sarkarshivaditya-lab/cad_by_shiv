@@ -8,11 +8,12 @@ import gmsh
 
 
 def mesh_step(step_path: str | Path, output_path: str | Path, element_size: float) -> dict[str, int]:
+    if not math.isfinite(element_size) or element_size <= 0:
+        raise ValueError("Element size must be finite and positive.")
+
     source, destination = Path(step_path), Path(output_path)
     if not source.is_file():
         raise FileNotFoundError(source)
-    if not math.isfinite(element_size) or element_size <= 0:
-        raise ValueError("Element size must be finite and positive.")
     destination.parent.mkdir(parents=True, exist_ok=True)
     gmsh.initialize()
     try:
