@@ -47,11 +47,12 @@
 - [x] Total nodal force definitions with arbitrary 3D direction vectors
 - [x] Validate invalid axes, positions, tolerances, zero directions and support/load overlap
 - [ ] Add moment equilibrium verification and load-resultant reporting
-- [~] Coordinate-plane pressure loads exported as CalculiX C3D4 face pressures; solver verification pending
+- [x] Normalize negative signed-volume C3D4 connectivity before deck and pressure-face generation
+- [~] Coordinate-plane pressure loads exported as CalculiX C3D4 face pressures; solver force-equilibrium verification pending
 - [ ] Add geometric selection beyond coordinate-extreme faces
 - [ ] Add an independent benchmark with different support/load conditions
 
-Current generic BC support is deliberately limited: supports fully constrain all three translations; nodal forces are distributed equally across selected nodes; pressure is applied to exterior C3D4 facets whose three nodes lie on a coordinate-extreme plane. Pressure uses the material stress unit (MPa for mm geometry) and positive values act inward. Partial constraints, arbitrary CAD face identity, curved/non-planar pressure patches, and non-global coordinate systems are not supported.
+Exporter validation now rejects non-finite material properties and non-finite mesh target sizes, and normalizes inverted C3D4 connectivity before face numbering. These checks do not replace a CalculiX mesh-quality check. Current generic BC support is deliberately limited: supports fully constrain all three translations; nodal forces are distributed equally across selected nodes; pressure is applied to exterior C3D4 facets whose three nodes lie on a coordinate-extreme plane. Pressure uses the material stress unit (MPa for mm geometry) and positive values act inward. Partial constraints, arbitrary CAD face identity, curved/non-planar pressure patches, and non-global coordinate systems are not supported.
 
 ## Milestone 4 — Topology optimization
 
