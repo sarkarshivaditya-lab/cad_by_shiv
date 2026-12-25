@@ -151,6 +151,7 @@ def export_calculix_inp(
                 handle.write(", ".join(str(int(v)) for v in loaded_nodes[start:start + 16]) + "\n")
             handle.write("*STEP\n")
             handle.write("*STATIC\n")
+            handle.write("1., 1.\n")
             handle.write("*BOUNDARY\n")
             handle.write("FIXED, 1, 3, 0.\n")
             handle.write("*CLOAD\n")
