@@ -252,7 +252,7 @@ def export_calculix_inp(
                 face_nodes = {
                     int(node) + 1
                     for node in tetrahedra[element - 1][
-                        ((0, 1, 2), (0, 3, 1), (1, 3, 2), (2, 3, 0))[face - 1]
+                        list(((0, 1, 2), (0, 3, 1), (1, 3, 2), (2, 3, 0))[face - 1])
                     ]
                 }
                 if face_nodes.issubset(support_node_ids):
