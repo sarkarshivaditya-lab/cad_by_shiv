@@ -290,6 +290,8 @@ def export_calculix_inp(
             handle.write("*STEP\n*STATIC\n0.1, 1., 1e-5, 0.1\n*BOUNDARY\n")
             for set_name, _ in support_sets:
                 handle.write(f"{set_name}, 1, 3, 0.\n")
+            for set_name, _ in support_sets:
+                handle.write(f"*NODE PRINT, NSET={set_name}, TOTALS=ONLY\\nRF\\n")
             if load_sets:
                 handle.write("*CLOAD\n")
                 for _, nodes, direction, total_force in load_sets:
