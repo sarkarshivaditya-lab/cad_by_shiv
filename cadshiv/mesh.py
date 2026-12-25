@@ -1,7 +1,10 @@
 """Tetrahedral meshing for imported STEP solids."""
 from __future__ import annotations
+
 from pathlib import Path
+
 import gmsh
+
 
 def mesh_step(step_path: str | Path, output_path: str | Path, element_size: float) -> dict[str, int]:
     source, destination = Path(step_path), Path(output_path)
@@ -23,11 +26,12 @@ def mesh_step(step_path: str | Path, output_path: str | Path, element_size: floa
         gmsh.model.mesh.generate(3)
         gmsh.write(str(destination))
         node_tags, _, _ = gmsh.model.mesh.getNodes()
+        element_types, element_tags, _ = gmsh.model.mesh.getElements(3)
         tetrahedra = 0
-        for element_type, _, element_tags in gmsh.model.mesh.getElements(3):
+        for element_type, tags in zip(element_types, element_tags):
             _, dim, _, node_count, _, _ = gmsh.model.mesh.getElementProperties(element_type)
-            if dim == 3 and node_count in (4, 10):
-                tetrahedra += len(element_tags)
+            if dim == 3 and node_count == 4:
+                tetrahedra += len(tags)
         return {"nodes": len(node_tags), "tetrahedra": tetrahedra}
     finally:
         gmsh.finalize()
