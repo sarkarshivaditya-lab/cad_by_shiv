@@ -209,6 +209,17 @@ def export_calculix_inp(
     if np.any(np.abs(six_volumes) <= np.finfo(float).eps * scale**3 * 100):
         raise ValueError("Mesh contains degenerate or near-zero-volume tetrahedra.")
 
+    # CalculiX C3D4 connectivity must use a consistent positive orientation.
+    # Swapping the first two local nodes preserves the physical tetrahedron
+    # while making its signed volume positive. Face numbers are derived only
+    # after this normalisation, so pressure assignments follow the final deck.
+    inverted = six_volumes < 0
+    if np.any(inverted):
+        tetrahedra[inverted, 0], tetrahedra[inverted, 1] = (
+            tetrahedra[inverted, 1].copy(),
+            tetrahedra[inverted, 0].copy(),
+        )
+
     support_sets: list[tuple[str, np.ndarray]] = []
     load_sets: list[tuple[str, np.ndarray, np.ndarray, float]] = []
     pressure_sets: list[tuple[str, list[tuple[int, int]], float]] = []
