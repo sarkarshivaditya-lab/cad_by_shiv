@@ -1,6 +1,7 @@
 """Export linear tetrahedral Gmsh meshes to CalculiX input decks."""
 from __future__ import annotations
 
+import math
 import re
 from pathlib import Path
 
@@ -23,13 +24,21 @@ def export_calculix_inp(
     mesh_path: str | Path,
     output_path: str | Path,
     material: Material,
+    cantilever_load_n: float | None = None,
 ) -> dict[str, int]:
-    """Export a Gmsh mesh with linear tetrahedra as a CalculiX input deck.
+    """Export linear tetrahedra as a CalculiX input deck.
 
     Coordinates are written unchanged. The caller must ensure that the
     geometry length unit is consistent with the material stress unit
     (for example, mm with MPa).
+
+    When cantilever_load_n is supplied, create a benchmark load case:
+    constrain every node on the minimum-X face and distribute a downward
+    (negative global Z) force over every node on the maximum-X face.
+    This assumes an axis-aligned beam with X as its length and Z as its
+    vertical direction. It is a prototype benchmark, not a general BC tool.
     """
+
     source = Path(mesh_path)
     destination = Path(output_path)
 
@@ -39,6 +48,10 @@ def export_calculix_inp(
         raise ValueError("Input mesh and output deck must be different files.")
 
     material.validate()
+    if cantilever_load_n is not None and (
+        not math.isfinite(cantilever_load_n) or cantilever_load_n <= 0
+    ):
+        raise ValueError("Cantilever load must be a finite positive force in newtons.")
     mesh = meshio.read(source)
 
     points = np.asarray(mesh.points, dtype=float)
@@ -86,6 +99,22 @@ def export_calculix_inp(
     destination.parent.mkdir(parents=True, exist_ok=True)
     mat_name = _material_name(material.name)
 
+    fixed_nodes: np.ndarray | None = None
+    loaded_nodes: np.ndarray | None = None
+    if cantilever_load_n is not None:
+        x = points[:, 0]
+        x_min, x_max = float(x.min()), float(x.max())
+        span = x_max - x_min
+        if span <= 0:
+            raise ValueError("Cantilever mesh must have a nonzero X span.")
+        tolerance = max(span * 1e-9, 1e-8)
+        fixed_nodes = np.flatnonzero(np.abs(x - x_min) <= tolerance) + 1
+        loaded_nodes = np.flatnonzero(np.abs(x - x_max) <= tolerance) + 1
+        if len(fixed_nodes) == 0 or len(loaded_nodes) == 0:
+            raise ValueError("Could not identify both cantilever end-face node sets.")
+        if np.intersect1d(fixed_nodes, loaded_nodes).size:
+            raise ValueError("Cantilever fixed and loaded node sets overlap.")
+
     with destination.open("w", encoding="utf-8", newline="\n") as handle:
         handle.write("*HEADING\n")
         handle.write("CAD by Shiv - linear tetrahedral mesh\n")
@@ -112,4 +141,30 @@ def export_calculix_inp(
         )
         handle.write(f"*SOLID SECTION, ELSET=EALL, MATERIAL={mat_name}\n")
 
-    return {"nodes": len(points), "tetrahedra": len(tetrahedra)}
+        if cantilever_load_n is not None:
+            assert fixed_nodes is not None and loaded_nodes is not None
+            handle.write("*NSET, NSET=FIXED\n")
+            for start in range(0, len(fixed_nodes), 16):
+                handle.write(", ".join(str(int(v)) for v in fixed_nodes[start:start + 16]) + "\n")
+            handle.write("*NSET, NSET=LOAD_FACE\n")
+            for start in range(0, len(loaded_nodes), 16):
+                handle.write(", ".join(str(int(v)) for v in loaded_nodes[start:start + 16]) + "\n")
+            handle.write("*STEP\n")
+            handle.write("*STATIC\n")
+            handle.write("*BOUNDARY\n")
+            handle.write("FIXED, 1, 3, 0.\n")
+            handle.write("*CLOAD\n")
+            nodal_force = -cantilever_load_n / len(loaded_nodes)
+            for node_id in loaded_nodes:
+                handle.write(f"{int(node_id)}, 3, {nodal_force:.16g}\n")
+            handle.write("*NODE FILE\n")
+            handle.write("U\n")
+            handle.write("*EL FILE\n")
+            handle.write("S\n")
+            handle.write("*END STEP\n")
+
+    result = {"nodes": len(points), "tetrahedra": len(tetrahedra)}
+    if cantilever_load_n is not None:
+        result["fixed_face_nodes"] = len(fixed_nodes)
+        result["loaded_face_nodes"] = len(loaded_nodes)
+    return result
