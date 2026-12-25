@@ -32,6 +32,28 @@ streamlit run app.py
 
 On Apple Silicon, verify the CalculiX binary or container is ARM64-compatible. Do not assume x86 images run natively.
 
+## Cantilever mesh-convergence benchmark
+
+From the repository root, generate the reference STEP beam and run the full
+mesh/export/solve sequence:
+
+```bash
+python scripts/create_benchmark_beam.py
+python scripts/run_cantilever_benchmark.py
+python scripts/benchmark_report.py
+```
+
+The runner uses 3, 2, 1, 0.75 and 0.5 mm target mesh sizes, a 1 N downward
+free-end nodal load, a fully fixed x-min face, and the illustrative generic
+structural-steel material in `config/materials.json`. Meshes, input decks and
+CalculiX outputs are retained under `runs/`. The 0.5 mm case may require
+substantially more memory and solver time than the coarser cases.
+
+The report compares mean free-end displacement and sampled outer-fibre stress
+against Euler-Bernoulli beam theory and prints the support-force balance. This
+is a diagnostic benchmark for this geometry and loading only; it does not
+validate arbitrary parts, boundary conditions or material models.
+
 ## Units and materials
 Intended convention: N, mm, MPa. STEP unit metadata must be checked; this starter does not automatically normalize all CAD units. Values in `config/materials.json` are illustrative references, not certified allowables.
 
