@@ -25,3 +25,12 @@ def test_mesh_step_counts_linear_tetrahedra(tmp_path):
     assert result["nodes"] > 0
     assert result["tetrahedra"] > 0
     assert result["tetrahedra"] == tetra_count
+
+
+import pytest
+
+
+@pytest.mark.parametrize("element_size", [0, -1, float("nan"), float("inf")])
+def test_mesh_step_rejects_invalid_element_size(tmp_path, element_size):
+    with pytest.raises(ValueError, match="finite and positive"):
+        mesh_step(tmp_path / "missing.step", tmp_path / "out.msh", element_size)
