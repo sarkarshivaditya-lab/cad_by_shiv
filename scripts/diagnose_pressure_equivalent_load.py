@@ -109,7 +109,7 @@ def main() -> None:
         replacement += f"{node_id}, 3, {force_z:.16g}\n"
 
     updated_text, replacements = re.subn(
-        r"(?ims)^\\*DLOAD\\s*\\n.*?(?=^\\*|\\Z)",
+        r"(?ims)^\*DLOAD\s*\n.*?(?=^\*|\Z)",
         replacement,
         deck_text,
     )
