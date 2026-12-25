@@ -1,6 +1,11 @@
 import numpy as np
+import pytest
 
-from cadshiv.results import max_displacement, parse_frd
+from cadshiv.results import (
+    max_displacement,
+    parse_frd,
+    reconcile_support_reaction,
+)
 
 
 def frd_record(node_id, values):
@@ -40,3 +45,24 @@ def test_parse_frd_fixed_width_negative_values(tmp_path):
     assert np.isclose(max_displacement(fields["DISP"].values), np.linalg.norm(
         [-1.15198e-4, 2.34139e-6, -1.56088e-3]
     ))
+
+
+def test_reconcile_support_reaction_includes_constrained_node_load():
+    reported = np.array([0.0, 0.0, 0.099697430631])
+    constrained_load = np.array([0.0, 0.0, -0.000302569369])
+
+    result = reconcile_support_reaction(reported, constrained_load)
+
+    assert result == pytest.approx([0.0, 0.0, 0.1])
+
+
+@pytest.mark.parametrize(
+    "reaction, load",
+    [
+        ([1.0, 2.0], [0.0, 0.0, 0.0]),
+        ([1.0, 2.0, 3.0], [0.0, float("nan"), 0.0]),
+    ],
+)
+def test_reconcile_support_reaction_rejects_invalid_vectors(reaction, load):
+    with pytest.raises(ValueError):
+        reconcile_support_reaction(reaction, load)
