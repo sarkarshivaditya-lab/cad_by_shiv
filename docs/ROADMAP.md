@@ -12,7 +12,7 @@
 - [~] Result-to-mesh mapping: verified for the current exporter’s sequential node numbering; general ID-based mapping still needed
 - [~] Cantilever verification: 1 N reaction balance verified; three displacement mesh levels compared; 1 mm longitudinal stress samples within 3% of beam-theory values
 - [x] End-to-end run verified on Apple Silicon with CalculiX 2.23
-- [ ] Automate the three-mesh benchmark report and add regression tests
+- [~] Three-mesh benchmark report script added; local execution and regression tests pending
 - [ ] Formal mesh-convergence assessment (including stress convergence and a defensible stopping criterion)
 - [ ] Independent benchmark cases and additional equilibrium checks
 
@@ -28,7 +28,7 @@
 - [ ] Robust result-to-mesh mapping using explicit node IDs and supported result locations
 - [ ] Stress and displacement contour mapping with documented extrapolation/averaging
 - [ ] Persist units, model hash, material, loads, mesh settings, solver version and run metadata
-- [ ] Automated benchmark report with displacement, reaction and stress comparisons
+- [~] Automated benchmark report script added; pending local execution and regression tests
 - [ ] Streamlit results panel and reproducible PDF report
 - [ ] Unit and input validation across the full STEP-to-results workflow
 
