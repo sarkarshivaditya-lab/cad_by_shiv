@@ -247,10 +247,13 @@ def export_calculix_inp(
             if np.intersect1d(support_nodes, load_nodes).size:
                 raise ValueError(f"Support set {support_name} overlaps load set {load_name}.")
         for pressure_name, faces, _ in pressure_sets:
-            pressure_nodes = {node for element, face in faces
-                              for node in tetrahedra[element - 1][
-                                  ((0, 1, 2), (0, 3, 1), (1, 3, 2), (2, 3, 0))[face - 1]
-                              ]}
+            pressure_nodes = {
+                int(node) + 1
+                for element, face in faces
+                for node in tetrahedra[element - 1][
+                    ((0, 1, 2), (0, 3, 1), (1, 3, 2), (2, 3, 0))[face - 1]
+                ]
+            }
             if np.intersect1d(support_nodes, list(pressure_nodes)).size:
                 raise ValueError(
                     f"Support set {support_name} overlaps pressure set {pressure_name}."
