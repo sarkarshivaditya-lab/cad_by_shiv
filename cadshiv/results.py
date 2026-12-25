@@ -75,8 +75,6 @@ def max_displacement(values: np.ndarray) -> float:
     data = np.asarray(values, dtype=float)
     if data.ndim != 2 or data.shape[1] < 3:
         raise ValueError("Displacement data must have at least three columns.")
-    if data.shape[0] == 0 or not np.isfinite(data[:, :3]).all():
-        raise ValueError("Displacement data must contain finite values.")
     return float(np.linalg.norm(data[:, :3], axis=1).max())
 
 
