@@ -18,16 +18,21 @@ import numpy as np
 from cadshiv.results import parse_frd
 
 RUNS = Path("runs")
-MESH_SIZES_MM = (3.0, 2.0, 1.0)
+MESH_CASES = (
+    (3.0, "benchmark_cantilever"),
+    (2.0, "benchmark_2mm"),
+    (1.0, "benchmark_1mm"),
+    (0.75, "benchmark_075mm"),
+)
 BEAM_LENGTH_MM = 100.0
 BEAM_WIDTH_MM = 10.0
 BEAM_HEIGHT_MM = 10.0
+YOUNGS_MODULUS_MPA = 200_000.0
 LOAD_N = 1.0
 SECTION_X_MM = (5.0, 10.0, 20.0, 50.0)
 
 
-def _load_case(mesh_size_mm: float) -> tuple[np.ndarray, dict[str, object]]:
-    stem = f"benchmark_{mesh_size_mm:g}mm"
+def _load_case(stem: str) -> tuple[np.ndarray, dict[str, object]]:
     mesh_path = RUNS / f"{stem}.msh"
     frd_path = RUNS / f"{stem}.frd"
     if not mesh_path.is_file() or not frd_path.is_file():
@@ -101,7 +106,7 @@ def _section_stress(
 def main() -> None:
     second_moment = BEAM_WIDTH_MM * BEAM_HEIGHT_MM**3 / 12
     theory_deflection = (
-        LOAD_N * BEAM_LENGTH_MM**3 / (3 * 200_000.0 * second_moment)
+        LOAD_N * BEAM_LENGTH_MM**3 / (3 * YOUNGS_MODULUS_MPA * second_moment)
     )
     print("Cantilever benchmark comparison (mm, N, MPa)")
     print(f"Euler-Bernoulli tip-deflection reference: {-theory_deflection:.8f} mm")
@@ -110,18 +115,32 @@ def main() -> None:
     print("-----|-------|-----------------------|--------------------")
 
     loaded: dict[float, tuple[np.ndarray, dict[str, object]]] = {}
-    for size in MESH_SIZES_MM:
-        points, fields = _load_case(size)
+    for size, stem in MESH_CASES:
+        points, fields = _load_case(stem)
         loaded[size] = (points, fields)
         uz = _mean_free_end_uz(points, fields["DISP"].values)
         error = abs(abs(uz) - theory_deflection) / theory_deflection * 100
         print(f"{size:>4g} | {len(points):>5} | {uz:>21.8f} | {error:>17.2f}%")
 
     print()
+    print("Change in mean free-end displacement between successive refinements")
+    ordered_sizes = [size for size, _ in MESH_CASES]
+    previous_size = ordered_sizes[-2]
+    previous_uz = _mean_free_end_uz(
+        loaded[previous_size][0], loaded[previous_size][1]["DISP"].values
+    )
+    finest_size = ordered_sizes[-1]
+    finest_uz = _mean_free_end_uz(
+        loaded[finest_size][0], loaded[finest_size][1]["DISP"].values
+    )
+    change = abs(finest_uz - previous_uz) / abs(finest_uz) * 100
+    print(f"{previous_size:g} mm -> {finest_size:g} mm: {change:.2f}%")
+
+    print()
     print("Outer-fibre |SXX| comparison; FEA and theory use the same section-band nodes")
     print("Mesh | x target | FEA max (MPa) | Theory max (MPa) | Error | Nodes")
     print("-----|----------|---------------|-----------------|-------|------")
-    for size in MESH_SIZES_MM:
+    for size, _ in MESH_CASES:
         points, fields = loaded[size]
         sxx = fields["STRESS"].values[:, 0]
         for target_x in SECTION_X_MM:
@@ -132,14 +151,15 @@ def main() -> None:
                 f"{theory:>15.5f} | {error:>5.2f}% | {count:>4}"
             )
 
-    reaction = _reaction_z(RUNS / "benchmark_1mm.dat")
     print()
-    if reaction is None:
-        print("1 mm support reaction: not found in benchmark_1mm.dat")
-    else:
-        print(f"1 mm fixed-end reaction Z: {reaction:+.8f} N")
-        print(f"Applied load Z: {-LOAD_N:+.8f} N")
-        print(f"Vertical force imbalance: {abs(reaction - LOAD_N):.3e} N")
+    for size, stem in ((1.0, "benchmark_1mm"), (0.75, "benchmark_075mm")):
+        reaction = _reaction_z(RUNS / f"{stem}.dat")
+        if reaction is None:
+            print(f"{size:g} mm support reaction: not found in {stem}.dat")
+        else:
+            print(f"{size:g} mm fixed-end reaction Z: {reaction:+.8f} N")
+            print(f"Applied load Z: {-LOAD_N:+.8f} N")
+            print(f"Vertical force imbalance: {abs(reaction - LOAD_N):.3e} N")
 
     print()
     print(
