@@ -65,7 +65,11 @@ def test_export_rejects_degenerate_tetrahedron(tmp_path, steel):
         [2.0, 0.0, 0.0],
         [0.0, 1.0, 0.0],
     ])
-    meshio.write(\n        mesh_path,\n        meshio.Mesh(points, [("tetra", [[0, 1, 2, 3]])]),\n        file_format="gmsh",\n    )
+    meshio.write(
+        mesh_path,
+        meshio.Mesh(points, [("tetra", [[0, 1, 2, 3]])]),
+        file_format="gmsh",
+    )
 
     with pytest.raises(ValueError, match="degenerate"):
         export_calculix_inp(mesh_path, tmp_path / "test.inp", steel)
