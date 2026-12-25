@@ -1,0 +1,83 @@
+# Project Progress Log
+
+Last updated: 2026-12-25
+Branch: `feat/surface-pressure-loads`
+Pull request: [#2](https://github.com/sarkarshivaditya-lab/cad_by_shiv/pull/2)
+
+## Current state
+
+The automated cantilever mesh-convergence benchmark has completed successfully on the development machine using CalculiX 2.23.
+
+Benchmark setup:
+- Geometry: 100 × 10 × 10 mm rectangular cantilever.
+- Material: generic illustrative structural steel; Young's modulus 200,000 MPa and Poisson's ratio 0.30.
+- Load: 1 N downward.
+- Element formulation: linear tetrahedral C3D4.
+- Units used in the report: mm, N, MPa.
+
+## Latest benchmark results
+
+Euler–Bernoulli analytical tip-displacement reference: **−0.00200000 mm**.
+
+| Target mesh size (mm) | Nodes | Tetrahedra | Mean free-end Uz (mm) | Error vs. beam theory |
+|---:|---:|---:|---:|---:|
+| 3.0 | 695 | 2,106 | −0.00156113 | 21.94% |
+| 2.0 | 1,688 | 6,070 | −0.00175596 | 12.20% |
+| 1.0 | 9,570 | 43,398 | −0.00192954 | 3.52% |
+| 0.75 | 20,605 | 99,889 | −0.00195917 | 2.04% |
+| 0.5 | 61,832 | 325,099 | −0.00198192 | 0.90% |
+
+The change in mean free-end displacement between the 0.75 mm and 0.5 mm cases is 1.15%.
+
+### Outer-fibre bending stress comparison
+
+FEA and beam-theory values were compared using the same section-band nodes. Relative errors for the 0.5 mm mesh:
+
+| Section x (mm) | Relative error |
+|---:|---:|
+| 5 | 0.62% |
+| 10 | 0.68% |
+| 20 | 0.42% |
+| 50 | 0.13% |
+
+### Force equilibrium
+
+All five mesh cases reported:
+- Applied vertical load: −1.0 N.
+- Fixed-end vertical reaction: +1.0 N.
+- Vertical force imbalance: 0 N at the report's displayed precision.
+
+## Interpretation and limitations
+
+These results are encouraging evidence that this specific cantilever model converges toward its analytical displacement and bending-stress references as the mesh is refined. They are not evidence of general accuracy for arbitrary parts.
+
+Current benchmark limitations:
+- Linear elastic analysis only.
+- First-order C3D4 tetrahedral elements.
+- Nodal-extrapolated stress output.
+- Axis-aligned cantilever geometry and loading assumptions.
+- No validation of contact, plasticity, buckling, fatigue, or complex boundary conditions.
+- This prototype is not certified engineering software and must not be used as the sole basis for safety-critical design decisions.
+
+## Application/UI status
+
+The recent work has focused on the solver pipeline, benchmark automation, and numerical checks. The new benchmark workflow is currently driven through scripts; it has **not yet been integrated into the application UI**. Do not expect new visible UI screens from this milestone.
+
+## Next work session
+
+1. Add a second validation case: a 3D block under uniaxial compression, with analytical displacement and stress references.
+2. Add mesh-quality and element-distortion checks, with explicit thresholds and tests.
+3. Review benchmark assumptions and validation evidence before broadening claims about accuracy.
+4. Then plan application integration: STEP import, material selection, loads and constraints, mesh inspection, solver execution, displacement and von Mises stress visualisation, reaction reporting, and an analysis report.
+
+## Reproduction commands
+
+Run from the repository root with the project virtual environment active:
+
+```bash
+python scripts/create_benchmark_beam.py
+python scripts/run_cantilever_benchmark.py
+python scripts/benchmark_report.py
+```
+
+The geometry-generation command is included for reproducibility; it need not be rerun if the benchmark STEP file already exists and is correct.
