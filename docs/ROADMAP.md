@@ -10,13 +10,12 @@
 - [x] Cantilever benchmark boundary-condition and load-set generation
 - [x] FRD fixed-width displacement and stress parser
 - [~] Result-to-mesh mapping: verified for the current exporter's sequential node numbering; general ID-based mapping still needed
-- [~] Cantilever verification: displacement compared at four mesh sizes; reaction balance checked at 1 mm; longitudinal stress sampled at 3, 2 and 1 mm
+- [x] Cantilever displacement comparison at four mesh sizes
+- [x] Cantilever support reaction balance at 1 mm and 0.75 mm
+- [~] Stress comparison at four mesh sizes using extrapolated nodal SXX; integration-point stress convergence still needed
 - [x] End-to-end run verified on Apple Silicon with CalculiX 2.23
-- [x] Three-mesh benchmark report executed locally; 18 automated tests passed before the latest report-script extension
-- [x] Benchmark report extended to include 0.75 mm and the original 3 mm filename; local execution pending
-- [ ] Check 0.75 mm reaction-force balance and longitudinal stress against beam theory
-- [ ] Formal mesh-convergence assessment, including stress convergence and a documented stopping criterion
-- [ ] Independent benchmark cases and additional equilibrium checks
+- [ ] Formal mesh-convergence assessment with a documented stopping criterion
+- [ ] Independent benchmark cases and additional force/moment equilibrium checks
 
 **Current cantilever benchmark (100 × 10 × 10 mm, generic steel, 1 N downward end-face load):**
 
@@ -29,9 +28,8 @@
 
 - Euler–Bernoulli tip-deflection reference: -0.00200000 mm.
 - Mean free-end displacement changed by approximately 1.51% between the 1 mm and 0.75 mm meshes. This meets the project's provisional 2% displacement-change target for this benchmark only; it is not a general convergence standard.
-- The 3, 2 and 1 mm outer-fibre longitudinal stress samples at x = 5, 10, 20 and 50 mm show improving agreement with beam theory; the 1 mm sample errors are approximately 2.1–3.7%.
-- Fixed-end reaction at 1 mm: approximately (0, 0, +1) N, balancing the applied -1 N Z load. The 0.75 mm reaction has not yet been checked.
-- Stress values are extrapolated nodal output, not raw integration-point values. Stress convergence at 0.75 mm remains unverified.
+- At 0.75 mm, outer-fibre longitudinal stress sample errors at x = 5, 10, 20 and 50 mm are approximately 0.29%, 0.60%, 0.12% and 1.59%, respectively. These are extrapolated nodal SXX values, not raw integration-point stresses.
+- Fixed-end reaction at 1 mm and 0.75 mm is approximately (0, 0, +1) N, balancing the applied -1 N Z load to displayed precision.
 - These are prototype benchmark observations, not proof of general solver accuracy or engineering validation.
 
 ## Milestone 2 — Results and reproducibility
@@ -44,10 +42,16 @@
 
 ## Milestone 3 — General boundary conditions and loads
 
-- [ ] Replace axis-aligned cantilever assumptions with reusable geometric selection for supports and loads
-- [ ] Define and validate coordinate systems and load directions
-- [ ] Support clear load semantics (total force versus pressure/traction) and verify resultant forces and moments
-- [ ] Add independent benchmark geometries before broadening supported workflows
+- [x] Coordinate-extreme face selection on X, Y and Z axes
+- [x] Fully fixed support definitions
+- [x] Total nodal force definitions with arbitrary 3D direction vectors
+- [x] Validate invalid axes, positions, tolerances, zero directions and support/load overlap
+- [ ] Add moment equilibrium verification and load-resultant reporting
+- [ ] Add pressure/traction loads based on actual selected surface area
+- [ ] Add geometric selection beyond coordinate-extreme faces
+- [ ] Add an independent benchmark with different support/load conditions
+
+Current generic BC support is deliberately limited: supports fully constrain all three translations, and forces are distributed equally across selected nodes. It does not yet support partial constraints, pressure/traction, arbitrary CAD face identity, or coordinate systems other than global XYZ.
 
 ## Milestone 4 — Topology optimization
 
