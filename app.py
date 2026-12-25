@@ -1,0 +1,51 @@
+"""Streamlit starter UI for CAD inspection and tetrahedral meshing."""
+from __future__ import annotations
+from pathlib import Path
+import tempfile
+import streamlit as st
+from cadshiv.config import load_materials
+from cadshiv.geometry import inspect_step
+from cadshiv.mesh import mesh_step
+
+ROOT = Path(__file__).parent
+st.set_page_config(page_title="CAD by Shiv | Structural FEA", layout="wide")
+st.title("CAD by Shiv")
+st.caption("Structural simulation prototype · STEP → mesh → FEA")
+st.warning("Prototype only. Confirm units, material data, loads, supports and mesh convergence. Not a safety certification tool.")
+
+materials = load_materials(ROOT / "config" / "materials.json")
+with st.sidebar:
+    st.header("Setup")
+    element_size = st.number_input("Target element size (STEP units)", 0.1, 100.0, 5.0, 0.5)
+    material = st.selectbox("Material reference", list(materials))
+    st.caption(materials[material].description)
+
+upload = st.file_uploader("Upload a STEP file", type=["step", "stp"])
+if upload:
+    with tempfile.TemporaryDirectory(prefix="cadshiv-") as folder:
+        step = Path(folder) / upload.name
+        step.write_bytes(upload.getvalue())
+        try:
+            info = inspect_step(step)
+            a, b, c = st.columns(3)
+            a.metric("Solid volumes", info.solid_count)
+            b.metric("Surfaces", info.surface_count)
+            c.metric("CAD volume (model units³)", f"{info.volume:,.2f}")
+            st.json({"bounding_box": info.bounds, "volume": info.volume,
+                     "note": "Units follow the imported STEP file; verify before analysis."})
+            if st.button("Generate 3D tetrahedral mesh", type="primary"):
+                mesh_path = Path(folder) / "component.msh"
+                counts = mesh_step(step, mesh_path, float(element_size))
+                st.success(f"Mesh generated: {counts['nodes']:,} nodes and {counts['tetrahedra']:,} tetrahedra.")
+                st.info("Next integration: explicit physical surface groups, CalculiX element sets and validated load transfer.")
+        except Exception as exc:
+            st.error(f"CAD processing failed: {exc}")
+else:
+    st.info("Upload a STEP model to inspect geometry and generate its mesh.")
+
+st.subheader("Implementation status")
+st.markdown("""
+- Implemented: STEP inspection, tetrahedral mesh generation, material validation, solver launcher, analytical checks, PDF helper.
+- Not yet validated end-to-end: Gmsh-to-CalculiX element/set export and FRD-to-mesh result mapping.
+- Future: topology optimization, fatigue, nonlinear analysis and manufacturing constraints.
+""")
