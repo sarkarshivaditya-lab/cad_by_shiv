@@ -65,6 +65,35 @@ def test_export_rejects_degenerate_tetrahedron(tmp_path, steel):
         export_calculix_inp(mesh_path, tmp_path / "test.inp", steel)
 
 
+def test_export_normalizes_inverted_tetrahedron_before_pressure_face_numbering(tmp_path, steel):
+    mesh_path = tmp_path / "inverted.msh"
+    output_path = tmp_path / "inverted.inp"
+    points = np.array([
+        [0.0, 0.0, 0.0],
+        [1.0, 0.0, 0.0],
+        [0.0, 1.0, 0.0],
+        [0.0, 0.0, 1.0],
+    ])
+    # Swapping the first two nodes gives this tetrahedron negative signed volume.
+    meshio.write(
+        mesh_path,
+        meshio.Mesh(points, [("tetra", [[1, 0, 2, 3]])]),
+        file_format="gmsh",
+    )
+
+    export_calculix_inp(
+        mesh_path,
+        output_path,
+        steel,
+        supports=[FixedSupport(axis="z", position="max")],
+        pressures=[SurfacePressure(axis="x", position="min", pressure_mpa=2.5)],
+    )
+
+    deck = output_path.read_text()
+    assert "1, 1, 2, 3, 4" in deck
+    assert "1, P4, 2.5" in deck
+
+
 def test_export_rejects_input_output_collision(tmp_path, steel):
     mesh_path = tmp_path / "same.msh"
     tetra_mesh(mesh_path)
