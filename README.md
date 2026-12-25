@@ -35,6 +35,11 @@ On Apple Silicon, verify the CalculiX binary or container is ARM64-compatible. D
 ## Units and materials
 Intended convention: N, mm, MPa. STEP unit metadata must be checked; this starter does not automatically normalize all CAD units. Values in `config/materials.json` are illustrative references, not certified allowables.
 
+## Reaction-force accounting
+A pressure or nodal load can include nodes that also belong to a fully constrained support. In the pressure benchmark on `feat/surface-pressure-loads`, CalculiX's `*NODE PRINT, TOTALS=ONLY` support total did not include the applied-load contribution at the shared constrained edge nodes. The measured difference matched that edge's equivalent nodal load (0.000302569369 N in the 0.1 N benchmark).
+
+The helper `cadshiv.results.reconcile_support_reaction` performs the corresponding vector accounting: complete support reaction = reported support RF minus applied load on constrained nodes. Supply the constrained-node load vector independently; the helper does not infer it from a pressure definition or FRD file, and it does not validate equilibrium or the FE solution. Do not apply this adjustment blindly to other CalculiX versions, output modes, element types or load cases. Verify the reaction balance for each benchmark.
+
 ## CAD model licensing
 No third-party model is included. Record title, source, author, license/version, retrieval date and attribution requirements in `assets/SOURCES.md`. Public availability does not imply public-domain rights.
 
