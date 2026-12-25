@@ -12,8 +12,8 @@
 - [~] Result-to-mesh mapping: verified for the current exporter's sequential node numbering; general ID-based mapping still needed
 - [~] Cantilever verification: displacement compared at four mesh sizes; reaction balance checked at 1 mm; longitudinal stress sampled at 3, 2 and 1 mm
 - [x] End-to-end run verified on Apple Silicon with CalculiX 2.23
-- [x] Three-mesh benchmark report executed locally; 18 automated tests pass
-- [ ] Extend benchmark report to include 0.75 mm and resolve the 3 mm filename alias without manual copies
+- [x] Three-mesh benchmark report executed locally; 18 automated tests passed before the latest report-script extension
+- [x] Benchmark report extended to include 0.75 mm and the original 3 mm filename; local execution pending
 - [ ] Check 0.75 mm reaction-force balance and longitudinal stress against beam theory
 - [ ] Formal mesh-convergence assessment, including stress convergence and a documented stopping criterion
 - [ ] Independent benchmark cases and additional equilibrium checks
