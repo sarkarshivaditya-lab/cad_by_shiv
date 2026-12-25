@@ -247,17 +247,18 @@ def export_calculix_inp(
             if np.intersect1d(support_nodes, load_nodes).size:
                 raise ValueError(f"Support set {support_name} overlaps load set {load_name}.")
         for pressure_name, faces, _ in pressure_sets:
-            pressure_nodes = {
-                int(node) + 1
-                for element, face in faces
-                for node in tetrahedra[element - 1][
-                    ((0, 1, 2), (0, 3, 1), (1, 3, 2), (2, 3, 0))[face - 1]
-                ]
-            }
-            if np.intersect1d(support_nodes, list(pressure_nodes)).size:
-                raise ValueError(
-                    f"Support set {support_name} overlaps pressure set {pressure_name}."
-                )
+            support_node_ids = set(int(node) for node in support_nodes)
+            for element, face in faces:
+                face_nodes = {
+                    int(node) + 1
+                    for node in tetrahedra[element - 1][
+                        ((0, 1, 2), (0, 3, 1), (1, 3, 2), (2, 3, 0))[face - 1]
+                    ]
+                }
+                if face_nodes.issubset(support_node_ids):
+                    raise ValueError(
+                        f"Pressure face in {pressure_name} is fully constrained by {support_name}."
+                    )
 
     destination.parent.mkdir(parents=True, exist_ok=True)
     mat_name = _material_name(material.name)
