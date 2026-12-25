@@ -23,6 +23,7 @@ MESH_CASES = (
     (2.0, "benchmark_2mm"),
     (1.0, "benchmark_1mm"),
     (0.75, "benchmark_075mm"),
+    (0.5, "benchmark_05mm"),
 )
 BEAM_LENGTH_MM = 100.0
 BEAM_WIDTH_MM = 10.0
@@ -152,7 +153,7 @@ def main() -> None:
             )
 
     print()
-    for size, stem in ((1.0, "benchmark_1mm"), (0.75, "benchmark_075mm")):
+    for size, stem in MESH_CASES:
         reaction = _reaction_z(RUNS / f"{stem}.dat")
         if reaction is None:
             print(f"{size:g} mm support reaction: not found in {stem}.dat")
