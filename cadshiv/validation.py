@@ -3,8 +3,8 @@ from __future__ import annotations
 import math
 
 def cantilever_tip_deflection(force_n: float, length_mm: float, youngs_modulus_mpa: float, second_moment_mm4: float) -> float:
-    if min(length_mm, youngs_modulus_mpa, second_moment_mm4) <= 0:
-        raise ValueError("Length, modulus and second moment must be positive.")
+    if min(force_n, length_mm, youngs_modulus_mpa, second_moment_mm4) <= 0:
+        raise ValueError("Force, length, modulus and second moment must be positive.")
     return force_n * length_mm**3 / (3.0 * youngs_modulus_mpa * second_moment_mm4)
 
 def cantilever_max_bending_stress(force_n: float, length_mm: float, extreme_fiber_mm: float, second_moment_mm4: float) -> float:
