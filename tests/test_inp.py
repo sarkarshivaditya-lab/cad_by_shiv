@@ -213,7 +213,7 @@ def test_surface_pressure_rejects_non_boundary_plane(tmp_path, steel):
 def test_surface_pressure_rejects_support_overlap(tmp_path, steel):
     mesh_path = tmp_path / "pressure.msh"
     tetra_mesh(mesh_path)
-    with pytest.raises(ValueError, match="overlaps pressure set"):
+    with pytest.raises(ValueError, match="fully constrained by"):
         export_calculix_inp(
             mesh_path, tmp_path / "pressure.inp", steel,
             supports=[FixedSupport(axis="x", position="min")],
