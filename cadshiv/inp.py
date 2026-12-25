@@ -205,8 +205,15 @@ def export_calculix_inp(
     b = points[tetrahedra[:, 2]] - points[tetrahedra[:, 0]]
     c = points[tetrahedra[:, 3]] - points[tetrahedra[:, 0]]
     six_volumes = np.einsum("ij,ij->i", a, np.cross(b, c))
-    scale = max(float(np.ptp(points, axis=0).max()), 1.0)
-    if np.any(np.abs(six_volumes) <= np.finfo(float).eps * scale**3 * 100):
+    # Scale the degeneracy threshold to each element, not the whole model.
+    # A global bounding-box scale can incorrectly reject small valid elements
+    # in long or strongly graded meshes.
+    edge_vectors = (a, b, c, b - a, c - a, c - b)
+    local_scales = np.maximum.reduce(
+        [np.linalg.norm(edge, axis=1) for edge in edge_vectors]
+    )
+    volume_tolerances = np.finfo(float).eps * local_scales**3 * 100
+    if np.any(np.abs(six_volumes) <= volume_tolerances):
         raise ValueError("Mesh contains degenerate or near-zero-volume tetrahedra.")
 
     # CalculiX C3D4 connectivity must use a consistent positive orientation.
