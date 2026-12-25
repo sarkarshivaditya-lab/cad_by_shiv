@@ -1,4 +1,4 @@
-"""Parser for supported fixed-width nodal records in CalculiX FRD files."""
+"""Parser and utilities for CalculiX result data."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -75,4 +75,29 @@ def max_displacement(values: np.ndarray) -> float:
     data = np.asarray(values, dtype=float)
     if data.ndim != 2 or data.shape[1] < 3:
         raise ValueError("Displacement data must have at least three columns.")
+    if data.shape[0] == 0 or not np.isfinite(data[:, :3]).all():
+        raise ValueError("Displacement data must contain finite values.")
     return float(np.linalg.norm(data[:, :3], axis=1).max())
+
+
+def reconcile_support_reaction(
+    reported_reaction_n: np.ndarray | list[float] | tuple[float, float, float],
+    applied_load_on_constrained_nodes_n: np.ndarray | list[float] | tuple[float, float, float],
+) -> np.ndarray:
+    """Account for applied nodal loads located on fully constrained nodes.
+
+    In the observed CalculiX TOTALS=ONLY benchmark, the printed support RF
+    total omitted the applied-load contribution at nodes that were both
+    loaded and fully constrained. Under that convention, the complete
+    support reaction is RF minus the applied load on those constrained nodes.
+
+    Inputs and output are global XYZ force vectors in newtons. This helper
+    performs force accounting only; it does not validate the FE solution.
+    """
+    reaction = np.asarray(reported_reaction_n, dtype=float)
+    constrained_load = np.asarray(applied_load_on_constrained_nodes_n, dtype=float)
+    if reaction.shape != (3,) or constrained_load.shape != (3,):
+        raise ValueError("Reaction and constrained-node load must be XYZ vectors.")
+    if not np.isfinite(reaction).all() or not np.isfinite(constrained_load).all():
+        raise ValueError("Reaction and constrained-node load must be finite.")
+    return reaction - constrained_load
