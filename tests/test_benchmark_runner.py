@@ -1,6 +1,10 @@
+import importlib.util
 from pathlib import Path
 
-import scripts.run_cantilever_benchmark as benchmark
+MODULE_PATH = Path(__file__).resolve().parents[1] / "scripts" / "run_cantilever_benchmark.py"
+SPEC = importlib.util.spec_from_file_location("run_cantilever_benchmark", MODULE_PATH)
+benchmark = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(benchmark)
 
 
 def test_run_case_meshes_exports_and_solves_in_order(tmp_path, monkeypatch):
