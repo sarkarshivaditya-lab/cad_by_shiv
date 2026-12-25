@@ -81,3 +81,36 @@ def test_export_rejects_input_output_collision(tmp_path, steel):
 
     with pytest.raises(ValueError, match="different files"):
         export_calculix_inp(mesh_path, mesh_path, steel)
+
+
+def test_export_cantilever_load_case(tmp_path, steel):
+    mesh_path = tmp_path / "cantilever.msh"
+    output_path = tmp_path / "cantilever.inp"
+    tetra_mesh(mesh_path)
+
+    result = export_calculix_inp(
+        mesh_path, output_path, steel, cantilever_load_n=1.0
+    )
+
+    assert result["fixed_face_nodes"] == 3
+    assert result["loaded_face_nodes"] == 1
+    deck = output_path.read_text()
+    assert "*NSET, NSET=FIXED" in deck
+    assert "*NSET, NSET=LOAD_FACE" in deck
+    assert "*BOUNDARY" in deck
+    assert "FIXED, 1, 3, 0." in deck
+    assert "*CLOAD" in deck
+    assert "2, 3, -1" in deck
+    assert "*STATIC" in deck
+    assert "*NODE FILE" in deck and "U" in deck
+    assert "*EL FILE" in deck and "S" in deck
+
+
+def test_export_rejects_nonpositive_cantilever_load(tmp_path, steel):
+    mesh_path = tmp_path / "cantilever.msh"
+    tetra_mesh(mesh_path)
+
+    with pytest.raises(ValueError, match="finite positive"):
+        export_calculix_inp(
+            mesh_path, tmp_path / "cantilever.inp", steel, cantilever_load_n=0
+        )
