@@ -3,7 +3,7 @@ import numpy as np
 import pytest
 
 from cadshiv.config import Material
-from cadshiv.inp import FixedSupport, NodalForce, export_calculix_inp
+from cadshiv.inp import FixedSupport, NodalForce, SurfacePressure, export_calculix_inp
 
 
 @pytest.fixture
@@ -32,9 +32,7 @@ def test_export_linear_tetra_mesh(tmp_path, steel):
     mesh_path = tmp_path / "test.msh"
     output_path = tmp_path / "test.inp"
     tetra_mesh(mesh_path)
-
     result = export_calculix_inp(mesh_path, output_path, steel)
-
     assert result == {"nodes": 4, "tetrahedra": 1}
     content = output_path.read_text()
     assert "*NODE" in content
@@ -47,7 +45,6 @@ def test_export_linear_tetra_mesh(tmp_path, steel):
 def test_export_rejects_quadratic_tetrahedra(tmp_path, steel):
     mesh_path = tmp_path / "quadratic.msh"
     tetra_mesh(mesh_path, "tetra10", 10)
-
     with pytest.raises(ValueError, match="Unsupported 3D element types"):
         export_calculix_inp(mesh_path, tmp_path / "test.inp", steel)
 
@@ -60,17 +57,10 @@ def test_export_rejects_missing_mesh(tmp_path, steel):
 def test_export_rejects_degenerate_tetrahedron(tmp_path, steel):
     mesh_path = tmp_path / "degenerate.msh"
     points = np.array([
-        [0.0, 0.0, 0.0],
-        [1.0, 0.0, 0.0],
-        [2.0, 0.0, 0.0],
-        [0.0, 1.0, 0.0],
+        [0.0, 0.0, 0.0], [1.0, 0.0, 0.0],
+        [2.0, 0.0, 0.0], [0.0, 1.0, 0.0],
     ])
-    meshio.write(
-        mesh_path,
-        meshio.Mesh(points, [("tetra", [[0, 1, 2, 3]])]),
-        file_format="gmsh",
-    )
-
+    meshio.write(mesh_path, meshio.Mesh(points, [("tetra", [[0, 1, 2, 3]])]), file_format="gmsh")
     with pytest.raises(ValueError, match="degenerate"):
         export_calculix_inp(mesh_path, tmp_path / "test.inp", steel)
 
@@ -78,7 +68,6 @@ def test_export_rejects_degenerate_tetrahedron(tmp_path, steel):
 def test_export_rejects_input_output_collision(tmp_path, steel):
     mesh_path = tmp_path / "same.msh"
     tetra_mesh(mesh_path)
-
     with pytest.raises(ValueError, match="different files"):
         export_calculix_inp(mesh_path, mesh_path, steel)
 
@@ -87,11 +76,7 @@ def test_export_cantilever_load_case(tmp_path, steel):
     mesh_path = tmp_path / "cantilever.msh"
     output_path = tmp_path / "cantilever.inp"
     tetra_mesh(mesh_path)
-
-    result = export_calculix_inp(
-        mesh_path, output_path, steel, cantilever_load_n=1.0
-    )
-
+    result = export_calculix_inp(mesh_path, output_path, steel, cantilever_load_n=1.0)
     assert result["fixed_face_nodes"] == 3
     assert result["loaded_face_nodes"] == 1
     deck = output_path.read_text()
@@ -110,35 +95,25 @@ def test_export_cantilever_load_case(tmp_path, steel):
 def test_export_rejects_nonpositive_cantilever_load(tmp_path, steel):
     mesh_path = tmp_path / "cantilever.msh"
     tetra_mesh(mesh_path)
-
     with pytest.raises(ValueError, match="finite positive"):
-        export_calculix_inp(
-            mesh_path, tmp_path / "cantilever.inp", steel, cantilever_load_n=0
-        )
+        export_calculix_inp(mesh_path, tmp_path / "cantilever.inp", steel, cantilever_load_n=0)
 
 
 def test_generic_support_and_arbitrary_force(tmp_path, steel):
     mesh_path = tmp_path / "generic.msh"
     output_path = tmp_path / "generic.inp"
     tetra_mesh(mesh_path)
-
     result = export_calculix_inp(
-        mesh_path,
-        output_path,
-        steel,
+        mesh_path, output_path, steel,
         supports=[FixedSupport(axis="x", position="min")],
-        loads=[NodalForce(
-            axis="x", position="max", direction=(1, 2, -2), total_force_n=3.0
-        )],
+        loads=[NodalForce(axis="x", position="max", direction=(1, 2, -2), total_force_n=3.0)],
     )
-
     deck = output_path.read_text()
     assert result["support_nodes"] == 3
     assert result["loaded_nodes"] == 1
     assert "*NSET, NSET=SUPPORT_1" in deck
     assert "*NSET, NSET=LOAD_1" in deck
     assert "SUPPORT_1, 1, 3, 0." in deck
-    # Direction (1, 2, -2) is normalised; resultant magnitude remains 3 N.
     assert "2, 1, 1" in deck
     assert "2, 2, 2" in deck
     assert "2, 3, -2" in deck
@@ -147,17 +122,11 @@ def test_generic_support_and_arbitrary_force(tmp_path, steel):
 def test_generic_selection_supports_all_axes(tmp_path, steel):
     mesh_path = tmp_path / "generic.msh"
     tetra_mesh(mesh_path)
-
     for axis in ("x", "y", "z"):
-        output = tmp_path / f"{axis}.inp"
         result = export_calculix_inp(
-            mesh_path,
-            output,
-            steel,
+            mesh_path, tmp_path / f"{axis}.inp", steel,
             supports=[FixedSupport(axis=axis, position="min")],
-            loads=[NodalForce(
-                axis=axis, position="max", direction=(0, 0, -1), total_force_n=1.0
-            )],
+            loads=[NodalForce(axis=axis, position="max", direction=(0, 0, -1), total_force_n=1.0)],
         )
         assert result["support_nodes"] > 0
         assert result["loaded_nodes"] > 0
@@ -166,30 +135,17 @@ def test_generic_selection_supports_all_axes(tmp_path, steel):
 @pytest.mark.parametrize(
     "support, load, message",
     [
-        (FixedSupport(axis="q", position="min"),
-         NodalForce(axis="x", position="max", direction=(0, 0, -1), total_force_n=1),
-         "axis"),
-        (FixedSupport(axis="x", position="middle"),
-         NodalForce(axis="x", position="max", direction=(0, 0, -1), total_force_n=1),
-         "position"),
-        (FixedSupport(axis="x", position="min", tolerance=0),
-         NodalForce(axis="x", position="max", direction=(0, 0, -1), total_force_n=1),
-         "tolerance"),
-        (FixedSupport(axis="x", position="min"),
-         NodalForce(axis="x", position="max", direction=(0, 0, 0), total_force_n=1),
-         "nonzero"),
+        (FixedSupport(axis="q", position="min"), NodalForce(axis="x", position="max", direction=(0, 0, -1), total_force_n=1), "axis"),
+        (FixedSupport(axis="x", position="middle"), NodalForce(axis="x", position="max", direction=(0, 0, -1), total_force_n=1), "position"),
+        (FixedSupport(axis="x", position="min", tolerance=0), NodalForce(axis="x", position="max", direction=(0, 0, -1), total_force_n=1), "tolerance"),
+        (FixedSupport(axis="x", position="min"), NodalForce(axis="x", position="max", direction=(0, 0, 0), total_force_n=1), "nonzero"),
     ],
 )
-def test_generic_boundary_conditions_validate_inputs(
-    tmp_path, steel, support, load, message
-):
+def test_generic_boundary_conditions_validate_inputs(tmp_path, steel, support, load, message):
     mesh_path = tmp_path / "generic.msh"
     tetra_mesh(mesh_path)
     with pytest.raises(ValueError, match=message):
-        export_calculix_inp(
-            mesh_path, tmp_path / "generic.inp", steel,
-            supports=[support], loads=[load],
-        )
+        export_calculix_inp(mesh_path, tmp_path / "generic.inp", steel, supports=[support], loads=[load])
 
 
 def test_generic_boundary_conditions_reject_support_load_overlap(tmp_path, steel):
@@ -199,9 +155,7 @@ def test_generic_boundary_conditions_reject_support_load_overlap(tmp_path, steel
         export_calculix_inp(
             mesh_path, tmp_path / "generic.inp", steel,
             supports=[FixedSupport(axis="x", position="max")],
-            loads=[NodalForce(
-                axis="x", position="max", direction=(0, 0, -1), total_force_n=1
-            )],
+            loads=[NodalForce(axis="x", position="max", direction=(0, 0, -1), total_force_n=1)],
         )
 
 
@@ -212,7 +166,56 @@ def test_generic_boundary_conditions_reject_mixed_api(tmp_path, steel):
         export_calculix_inp(
             mesh_path, tmp_path / "generic.inp", steel, cantilever_load_n=1,
             supports=[FixedSupport(axis="x", position="min")],
-            loads=[NodalForce(
-                axis="x", position="max", direction=(0, 0, -1), total_force_n=1
-            )],
+            loads=[NodalForce(axis="x", position="max", direction=(0, 0, -1), total_force_n=1)],
+        )
+
+
+def test_surface_pressure_exports_boundary_tetra_faces(tmp_path, steel):
+    mesh_path = tmp_path / "pressure.msh"
+    output_path = tmp_path / "pressure.inp"
+    tetra_mesh(mesh_path)
+    result = export_calculix_inp(
+        mesh_path, output_path, steel,
+        supports=[FixedSupport(axis="z", position="max")],
+        pressures=[SurfacePressure(axis="x", position="min", pressure_mpa=2.5)],
+    )
+    deck = output_path.read_text()
+    assert result["pressured_faces"] == 1
+    assert "*ELSET, ELSET=PRESSURE_1" in deck
+    assert "*DLOAD" in deck
+    # For the fixture tetrahedron, the x-min boundary triangle is C3D4 face 4.
+    assert "1, P4, 2.5" in deck
+
+
+@pytest.mark.parametrize("pressure", [0, -1, float("inf"), float("nan")])
+def test_surface_pressure_rejects_invalid_magnitude(tmp_path, steel, pressure):
+    mesh_path = tmp_path / "pressure.msh"
+    tetra_mesh(mesh_path)
+    with pytest.raises(ValueError, match="finite and positive"):
+        export_calculix_inp(
+            mesh_path, tmp_path / "pressure.inp", steel,
+            supports=[FixedSupport(axis="z", position="max")],
+            pressures=[SurfacePressure(axis="x", position="min", pressure_mpa=pressure)],
+        )
+
+
+def test_surface_pressure_rejects_non_boundary_plane(tmp_path, steel):
+    mesh_path = tmp_path / "pressure.msh"
+    tetra_mesh(mesh_path)
+    with pytest.raises(ValueError, match="No exterior triangular faces"):
+        export_calculix_inp(
+            mesh_path, tmp_path / "pressure.inp", steel,
+            supports=[FixedSupport(axis="z", position="max")],
+            pressures=[SurfacePressure(axis="x", position="max", pressure_mpa=1)],
+        )
+
+
+def test_surface_pressure_rejects_support_overlap(tmp_path, steel):
+    mesh_path = tmp_path / "pressure.msh"
+    tetra_mesh(mesh_path)
+    with pytest.raises(ValueError, match="overlaps pressure set"):
+        export_calculix_inp(
+            mesh_path, tmp_path / "pressure.inp", steel,
+            supports=[FixedSupport(axis="x", position="min")],
+            pressures=[SurfacePressure(axis="x", position="min", pressure_mpa=1)],
         )
