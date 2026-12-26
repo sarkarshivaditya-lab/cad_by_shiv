@@ -19,21 +19,18 @@ from cadshiv.face_view import (
     selected_face_ids_from_event,
 )
 from cadshiv.faces import face_manifest_path, load_face_manifest
-from cadshiv.geometry import inspect_step
 from cadshiv.inp import NamedSurfacePressure
 
 ROOT = Path(__file__).parent
 
 
-def generate_mesh_isolated(step_path: Path, mesh_path: Path, element_size: float) -> dict:
-    """Run native Gmsh meshing in a child interpreter, not Streamlit's script thread."""
+def run_gmsh_worker(*args: str) -> dict:
+    """Run every native Gmsh operation outside the Streamlit process."""
     command = [
         sys.executable,
         "-X", "faulthandler",
         "-m", "cadshiv.mesh_worker",
-        str(step_path),
-        str(mesh_path),
-        str(element_size),
+        *args,
     ]
     try:
         result = subprocess.run(
@@ -45,20 +42,29 @@ def generate_mesh_isolated(step_path: Path, mesh_path: Path, element_size: float
             check=False,
         )
     except subprocess.TimeoutExpired as exc:
-        raise RuntimeError("Mesh generation exceeded the 300-second time limit.") from exc
+        raise RuntimeError("CAD processing exceeded the 300-second time limit.") from exc
 
     if result.returncode != 0:
         details = result.stderr.strip() or result.stdout.strip() or "No diagnostic output."
         raise RuntimeError(
-            f"Isolated mesh worker exited with code {result.returncode}:\n{details}"
+            f"Isolated Gmsh worker exited with code {result.returncode}:\\n{details}"
         )
     try:
         return json.loads(result.stdout.strip().splitlines()[-1])
     except (json.JSONDecodeError, IndexError) as exc:
         raise RuntimeError(
-            "Mesh worker returned an invalid result.\n"
-            f"stdout: {result.stdout}\nstderr: {result.stderr}"
+            "Gmsh worker returned an invalid result.\\n"
+            f"stdout: {result.stdout}\\nstderr: {result.stderr}"
         ) from exc
+
+
+def inspect_step_isolated(step_path: Path) -> dict:
+    return run_gmsh_worker("inspect", str(step_path))
+
+
+def generate_mesh_isolated(step_path: Path, mesh_path: Path, element_size: float) -> dict:
+    return run_gmsh_worker("mesh", str(step_path), str(mesh_path), str(element_size))
+
 st.set_page_config(page_title="CAD by Shiv | Structural FEA", layout="wide")
 st.title("CAD by Shiv")
 st.caption("Structural simulation prototype · STEP → mesh → FEA")
@@ -84,13 +90,13 @@ if upload:
         step = Path(folder) / Path(upload.name).name
         step.write_bytes(upload_bytes)
         try:
-            info = inspect_step(step)
+            info = inspect_step_isolated(step)
             a, b, c = st.columns(3)
-            a.metric("Solid volumes", info.solid_count)
-            b.metric("Surfaces", info.surface_count)
-            c.metric("CAD volume (model units³)", f"{info.volume:,.2f}")
+            a.metric("Solid volumes", info["solid_count"])
+            b.metric("Surfaces", info["surface_count"])
+            c.metric("CAD volume (model units³)", f"{info["volume"]:,.2f}")
             st.json({
-                "bounding_box": info.bounds,
+                "bounding_box": info["bounds"],
                 "volume": info.volume,
                 "note": "Units follow the imported STEP file; verify before analysis.",
             })
