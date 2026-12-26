@@ -267,10 +267,15 @@ def main() -> None:
     print(f"Mean top-face FEA Uz:                   {mean_top_uz:.9g} mm")
     print(f"Mean +X-face FEA Ux:                    {mean_xmax_ux:.9g} mm")
 
-    if not np.allclose(
-        imbalance, np.zeros(3), rtol=1e-7, atol=REACTION_TOLERANCE_N
-    ):
-        raise AssertionError("Reconciled support reaction does not balance multi-face pressure.")
+    reaction_error = float(np.linalg.norm(imbalance))
+    reaction_scale = float(np.linalg.norm(applied_resultant))
+    reaction_tolerance = max(REACTION_TOLERANCE_N, 1e-7 * reaction_scale)
+    if reaction_error > reaction_tolerance:
+        raise AssertionError(
+            "Reconciled support reaction does not balance multi-face pressure: "
+            f"error {reaction_error:.6g} N exceeds tolerance "
+            f"{reaction_tolerance:.6g} N."
+        )
     print(
         "\nPASS: multi-face CAD selection, pressure resultants, displacement "
         "directions, and 3D force equilibrium passed."
