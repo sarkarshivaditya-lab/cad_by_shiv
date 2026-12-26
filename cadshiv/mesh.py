@@ -20,9 +20,12 @@ def mesh_step(
     refinement_edges: tuple[int, ...] = (),
     refinement_size: float | None = None,
     refinement_radius: float = 4.0,
+    element_order: int = 1,
 ) -> dict[str, int | float | str]:
     if not math.isfinite(element_size) or element_size <= 0:
         raise ValueError("Element size must be finite and positive.")
+    if element_order not in {1, 2}:
+        raise ValueError("element_order must be 1 (linear) or 2 (quadratic).")
     if refinement_edges:
         if refinement_size is None or not math.isfinite(refinement_size) or refinement_size <= 0:
             raise ValueError("A finite positive refinement_size is required with refinement_edges.")
@@ -75,21 +78,28 @@ def mesh_step(
         if not gmsh.model.getEntities(3):
             raise ValueError("A closed solid STEP model is required.")
         gmsh.model.mesh.generate(3)
+        if element_order == 2:
+            gmsh.model.mesh.setOrder(2)
         gmsh.write(str(destination))
         node_tags, _, _ = gmsh.model.mesh.getNodes()
         element_types, element_tags, _ = gmsh.model.mesh.getElements(3)
         tetrahedra = 0
         for element_type, tags in zip(element_types, element_tags):
             _, dim, _, node_count, _, _ = gmsh.model.mesh.getElementProperties(element_type)
-            if dim == 3 and node_count == 4:
+            expected_nodes = 4 if element_order == 1 else 10
+            if dim == 3 and node_count == expected_nodes:
                 tetrahedra += len(tags)
 
         mesh = meshio.read(destination)
-        tetra_blocks = [cell.data for cell in mesh.cells if cell.type == "tetra"]
+        tetra_type = "tetra" if element_order == 1 else "tetra10"
+        tetra_blocks = [cell.data for cell in mesh.cells if cell.type == tetra_type]
         if not tetra_blocks:
-            raise ValueError("Generated mesh contains no linear C3D4 tetrahedra.")
+            raise ValueError(f"Generated mesh contains no {tetra_type} tetrahedra.")
+        # The existing quality metric is a corner-node geometric check. It
+        # does not certify curved midside-node Jacobians of C3D10 elements.
+        corner_tetrahedra = np.vstack(tetra_blocks)[:, :4]
         quality = assess_tetrahedral_mesh(
-            mesh.points[:, :3], np.vstack(tetra_blocks)
+            mesh.points[:, :3], corner_tetrahedra
         )
         if quality["status"] == "fail":
             raise ValueError(
@@ -117,7 +127,7 @@ def mesh_step(
             raise RuntimeError("Gmsh geometric entity tags were not preserved in the mesh.")
         triangle_tags = set()
         for cell, tags in zip(mesh.cells, geometrical):
-            if cell.type == "triangle":
+            if cell.type in {"triangle", "triangle6"}:
                 triangle_tags.update(int(tag) for tag in tags)
         manifest = collect_face_manifest(source, destination)
         missing_tags = {
@@ -132,6 +142,7 @@ def mesh_step(
         return {
             "nodes": len(node_tags),
             "tetrahedra": tetrahedra,
+            "element_order": element_order,
             "minimum_quality": quality["minimum_quality"],
             "mean_quality": quality["mean_quality"],
             "below_warning_elements": quality["below_warning_elements"],
