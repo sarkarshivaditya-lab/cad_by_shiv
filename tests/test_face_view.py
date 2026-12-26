@@ -51,3 +51,45 @@ def test_selected_face_ids_from_plotly_selection_event_deduplicates():
     }
 
     assert selected_face_ids_from_event(event) == ["face-a", "face-b"]
+def test_build_face_figure_hides_labels_by_default_and_shows_hover_details():
+    from cadshiv.face_view import build_face_figure
+
+    points = np.array([[0, 0, 0], [1, 0, 0], [0, 1, 0]])
+    surfaces = {"face-a": np.array([[0, 1, 2]])}
+    manifest = {"faces": [{
+        "face_id": "face-a",
+        "centre_of_mass": [1 / 3, 1 / 3, 0],
+        "surface_type": "Plane",
+        "area": 0.5,
+    }]}
+
+    figure = build_face_figure(points, surfaces, manifest)
+    marker = figure.data[-1]
+    assert marker.mode == "markers"
+    assert list(marker.customdata) == ["face-a"]
+    assert "Plane" in marker.hovertext[0]
+
+    labelled = build_face_figure(points, surfaces, manifest, show_face_ids=True)
+    assert labelled.data[-1].mode == "markers+text"
+
+
+def test_build_face_figure_highlights_selected_face_and_can_add_mesh_edges():
+    from cadshiv.face_view import build_face_figure
+
+    points = np.array([[0, 0, 0], [1, 0, 0], [0, 1, 0]])
+    surfaces = {"face-a": np.array([[0, 1, 2]])}
+    manifest = {"faces": [{
+        "face_id": "face-a",
+        "centre_of_mass": [1 / 3, 1 / 3, 0],
+        "surface_type": "Plane",
+        "area": 0.5,
+    }]}
+
+    figure = build_face_figure(
+        points, surfaces, manifest, ["face-a"],
+        show_mesh_edges=True, surface_opacity=0.5,
+    )
+    assert figure.data[0].color == "#f28e2b"
+    assert figure.data[0].opacity == 0.5
+    assert figure.data[1].name == "Surface mesh edges"
+    assert figure.data[-1].marker.color[0] == "#e4572e"
