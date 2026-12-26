@@ -266,11 +266,11 @@ if upload:
                     a.metric("Maximum displacement", f"{summary.max_displacement:.6g} model units")
                     b.metric("Mesh nodes", f"{summary.node_count:,}")
                     c.metric("Tetrahedra", f"{summary.element_count:,}")
-                    st.write(f"Support nodes: {summary.support_node_count:,} · Pressure facets: {summary.pressure_facet_count:,} · Applied pressure: {pressure_mpa:g} MPa")
+                    st.write(f"Support nodes: {summary.support_node_count:,} · Pressure facets: {summary.pressure_facet_count:,} · Pressure area: {summary.pressure_area:.6g} model units²")\n                    st.write(f"Applied resultant: ({summary.applied_force_n[0]:+.6g}, {summary.applied_force_n[1]:+.6g}, {summary.applied_force_n[2]:+.6g}) N")\n                    st.write(f"Reconciled support reaction: ({summary.support_reaction_n[0]:+.6g}, {summary.support_reaction_n[1]:+.6g}, {summary.support_reaction_n[2]:+.6g}) N")\n                    st.metric("Force-equilibrium residual", f"{summary.force_imbalance_norm_n:.3e} N")
                     if summary.max_von_mises_stress_mpa is not None:
                         st.metric("Maximum parsed von Mises stress", f"{summary.max_von_mises_stress_mpa:.6g} MPa")
                     st.download_button("Download CalculiX input deck", summary.deck_path.read_bytes(), "component.inp", mime="text/plain")
-                    st.warning("Stress is a scalar summary only. Reaction equilibrium, mesh convergence, yield margin and engineering safety are not certified by this prototype.")
+                    st.warning("Force equilibrium passed the numerical acceptance check for this load case. Stress is a scalar summary only; mesh convergence, yield margin and engineering safety are not certified by this prototype.")
             except Exception as exc:  # noqa: BLE001
                 st.error(f"Static analysis failed: {exc}")
 else:
@@ -281,6 +281,6 @@ st.markdown("""
 - Implemented: STEP inspection, tetrahedral meshing, interactive named CAD-face pressure and fixed-support selection.
 - Solver API: named CAD-face pressure and fixed-support export to CalculiX, with support/load overlap checks and unique reaction accounting.
 - Implemented: named-face pressure/support selection, CalculiX deck export, static solver execution and displacement/stress summaries.
-- Pending: reaction-equilibrium acceptance, spatial stress contours, multi-loadcase management and automated mesh-convergence studies.
+- Implemented: integrated named-face pressure resultant, constrained-node load accounting and solver-reaction equilibrium acceptance.\n- Pending: spatial stress contours, multi-loadcase management and automated mesh-convergence studies.
 - Future: topology optimization, fatigue, nonlinear analysis and manufacturing constraints.
 """)
