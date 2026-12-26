@@ -38,6 +38,8 @@ class StaticAnalysisSummary:
     force_imbalance_norm_n: float
     max_displacement: float
     max_von_mises_stress_mpa: float | None
+    p95_von_mises_stress_mpa: float | None
+    p99_von_mises_stress_mpa: float | None
 
 
 def parse_support_total_force(dat_path: str | Path) -> np.ndarray:
@@ -197,6 +199,8 @@ def run_named_face_static_analysis(
         )
 
     maximum_stress = None
+    p95_stress = None
+    p99_stress = None
     stress = fields.get("STRESS")
     if stress is not None and stress.values.ndim == 2 and stress.values.shape[1] >= 6:
         sx, sy, sz, txy, tyz, tzx = stress.values[:, :6].T
@@ -204,7 +208,11 @@ def run_named_face_static_analysis(
             0.5 * ((sx - sy) ** 2 + (sy - sz) ** 2 + (sz - sx) ** 2)
             + 3.0 * (txy**2 + tyz**2 + tzx**2)
         )
+        if not np.isfinite(von_mises).all():
+            raise ValueError("CalculiX FRD output contains non-finite von Mises stress.")
         maximum_stress = float(np.max(von_mises))
+        p95_stress = float(np.percentile(von_mises, 95))
+        p99_stress = float(np.percentile(von_mises, 99))
 
     return StaticAnalysisSummary(
         deck_path=deck,
@@ -220,4 +228,6 @@ def run_named_face_static_analysis(
         force_imbalance_norm_n=imbalance_norm,
         max_displacement=max_displacement(displacement.values),
         max_von_mises_stress_mpa=maximum_stress,
+        p95_von_mises_stress_mpa=p95_stress,
+        p99_von_mises_stress_mpa=p99_stress,
     )
