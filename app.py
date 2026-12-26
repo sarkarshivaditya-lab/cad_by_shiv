@@ -20,6 +20,7 @@ from cadshiv.face_view import (
 )
 from cadshiv.faces import face_manifest_path, load_face_manifest
 from cadshiv.inp import NamedFixedSupport, NamedSurfacePressure
+from cadshiv.workflow import run_named_face_static_analysis
 
 ROOT = Path(__file__).parent
 
@@ -110,7 +111,10 @@ if upload:
                 st.session_state["cad_surfaces"] = extract_face_surfaces(mesh, manifest)
                 st.session_state["cad_manifest"] = manifest
                 st.session_state["cad_mesh_counts"] = counts
+                st.session_state["cad_mesh_bytes"] = mesh_path.read_bytes()
+                st.session_state["cad_manifest_bytes"] = face_manifest_path(mesh_path).read_bytes()
                 st.session_state["cad_selected_face_ids"] = []
+                st.session_state["cad_support_face_ids"] = []
 
         except Exception as exc:  # noqa: BLE001
             st.error(f"CAD processing failed: {exc}")
