@@ -120,5 +120,9 @@ against the Euler-Bernoulli uniformly distributed-load reference, and
 reconciled support-force equilibrium. It then applies pressure to the
 opposite z-min face on the 1 mm mesh and verifies that the free-end
 displacement reverses sign. The runner retains each mesh, CalculiX deck and
-solver output under `runs/`. This remains a diagnostic benchmark, not
-engineering certification.
+solver output under `runs/`. The local CalculiX run passed: displacement error
+reduced from 21.328% at 3 mm to 0.784% at 0.5 mm, with 1.160% change between
+the two finest meshes. All cases integrated to −0.1 N over 1,000 mm² and
+passed the 1e−6 N force-equilibrium limit. The mirrored z-min case reversed
+the displacement sign as expected and also passed equilibrium. This remains
+a diagnostic benchmark, not engineering certification.
