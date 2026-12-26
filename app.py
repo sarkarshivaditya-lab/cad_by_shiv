@@ -1,15 +1,24 @@
-"""Streamlit starter UI for CAD inspection and tetrahedral meshing."""
+"""Streamlit interface for CAD inspection, meshing and named-face loading."""
 from __future__ import annotations
 
+import hashlib
 import tempfile
 from pathlib import Path
 
+import meshio
+import numpy as np
 import streamlit as st
 
 from cadshiv.config import load_materials
+from cadshiv.face_view import (
+    build_face_figure,
+    extract_face_surfaces,
+    selected_face_ids_from_event,
+)
 from cadshiv.faces import face_manifest_path, load_face_manifest
 from cadshiv.geometry import inspect_step
 from cadshiv.mesh import mesh_step
+from cadshiv.inp import NamedSurfacePressure
 
 ROOT = Path(__file__).parent
 st.set_page_config(page_title="CAD by Shiv | Structural FEA", layout="wide")
@@ -26,59 +35,130 @@ with st.sidebar:
 
 upload = st.file_uploader("Upload a STEP file", type=["step", "stp"])
 if upload:
+    upload_bytes = upload.getvalue()
+    upload_hash = hashlib.sha256(upload_bytes).hexdigest()
+    if st.session_state.get("cad_upload_hash") != upload_hash:
+        for key in ("cad_points", "cad_surfaces", "cad_manifest", "cad_mesh_counts", "cad_selected_face_ids"):
+            st.session_state.pop(key, None)
+        st.session_state["cad_upload_hash"] = upload_hash
+
     with tempfile.TemporaryDirectory(prefix="cadshiv-") as folder:
-        step = Path(folder) / upload.name
-        step.write_bytes(upload.getvalue())
+        step = Path(folder) / Path(upload.name).name
+        step.write_bytes(upload_bytes)
         try:
             info = inspect_step(step)
             a, b, c = st.columns(3)
             a.metric("Solid volumes", info.solid_count)
             b.metric("Surfaces", info.surface_count)
             c.metric("CAD volume (model units³)", f"{info.volume:,.2f}")
-            st.json({"bounding_box": info.bounds, "volume": info.volume,
-                     "note": "Units follow the imported STEP file; verify before analysis."})
+            st.json({
+                "bounding_box": info.bounds,
+                "volume": info.volume,
+                "note": "Units follow the imported STEP file; verify before analysis.",
+            })
+
             if st.button("Generate 3D tetrahedral mesh", type="primary"):
                 mesh_path = Path(folder) / "component.msh"
                 counts = mesh_step(step, mesh_path, float(element_size))
-                st.success(
-                    f"Mesh generated: {counts['nodes']:,} nodes, "
-                    f"{counts['tetrahedra']:,} tetrahedra and {counts['face_count']} identified CAD faces."
-                )
                 manifest = load_face_manifest(face_manifest_path(mesh_path))
-                st.subheader("Identified CAD faces")
-                st.caption(
-                    "Use these stable IDs with NamedSurfacePressure in the Python API. "
-                    "IDs are tied to this STEP geometry and mesh manifest."
-                )
-                st.dataframe(
-                    [
-                        {
-                            "face_id": face["face_id"],
-                            "surface": face["surface_type"],
-                            "area": face["area"],
-                            "centre_of_mass": tuple(round(value, 5) for value in face["centre_of_mass"]),
-                            "adjacent_solids": len(face["adjacent_volume_tags"]),
-                        }
-                        for face in manifest["faces"]
-                    ],
-                    use_container_width=True,
-                    hide_index=True,
-                )
-                st.info(
-                    "Programmatic named-face pressure export is available through "
-                    "NamedSurfacePressure. Interactive face picking is not yet implemented."
-                )
-        # This is the UI boundary for third-party CAD/mesh libraries. Their
-        # native bindings can raise library-specific exceptions; show the error
-        # in the app instead of terminating the Streamlit session.
+                mesh = meshio.read(mesh_path)
+                st.session_state["cad_points"] = np.asarray(mesh.points[:, :3], dtype=float)
+                st.session_state["cad_surfaces"] = extract_face_surfaces(mesh, manifest)
+                st.session_state["cad_manifest"] = manifest
+                st.session_state["cad_mesh_counts"] = counts
+                st.session_state["cad_selected_face_ids"] = []
+
         except Exception as exc:  # noqa: BLE001
             st.error(f"CAD processing failed: {exc}")
+
+    if st.session_state.get("cad_upload_hash") == upload_hash and "cad_manifest" in st.session_state:
+        counts = st.session_state["cad_mesh_counts"]
+        manifest = st.session_state["cad_manifest"]
+        faces = manifest["faces"]
+        face_by_id = {face["face_id"]: face for face in faces}
+        st.success(
+            f"Mesh generated: {counts['nodes']:,} nodes, "
+            f"{counts['tetrahedra']:,} tetrahedra and {len(faces)} identified CAD faces."
+        )
+        st.subheader("Interactive CAD-face selection")
+        st.caption(
+            "Drag a lasso around face-centre markers in the 3D view to select faces. "
+            "Use the list below to refine the selection. Selected faces are highlighted."
+        )
+
+        selected_ids = st.session_state.get("cad_selected_face_ids", [])
+        figure = build_face_figure(
+            st.session_state["cad_points"],
+            st.session_state["cad_surfaces"],
+            manifest,
+            selected_ids,
+        )
+        event = st.plotly_chart(
+            figure,
+            use_container_width=True,
+            key="cad_face_picker",
+            on_select="rerun",
+            selection_mode=("points",),
+        )
+        picked = selected_face_ids_from_event(event)
+        if picked:
+            valid_picked = [face_id for face_id in picked if face_id in face_by_id]
+            st.session_state["cad_selected_face_ids"] = list(dict.fromkeys(valid_picked))
+
+        options = [str(face["face_id"]) for face in faces]
+        labels = {
+            str(face["face_id"]): (
+                f"{face['surface_type']} · {face['area']:.4g} area · "
+                f"{str(face['face_id'])[:8]}"
+            )
+            for face in faces
+        }
+        selected_ids = st.multiselect(
+            "Selected CAD faces",
+            options=options,
+            format_func=lambda face_id: labels[face_id],
+            key="cad_selected_face_ids",
+        )
+        col_a, col_b = st.columns(2)
+        col_a.metric("Selected faces", len(selected_ids))
+        col_a.metric(
+            "Selected CAD area",
+            f"{sum(float(face_by_id[face_id]['area']) for face_id in selected_ids):,.4g}",
+        )
+        if col_b.button("Clear face selection"):
+            st.session_state["cad_selected_face_ids"] = []
+            st.rerun()
+
+        st.subheader("Named pressure assignment")
+        pressure_mpa = st.number_input(
+            "Inward pressure (MPa)",
+            min_value=0.000001,
+            value=0.1,
+            format="%.6g",
+            help="Positive pressure acts inward on the selected exterior CAD faces.",
+        )
+        if selected_ids:
+            pressure = NamedSurfacePressure(tuple(selected_ids), float(pressure_mpa))
+            st.code(
+                "NamedSurfacePressure(\n"
+                f"    face_ids={pressure.face_ids!r},\n"
+                f"    pressure_mpa={pressure.pressure_mpa!r},\n"
+                ")",
+                language="python",
+            )
+            st.caption(
+                "This selection is ready for the existing CalculiX exporter. "
+                "A complete solve still requires at least one support definition."
+            )
+        else:
+            st.info("Select one or more CAD faces to configure a named pressure load.")
 else:
     st.info("Upload a STEP model to inspect geometry and generate its mesh.")
 
 st.subheader("Implementation status")
 st.markdown("""
-- Implemented: STEP inspection, tetrahedral mesh generation, material validation, solver launcher, analytical checks, PDF helper.
-- Not yet validated end-to-end: Gmsh-to-CalculiX element/set export and FRD-to-mesh result mapping.
+- Implemented: STEP inspection, tetrahedral meshing, interactive named CAD-face selection and pressure-definition preview.
+- Existing solver API: named CAD-face pressure export with overlap checks and intersecting-support reaction accounting.
+- Not yet complete: interactive support selection, full load-case setup, solver execution and result visualization in this workflow.
 - Future: topology optimization, fatigue, nonlinear analysis and manufacturing constraints.
 """)
