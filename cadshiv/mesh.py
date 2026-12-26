@@ -39,7 +39,12 @@ def mesh_step(
     gmsh.initialize(interruptible=False)
     try:
         gmsh.option.setNumber("General.Terminal", 0)
-        gmsh.option.setNumber("Mesh.MeshSizeMin", element_size)
+        # Allow a background refinement field to request elements smaller
+        # than the global target. Without a field, retain a uniform target size.
+        gmsh.option.setNumber(
+            "Mesh.MeshSizeMin",
+            refinement_size if refinement_edges and refinement_size is not None else element_size,
+        )
         gmsh.option.setNumber("Mesh.MeshSizeMax", element_size)
         # MSH 2.2 is supported by the meshio reader and retains geometric tags.
         gmsh.option.setNumber("Mesh.MshFileVersion", 2.2)
