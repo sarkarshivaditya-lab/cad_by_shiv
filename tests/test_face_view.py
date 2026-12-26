@@ -114,7 +114,7 @@ def test_selected_face_ids_from_event_ignores_out_of_range_point_indices():
     event = {"selection": {"points": [{"point_index": 9}, {"point_index": -1}]}}
     assert selected_face_ids_from_event(event, ["face-a"]) == []
 
-def test_build_face_figure_adds_inward_pressure_cones_for_selected_faces():
+def test_build_face_figure_adds_visible_inward_pressure_arrowheads():
     from cadshiv.face_view import build_face_figure
 
     points = np.array([
@@ -131,15 +131,23 @@ def test_build_face_figure_adds_inward_pressure_cones_for_selected_faces():
     figure = build_face_figure(
         points, surfaces, manifest, ["face-a"], pressure_mpa=12.5
     )
-    cones = [trace for trace in figure.data if trace.type == "cone"]
-    assert len(cones) == 1
-    assert cones[0].name == "Pressure arrowheads"
-    assert "12.5 MPa" in cones[0].hovertemplate
-    assert any(trace.type == "scatter3d" and trace.name == "Inward pressure · 12.5 MPa" for trace in figure.data)
-    # The lower-Z exterior face has an outward normal of -Z.
-    # Positive pressure points inward, toward +Z.
-    assert cones[0].anchor == "tip"
-    assert cones[0].w[0] > 0
+    heads = [
+        trace for trace in figure.data
+        if trace.type == "mesh3d" and trace.name == "Pressure arrowheads"
+    ]
+    assert len(heads) == 1
+    assert len(heads[0].x) == 5
+    assert len(heads[0].i) == 4
+    assert heads[0].color == "#d62728"
+    assert any(
+        trace.type == "scatter3d"
+        and trace.name == "Inward pressure · 12.5 MPa"
+        for trace in figure.data
+    )
+    # The lower-Z face's outward normal is -Z. The arrow tip sits on
+    # the face and its base extends outward, so the visible arrow points +Z.
+    assert heads[0].z[0] == 0
+    assert heads[0].z[1] < 0
 
 
 def test_build_face_figure_does_not_add_pressure_cones_without_selection():
