@@ -113,3 +113,31 @@ are 0.0004 mm axial shortening and −1 MPa axial stress in the interior. The
 runner checks mean top-face displacement, mean interior SZZ, and bottom
 reaction equilibrium. It has been committed but **has not yet been executed
 locally**; its numerical tolerances are provisional until the first solver run.
+
+
+## P2: pressure mesh convergence and direction validation
+
+Added `scripts/run_pressure_convergence.py` to extend the pressure checks
+beyond the single 0.75 mm case. It runs the 100 x 10 x 10 mm cantilever
+under 0.0001 MPa pressure on the z-max face at 3, 2, 1, 0.75 and 0.5 mm
+target mesh sizes. Each case checks:
+
+- The selected exterior surface area and integrated pressure resultant.
+- The sign and magnitude of mean free-end displacement against the
+  Euler-Bernoulli uniformly distributed-load reference.
+- The support reaction after accounting for pressure loads on constrained
+  support nodes, with a 1e-6 N force-imbalance limit.
+- The displacement change between the two finest meshes, with a provisional
+  10% acceptance threshold.
+
+A mirrored 1 mm case applies the same positive pressure to the z-min face
+and verifies that inward pressure reverses the free-end displacement sign.
+The runner and its tolerances are implemented but **have not yet been run
+locally**. Do not treat P2 as passed until its CalculiX output is reviewed.
+
+Reproduction:
+
+```bash
+python scripts/run_pressure_convergence.py
+```
+
