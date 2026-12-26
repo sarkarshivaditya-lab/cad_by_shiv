@@ -86,3 +86,20 @@ reconciled force equilibrium. The runner retains its CalculiX input and output
 files under `runs/`. It is a diagnostic check for this specific model and
 must be executed locally with a compatible `ccx` binary before its results
 are treated as verified.
+
+
+## Uniaxial-compression benchmark
+
+Run the independent compression validation case with:
+
+```bash
+python scripts/run_compression_benchmark.py
+```
+
+The runner creates a 20 × 20 × 40 mm block, generates a 3 mm target C3D4
+mesh, fixes the bottom face and applies 1 MPa inward pressure to the top.
+It compares the mean top-face axial displacement with the 0.0002 mm
+uniaxial-elastic reference, samples interior SZZ against −1 MPa, and checks
+the bottom reaction against the 400 N applied resultant. Its first local
+CalculiX run is still pending; passing thresholds must be confirmed from
+actual solver output.
