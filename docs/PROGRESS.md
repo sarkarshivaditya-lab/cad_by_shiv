@@ -1,8 +1,8 @@
 # Project Progress Log
 
 Last updated: 2026-12-26
-Branch: `feat/surface-pressure-loads`
-Pull request: [#2](https://github.com/sarkarshivaditya-lab/cad_by_shiv/pull/2)
+Branch: `main`
+Merged implementation: [PR #3](https://github.com/sarkarshivaditya-lab/cad_by_shiv/pull/3)
 
 ## Current state
 
@@ -260,3 +260,23 @@ and pressure export by CAD face ID. The GitHub Actions run is the required
 execution gate for these new tests; local Gmsh/CalculiX execution was not
 available in this remote editing session. Do not mark solver-backed validation
 as passed until the workflow or a local run confirms it.
+
+
+## CAD face identity milestone merged
+
+The CAD face identity implementation and the preceding structural FEA
+milestones have been merged into `main` through PR #3. The merged code adds
+STEP face metadata, deterministic IDs for unchanged input, geometry
+fingerprints, mesh-hash provenance, unique-match reconciliation, named
+CAD-face pressure export and a Streamlit face inventory.
+
+The implementation deliberately does not claim full persistent topological
+naming after arbitrary CAD edits. Fingerprint reconciliation is only accepted
+when the match is unique; split/merge/history changes require a future
+history-aware CAD modeling layer.
+
+The repository now includes a GitHub Actions Python regression workflow.
+At merge time, no Actions run or local execution result was available from
+this remote session, so the newly added tests have not been reported as
+passing. Run `pytest -q` locally after pulling and review the new
+Gmsh/meshio geometric-tag integration before relying on named-face loads.
