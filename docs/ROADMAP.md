@@ -49,7 +49,12 @@
 - [ ] Add moment equilibrium verification and load-resultant reporting
 - [x] Normalize negative signed-volume C3D4 connectivity before deck and pressure-face generation
 - [~] Coordinate-plane pressure loads exported as CalculiX C3D4 face pressures; solver force-equilibrium verification pending
-- [ ] Add geometric selection beyond coordinate-extreme faces
+- [x] Enumerate STEP CAD faces and persist geometry fingerprints/face IDs alongside generated meshes
+- [x] Preserve Gmsh geometric surface tags through MSH 2.2 and meshio for boundary-triangle mapping
+- [x] Export uniform pressure to selected CAD face IDs using named C3D4 exterior facets
+- [x] Reconcile unchanged face geometry across re-import only when fingerprint matching is unique; flag ambiguous matches
+- [ ] Add interactive CAD-face picking and named face selection to the Streamlit workflow
+- [ ] Add history-aware persistent topological naming through an OCAF-enabled modeling workflow
 - [ ] Add an independent benchmark with different support/load conditions
 
 Exporter validation now rejects non-finite material properties and non-finite mesh target sizes, normalizes inverted C3D4 connectivity before face numbering, and scales the degenerate-element threshold to each tetrahedron rather than the global model bounds. These checks do not replace a CalculiX mesh-quality check. Current generic BC support is deliberately limited: supports fully constrain all three translations; nodal forces are distributed equally across selected nodes; pressure is applied to exterior C3D4 facets whose three nodes lie on a coordinate-extreme plane. Pressure uses the material stress unit (MPa for mm geometry) and positive values act inward. Partial constraints, arbitrary CAD face identity, curved/non-planar pressure patches, and non-global coordinate systems are not supported.
