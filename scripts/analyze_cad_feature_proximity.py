@@ -36,7 +36,10 @@ def _closest_entity(dim: int, entities: list[int], xyz: np.ndarray) -> tuple[int
     best_distance = float("inf")
     best_point = None
     for tag in entities:
-        closest, _ = gmsh.model.getClosestPoint(dim, tag, xyz.tolist())
+        if dim == 0:
+            closest = gmsh.model.getValue(0, tag, [])
+        else:
+            closest, _ = gmsh.model.getClosestPoint(dim, tag, xyz.tolist())
         point = np.asarray(closest[:3], dtype=float)
         distance = float(np.linalg.norm(point - xyz))
         if distance < best_distance:
