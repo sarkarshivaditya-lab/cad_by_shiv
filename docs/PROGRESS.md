@@ -222,3 +222,41 @@ PYTHONPATH=. pytest -q
 PYTHONPATH=. python scripts/run_pressure_convergence.py
 PYTHONPATH=. python scripts/run_compression_benchmark.py
 ```
+
+
+## CAD face identity and selection — implementation branch
+
+The CAD-face identity milestone is implemented on `feat/cad-face-identity`.
+The implementation uses Gmsh/OpenCASCADE surface entities already present in
+the STEP import pipeline; it does not transplant FreeCAD's application-level
+C++ topological naming subsystem.
+
+The mesher now records, for every dimension-2 CAD entity:
+- Gmsh entity tag and surface type.
+- Surface area, centre of mass, bounding box and adjacent volume tags.
+- A geometry fingerprint and deterministic face ID for the unchanged STEP
+  file/import.
+- SHA-256 hashes for the source STEP and generated mesh.
+
+A `.faces.json` sidecar is written next to each generated mesh. The mesher
+checks that every imported CAD face has surface triangles and that the
+Gmsh geometric entity tags survive the MSH 2.2 to meshio round trip.
+The exporter adds `NamedSurfacePressure`, which resolves face IDs through
+the sidecar and maps the tagged surface triangles to exterior C3D4 facets.
+Existing coordinate-extreme `SurfacePressure` calls remain supported.
+
+A reconciliation helper carries IDs across re-import only when the geometry
+fingerprint has exactly one match in both manifests. Duplicate or missing
+fingerprints remain explicitly ambiguous/unmatched. This is geometric
+matching, not guaranteed persistent topology: arbitrary CAD edits, splits,
+merges, or changed parameterization may invalidate correspondence. Full
+history-aware topological naming would require CAD modeling operations to
+provide evolution information, such as through an OCAF-based modeling
+workflow.
+
+Tests have been added for face metadata, geometric-tag preservation,
+deterministic IDs on unchanged STEP input, unique/ambiguous reconciliation,
+and pressure export by CAD face ID. The GitHub Actions run is the required
+execution gate for these new tests; local Gmsh/CalculiX execution was not
+available in this remote editing session. Do not mark solver-backed validation
+as passed until the workflow or a local run confirms it.
