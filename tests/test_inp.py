@@ -51,6 +51,32 @@ def test_export_linear_tetra_mesh(tmp_path, steel):
     assert "1, 1, 2, 3, 4" in content
 
 
+def test_export_limits_node_coordinate_field_width(tmp_path, steel):
+    mesh_path = tmp_path / "precision.msh"
+    output_path = tmp_path / "precision.inp"
+    points = np.array([
+        [0.0, 0.0, 0.0],
+        [1.0, 0.0, -8.480589967648076e-15],
+        [0.0, 1.0, 0.0],
+        [0.0, 0.0, 1.0],
+    ])
+    meshio.write(
+        mesh_path,
+        meshio.Mesh(points, [("tetra", [[0, 1, 2, 3]])]),
+        file_format="gmsh",
+    )
+
+    export_calculix_inp(mesh_path, output_path, steel)
+    lines = output_path.read_text().splitlines()
+    node_start = lines.index("*NODE") + 1
+    node_end = lines.index("*ELEMENT, TYPE=C3D4, ELSET=EALL")
+    node_rows = lines[node_start:node_end]
+
+    assert len(node_rows) == 4
+    assert all(len(field.strip()) <= 20 for row in node_rows for field in row.split(","))
+    assert any("-8.48058996765e-15" in row for row in node_rows)
+
+
 def test_export_rejects_quadratic_tetrahedra(tmp_path, steel):
     mesh_path = tmp_path / "quadratic.msh"
     tetra_mesh(mesh_path, "tetra10", 10)
