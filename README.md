@@ -391,3 +391,33 @@ one-variable exact comparison.
 
 The edge tag is tied to the unchanged STEP import topology. The current command
 assumes edge 63 is the lower cylindrical transition in the bracket STEP.
+
+
+### CAD edge tangent-continuity diagnostic
+
+Before interpreting a localized stress peak as a geometric singularity, inspect the
+tangent-plane relationship of the two CAD faces meeting at the edge. For the
+bracket model:
+
+```bash
+python scripts/analyze_cad_edge_continuity.py \
+  "$HOME/Desktop/result/New 3D_Bracket_Design_V1.STEP" \
+  --edge 63 --edge 12 --edge 55 \
+  --samples 41 \
+  --output runs/bracket-edge63-refinement-v3/cad_edge_continuity.csv
+```
+
+The report samples the edge interior and measures the angle between adjacent
+surface normals. It uses the absolute normal dot product, so the result measures
+the angle between tangent planes and is independent of face-normal orientation.
+A near-zero angle indicates tangent planes that agree within the stated
+tolerance; a larger angle indicates a tangent discontinuity or sharp junction.
+This does not assess curvature continuity (G1/G2), edge blending radius,
+manufacturing intent, or whether a stress field is mathematically singular.
+Inspect the actual CAD geometry and section views before drawing those conclusions.
+
+The current production solver/export path is C3D4-only. Second-order C3D10
+support is an investigation item and must not be assumed from a successful
+second-order Gmsh mesh alone. It requires verified node ordering, quadratic
+surface-pressure facet mapping, support-node mapping, solver compatibility,
+and a solver-backed benchmark before it can be used for bracket comparisons.
