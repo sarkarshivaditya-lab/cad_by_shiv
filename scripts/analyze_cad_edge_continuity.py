@@ -15,7 +15,7 @@ import numpy as np
 
 
 def _surface_normal_at(dim: int, tag: int, xyz: np.ndarray) -> np.ndarray:
-    closest, parameters = gmsh.model.getClosestPoint(dim, tag, xyz.tolist())
+    _, parameters = gmsh.model.getClosestPoint(dim, tag, xyz.tolist())
     if len(parameters) < 2:
         raise RuntimeError(f"Could not obtain surface parameters for face {tag}.")
     normal = np.asarray(gmsh.model.getNormal(tag, parameters[:2]), dtype=float)
