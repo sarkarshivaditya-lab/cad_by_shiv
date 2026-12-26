@@ -416,7 +416,9 @@ def export_calculix_inp(
         result["fixed_face_nodes"] = len(support_sets[0][1])
         result["loaded_face_nodes"] = len(load_sets[0][1])
     elif supports is not None:
-        result["support_nodes"] = sum(len(nodes) for _, nodes in support_sets)
+        result["support_nodes"] = len(
+            np.unique(np.concatenate([nodes for _, nodes in support_sets]))
+        )
         result["loaded_nodes"] = sum(len(nodes) for _, nodes, _, _ in load_sets)
         result["pressured_faces"] = sum(len(faces) for _, faces, _ in pressure_sets)
     return result
