@@ -29,7 +29,7 @@ INPUT = RUNS / f"{STEM}.inp"
 
 LENGTH_X_MM = 20.0
 LENGTH_Y_MM = 20.0
-HEIGHT_MM = 40.0
+HEIGHT_MM = 80.0
 MESH_SIZE_MM = 3.0
 PRESSURE_MPA = 1.0
 YOUNGS_MODULUS_MPA = 200_000.0
@@ -121,7 +121,7 @@ def main() -> None:
     core_nodes = (
         (points[:, 0] >= 5.0) & (points[:, 0] <= 15.0)
         & (points[:, 1] >= 5.0) & (points[:, 1] <= 15.0)
-        & (z >= 10.0) & (z <= 30.0)
+        & (z >= 20.0) & (z <= 60.0)
     )
     if not np.any(top_nodes) or int(core_nodes.sum()) < 10:
         raise ValueError("Mesh does not provide enough top or interior sampling nodes.")
