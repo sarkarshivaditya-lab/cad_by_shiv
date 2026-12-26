@@ -214,6 +214,14 @@ def main() -> None:
         mesh_path = RUNS / f"{stem}.msh"
         counts = mesh_step(STEP, mesh_path, size)
         print(f"  Mesh: {counts['nodes']:,} nodes, {counts['tetrahedra']:,} tetrahedra")
+        print(
+            f"  Quality: {counts['quality_status']} | "
+            f"mean ratio min/mean: {counts['minimum_quality']:.5f} / "
+            f"{counts['mean_quality']:.5f} | "
+            f"below warning: {counts['below_warning_elements']:,} | "
+            f"degenerate/inverted: {counts['degenerate_elements']}/"
+            f"{counts['inverted_elements']}"
+        )
         result = _solve_case(mesh_path, stem, material, "max")
         error = abs(abs(result["tip_uz"]) - analytical_tip) / analytical_tip * 100.0
         result["displacement_error"] = error
