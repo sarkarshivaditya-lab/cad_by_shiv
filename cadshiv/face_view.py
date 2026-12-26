@@ -152,17 +152,41 @@ def build_face_figure(
                 name=f"Inward pressure · {pressure_mpa:g} MPa",
                 hoverinfo="skip",
             ))
-            figure.add_trace(go.Cone(
-                x=surface_points[:, 0], y=surface_points[:, 1], z=surface_points[:, 2],
-                # With anchor="tip", Plotly's vector points from the
-                # cone tail toward its tip. The tail is outside the solid,
-                # so the vector must point inward (opposite the outward normal).
-                u=-outward[:, 0], v=-outward[:, 1], w=-outward[:, 2],
-                anchor="tip", sizemode="absolute",
-                sizeref=max(model_span * 0.004, 1e-6),
-                colorscale=[[0, "#d62728"], [1, "#d62728"]],
-                showscale=False, name="Pressure arrowheads",
-                hovertemplate=f"Inward pressure: {pressure_mpa:g} MPa<extra></extra>",
+            # Explicit triangular arrowheads are more reliable than Plotly Cone
+            # at CAD viewport scale and remain visible just outside the surface.
+            head_length = max(model_span * 0.018, 1e-5)
+            head_radius = head_length * 0.42
+            head_vertices: list[np.ndarray] = []
+            head_i: list[int] = []
+            head_j: list[int] = []
+            head_k: list[int] = []
+            for tip, normal in zip(surface_points, outward):
+                reference = np.array([1.0, 0.0, 0.0])
+                if abs(float(np.dot(normal, reference))) > 0.88:
+                    reference = np.array([0.0, 1.0, 0.0])
+                side_a = np.cross(normal, reference)
+                side_a /= max(float(np.linalg.norm(side_a)), 1e-12)
+                side_b = np.cross(normal, side_a)
+                base_centre = tip + normal * head_length
+                start = len(head_vertices)
+                head_vertices.extend((
+                    tip,
+                    base_centre + side_a * head_radius,
+                    base_centre + side_b * head_radius,
+                    base_centre - side_a * head_radius,
+                    base_centre - side_b * head_radius,
+                ))
+                for index in range(4):
+                    head_i.append(start)
+                    head_j.append(start + 1 + index)
+                    head_k.append(start + 1 + ((index + 1) % 4))
+            head_xyz = np.asarray(head_vertices)
+            figure.add_trace(go.Mesh3d(
+                x=head_xyz[:, 0], y=head_xyz[:, 1], z=head_xyz[:, 2],
+                i=head_i, j=head_j, k=head_k,
+                color="#d62728", opacity=1.0,
+                name="Pressure arrowheads", hoverinfo="skip",
+                showscale=False,
             ))
 
     if show_mesh_edges and all_triangles:
