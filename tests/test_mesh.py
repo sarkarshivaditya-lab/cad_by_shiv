@@ -25,6 +25,10 @@ def test_mesh_step_counts_linear_tetrahedra(tmp_path):
     assert result["nodes"] > 0
     assert result["tetrahedra"] > 0
     assert result["tetrahedra"] == tetra_count
+    assert result["quality_status"] in {"pass", "warning"}
+    assert result["minimum_quality"] > 0.0
+    assert result["degenerate_elements"] == 0
+    assert result["inverted_elements"] == 0
 
 
 import pytest
