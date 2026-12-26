@@ -392,7 +392,7 @@ def export_calculix_inp(
 
         if has_step:
             handle.write("*STEP\n*STATIC\n0.1, 1., 1e-5, 0.1\n*BOUNDARY\n")
-            for set_name, _ in support_sets:
+            for set_name, _ in deck_support_sets:
                 handle.write(f"{set_name}, 1, 3, 0.\n")
             for set_name, _ in support_sets:
                 handle.write(f"*NODE PRINT, NSET={set_name}, TOTALS=ONLY\nRF\n")
