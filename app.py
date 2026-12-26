@@ -253,29 +253,40 @@ if upload:
         st.subheader("Solver-backed static analysis")
         st.caption("Exports the selected named-face pressure and fixed supports to CalculiX. Verify STEP units, material properties and mesh convergence before interpreting results.")
         if st.button("Run CalculiX static analysis", type="primary", disabled=not bool(selected_ids and support_ids), key="run_named_face_static_analysis"):
+            solve_folder = tempfile.mkdtemp(prefix="cadshiv-static-")
+            work = Path(solve_folder)
+            st.session_state["cad_last_solver_dir"] = str(work)
             try:
-                with tempfile.TemporaryDirectory(prefix="cadshiv-static-") as solve_folder:
-                    work = Path(solve_folder)
-                    mesh_file = work / "component.msh"
-                    mesh_file.write_bytes(st.session_state["cad_mesh_bytes"])
-                    manifest_file = face_manifest_path(mesh_file)
-                    manifest_file.write_bytes(st.session_state["cad_manifest_bytes"])
-                    summary = run_named_face_static_analysis(mesh_file, manifest_file, work, materials[material], support_ids, selected_ids, float(pressure_mpa))
-                    st.success("CalculiX static solve completed.")
-                    a, b, c = st.columns(3)
-                    a.metric("Maximum displacement", f"{summary.max_displacement:.6g} model units")
-                    b.metric("Mesh nodes", f"{summary.node_count:,}")
-                    c.metric("Tetrahedra", f"{summary.element_count:,}")
-                    st.write(f"Support nodes: {summary.support_node_count:,} · Pressure facets: {summary.pressure_facet_count:,} · Pressure area: {summary.pressure_area:.6g} model units²")
-                    st.write(f"Applied resultant: ({summary.applied_force_n[0]:+.6g}, {summary.applied_force_n[1]:+.6g}, {summary.applied_force_n[2]:+.6g}) N")
-                    st.write(f"Reconciled support reaction: ({summary.support_reaction_n[0]:+.6g}, {summary.support_reaction_n[1]:+.6g}, {summary.support_reaction_n[2]:+.6g}) N")
-                    st.metric("Force-equilibrium residual", f"{summary.force_imbalance_norm_n:.3e} N")
-                    if summary.max_von_mises_stress_mpa is not None:
-                        st.metric("Maximum parsed von Mises stress", f"{summary.max_von_mises_stress_mpa:.6g} MPa")
-                    st.download_button("Download CalculiX input deck", summary.deck_path.read_bytes(), "component.inp", mime="text/plain")
-                    st.warning("Force equilibrium passed the numerical acceptance check for this load case. Stress is a scalar summary only; mesh convergence, yield margin and engineering safety are not certified by this prototype.")
+                mesh_file = work / "component.msh"
+                mesh_file.write_bytes(st.session_state["cad_mesh_bytes"])
+                manifest_file = face_manifest_path(mesh_file)
+                manifest_file.write_bytes(st.session_state["cad_manifest_bytes"])
+                summary = run_named_face_static_analysis(mesh_file, manifest_file, work, materials[material], support_ids, selected_ids, float(pressure_mpa))
+                st.success("CalculiX static solve completed.")
+                a, b, c = st.columns(3)
+                a.metric("Maximum displacement", f"{summary.max_displacement:.6g} model units")
+                b.metric("Mesh nodes", f"{summary.node_count:,}")
+                c.metric("Tetrahedra", f"{summary.element_count:,}")
+                st.write(f"Support nodes: {summary.support_node_count:,} · Pressure facets: {summary.pressure_facet_count:,} · Pressure area: {summary.pressure_area:.6g} model units²")
+                st.write(f"Applied resultant: ({summary.applied_force_n[0]:+.6g}, {summary.applied_force_n[1]:+.6g}, {summary.applied_force_n[2]:+.6g}) N")
+                st.write(f"Reconciled support reaction: ({summary.support_reaction_n[0]:+.6g}, {summary.support_reaction_n[1]:+.6g}, {summary.support_reaction_n[2]:+.6g}) N")
+                st.metric("Force-equilibrium residual", f"{summary.force_imbalance_norm_n:.3e} N")
+                if summary.max_von_mises_stress_mpa is not None:
+                    st.metric("Maximum parsed von Mises stress", f"{summary.max_von_mises_stress_mpa:.6g} MPa")
+                st.download_button("Download CalculiX input deck", summary.deck_path.read_bytes(), "component.inp", mime="text/plain")
+                st.warning("Force equilibrium passed the numerical acceptance check for this load case. Stress is a scalar summary only; mesh convergence, yield margin and engineering safety are not certified by this prototype.")
             except Exception as exc:  # noqa: BLE001
                 st.error(f"Static analysis failed: {exc}")
+                st.caption(f"Diagnostic files retained in: {work}")
+                for filename, label, mime in (
+                    ("component.inp", "Download failed-run CalculiX input deck", "text/plain"),
+                    ("component.dat", "Download CalculiX DAT diagnostics", "text/plain"),
+                    ("component.frd", "Download CalculiX FRD results", "application/octet-stream"),
+                    ("component.sta", "Download CalculiX status file", "text/plain"),
+                ):
+                    artifact = work / filename
+                    if artifact.is_file():
+                        st.download_button(label, artifact.read_bytes(), filename, mime=mime, key=f"failed_run_{filename}")
 else:
     st.info("Upload a STEP model to inspect geometry and generate its mesh.")
 
