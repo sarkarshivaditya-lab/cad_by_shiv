@@ -15,7 +15,9 @@ def inspect_step(path: str | Path) -> GeometryInfo:
     source = Path(path)
     if not source.is_file():
         raise FileNotFoundError(source)
-    gmsh.initialize()
+    # Streamlit runs this function in its script thread. Disable Gmsh's
+    # SIGINT handler integration, which Python only permits on the main thread.
+    gmsh.initialize(interruptible=False)
     try:
         gmsh.option.setNumber("General.Terminal", 0)
         gmsh.model.add("cadshiv_geometry")
