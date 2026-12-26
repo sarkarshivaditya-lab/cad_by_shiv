@@ -96,10 +96,11 @@ applies 0.0001 MPa inward pressure to the top z-max exterior facets, and checks:
   reconstructed pressure load on constrained support nodes.
 - Global force equilibrium within the script's numerical tolerance.
 
-The script has been committed to `feat/surface-pressure-loads`, but it has
-**not yet been executed against CalculiX**. The next validation action is to
-run it locally and inspect the full solver output. A successful deck export or
-script commit is not a solver-validation result.
+The script has now been executed locally against CalculiX. The selected
+pressure area was 1,000 mm², the integrated load was −0.1 N, and the
+reconciled support reaction was +0.099999999369 N. The vertical force
+imbalance was −6.306 × 10⁻¹⁰ N; maximum displacement was
+7.37125644 × 10⁻⁵ mm. The solver-backed pressure benchmark passed.
 
 
 ## Uniaxial-compression benchmark runner added
