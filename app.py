@@ -140,6 +140,16 @@ if upload:
             st.rerun()
 
         selected_ids = st.session_state.get("cad_selected_face_ids", [])
+        pressure_mpa = st.number_input(
+            "Inward pressure (MPa)",
+            min_value=0.000001,
+            value=0.1,
+            format="%.6g",
+            help="Positive pressure acts inward on the selected exterior CAD faces. Arrows show direction, not force magnitude.",
+        )
+        show_pressure_arrows = st.checkbox(
+            "Show inward pressure arrows", value=True, disabled=not bool(selected_ids)
+        )
         figure = build_face_figure(
             st.session_state["cad_points"],
             st.session_state["cad_surfaces"],
@@ -149,6 +159,8 @@ if upload:
             show_mesh_edges=show_mesh_edges,
             surface_opacity=surface_opacity,
             camera_revision=st.session_state.get("cad_camera_revision", 0),
+            pressure_mpa=float(pressure_mpa),
+            show_pressure_arrows=show_pressure_arrows,
         )
         event = st.plotly_chart(
             figure,
@@ -189,13 +201,6 @@ if upload:
         )
 
         st.subheader("Named pressure assignment")
-        pressure_mpa = st.number_input(
-            "Inward pressure (MPa)",
-            min_value=0.000001,
-            value=0.1,
-            format="%.6g",
-            help="Positive pressure acts inward on the selected exterior CAD faces.",
-        )
         if selected_ids:
             pressure = NamedSurfacePressure(tuple(selected_ids), float(pressure_mpa))
             st.code(
@@ -206,8 +211,9 @@ if upload:
                 language="python",
             )
             st.caption(
-                "This selection is ready for the existing CalculiX exporter. "
-                "A complete solve still requires at least one support definition."
+                "Red arrows indicate the inward pressure direction on selected faces. "
+                "Arrow size is a visualization aid and does not encode pressure magnitude. "
+                "This remains a load preview; no solver has been run."
             )
         else:
             st.info("Select one or more CAD faces to configure a named pressure load.")
