@@ -421,13 +421,13 @@ def export_calculix_inp(
             (name, nodes) for name, nodes, _, _ in load_sets
         ]:
             handle.write(f"*NSET, NSET={set_name}\n")
-            for start in range(0, len(nodes), 16):
-                handle.write(", ".join(str(int(value)) for value in nodes[start:start + 16]) + "\n")
+            for start in range(0, len(nodes), 8):
+                handle.write(", ".join(str(int(value)) for value in nodes[start:start + 8]) + "\n")
         for set_name, faces, _ in pressure_sets:
             element_ids = sorted({element for element, _ in faces})
             handle.write(f"*ELSET, ELSET={set_name}\n")
-            for start in range(0, len(element_ids), 16):
-                handle.write(", ".join(str(value) for value in element_ids[start:start + 16]) + "\n")
+            for start in range(0, len(element_ids), 8):
+                handle.write(", ".join(str(value) for value in element_ids[start:start + 8]) + "\n")
 
         if has_step:
             handle.write("*STEP\n*STATIC\n0.1, 1., 1e-5, 0.1\n*BOUNDARY\n")
