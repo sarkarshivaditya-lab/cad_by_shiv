@@ -313,3 +313,24 @@ within the configured local radius. The proximity report lists all CAD faces
 incident to the nearest edge and flags intersections with the selected
 support and pressure faces. Edge/vertex tags are specific to the unchanged
 STEP import.
+
+
+### Interactive bracket hotspot inspection
+
+After running the CAD feature proximity diagnostic, generate a self-contained
+interactive HTML view of the bracket surface, named pressure/support faces,
+hotspot-adjacent faces, CAD edges 12/55/63, and peak-stress markers from each
+convergence mesh:
+
+```bash
+python scripts/visualize_bracket_hotspots.py \
+  "$HOME/Desktop/result/New 3D_Bracket_Design_V1.STEP" \
+  runs/bracket-convergence-075 \
+  --support-face ae5fc9a1bcb565a627b6bc484dc82c4b \
+  --pressure-face 90c141ee94932b0c4e77c80f8d2ec680
+```
+
+Open `runs/bracket-convergence-075/bracket_hotspot_inspection.html` in a
+browser. The view uses the selected case's surface mesh; peak markers are read
+from all cases in `cad_feature_proximity.csv`. CAD edge tags are specific to
+the unchanged source STEP import.
