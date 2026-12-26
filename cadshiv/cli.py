@@ -1,8 +1,10 @@
 """Environment diagnostics."""
 from __future__ import annotations
+
 import importlib
 import shutil
 import sys
+
 
 def doctor() -> int:
     modules = ["gmsh", "numpy", "scipy", "meshio", "pyvista", "vtk", "streamlit"]
@@ -12,15 +14,21 @@ def doctor() -> int:
         try:
             module = importlib.import_module(name)
             print(f"[OK] {name}: {getattr(module, '__version__', 'imported')}")
-        except Exception as exc:
-            failed = True; print(f"[MISSING] {name}: {exc}")
+        except (ImportError, OSError) as exc:
+            failed = True
+            print(f"[MISSING] {name}: {exc}")
     ccx = shutil.which("ccx")
-    if ccx: print(f"[OK] CalculiX: {ccx}")
-    else: failed = True; print("[MISSING] CalculiX executable 'ccx' not found on PATH")
+    if ccx:
+        print(f"[OK] CalculiX: {ccx}")
+    else:
+        failed = True
+        print("[MISSING] CalculiX executable 'ccx' not found on PATH")
     return 1 if failed else 0
+
 
 def main() -> None:
     raise SystemExit(doctor())
+
 
 if __name__ == "__main__":
     main()
