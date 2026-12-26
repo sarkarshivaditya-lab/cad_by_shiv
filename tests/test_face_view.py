@@ -164,3 +164,32 @@ def test_build_face_figure_does_not_add_pressure_cones_without_selection():
 
     figure = build_face_figure(points, surfaces, manifest, pressure_mpa=12.5)
     assert not any(trace.type == "cone" for trace in figure.data)
+
+def test_pressure_arrow_geometry_scales_with_pressure_magnitude():
+    from cadshiv.face_view import build_face_figure
+
+    points = np.array([
+        [0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1],
+    ], dtype=float)
+    surfaces = {"face-a": np.array([[0, 1, 2]])}
+    manifest = {"faces": [{
+        "face_id": "face-a",
+        "centre_of_mass": [1 / 3, 1 / 3, 0],
+        "surface_type": "Plane",
+        "area": 0.5,
+    }]}
+
+    low = build_face_figure(
+        points, surfaces, manifest, ["face-a"], pressure_mpa=0.1
+    )
+    high = build_face_figure(
+        points, surfaces, manifest, ["face-a"], pressure_mpa=100.0
+    )
+    low_head = next(trace for trace in low.data if trace.name == "Pressure arrowheads")
+    high_head = next(trace for trace in high.data if trace.name == "Pressure arrowheads")
+
+    low_length = abs(float(low_head.z[1] - low_head.z[0]))
+    high_length = abs(float(high_head.z[1] - high_head.z[0]))
+    assert low_length < high_length
+    assert np.isclose(low_length / high_length, 0.08)
+
