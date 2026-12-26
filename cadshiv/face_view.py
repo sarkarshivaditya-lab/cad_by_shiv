@@ -84,8 +84,10 @@ def build_face_figure(
     show_mesh_edges: bool = False,
     surface_opacity: float = 0.82,
     camera_revision: int = 0,
+    pressure_mpa: float | None = None,
+    show_pressure_arrows: bool = True,
 ) -> go.Figure:
-    """Build a selectable CAD-face view with optional labels and mesh edges."""
+    """Build a selectable CAD-face view with optional pressure-direction arrows."""
     face_by_id = {str(face["face_id"]): face for face in manifest["faces"]}
     selected = set(selected_face_ids)
     xyz = np.asarray(points, dtype=float)[:, :3]
@@ -104,6 +106,47 @@ def build_face_figure(
             color=colour, opacity=float(surface_opacity), flatshading=True,
             name=f"Face {face_id[:8]}", hoverinfo="skip", showscale=False,
         ))
+
+    if selected and pressure_mpa is not None and pressure_mpa > 0 and show_pressure_arrows:
+        model_centre = np.mean(xyz, axis=0)
+        arrow_origins: list[np.ndarray] = []
+        arrow_directions: list[np.ndarray] = []
+        for face_id in selected:
+            triangles = surfaces.get(face_id)
+            if triangles is None:
+                continue
+            face_triangles = np.asarray(triangles, dtype=int)
+            # Sample at most 12 facets per selected face to keep the viewport legible.
+            sample_indices = np.unique(np.linspace(
+                0, len(face_triangles) - 1, min(12, len(face_triangles)), dtype=int
+            ))
+            for triangle in face_triangles[sample_indices]:
+                p0, p1, p2 = xyz[triangle]
+                normal = np.cross(p1 - p0, p2 - p0)
+                magnitude = float(np.linalg.norm(normal))
+                if magnitude <= 1e-12:
+                    continue
+                normal /= magnitude
+                origin = (p0 + p1 + p2) / 3.0
+                # Orient the display normal away from the model centre, then
+                # reverse it because positive pressure acts inward.
+                if float(np.dot(normal, origin - model_centre)) < 0:
+                    normal = -normal
+                arrow_origins.append(origin)
+                arrow_directions.append(-normal)
+        if arrow_origins:
+            origins = np.asarray(arrow_origins)
+            directions = np.asarray(arrow_directions)
+            model_span = float(np.linalg.norm(np.ptp(xyz, axis=0)))
+            arrow_length = max(model_span * 0.035, 1e-6)
+            figure.add_trace(go.Cone(
+                x=origins[:, 0], y=origins[:, 1], z=origins[:, 2],
+                u=directions[:, 0], v=directions[:, 1], w=directions[:, 2],
+                anchor="tail", sizemode="absolute", sizeref=arrow_length,
+                colorscale=[[0, "#d62728"], [1, "#d62728"]],
+                showscale=False, name=f"Inward pressure · {pressure_mpa:g} MPa",
+                hovertemplate=f"Inward pressure: {pressure_mpa:g} MPa<extra></extra>",
+            ))
 
     if show_mesh_edges and all_triangles:
         triangles = np.vstack(all_triangles)
