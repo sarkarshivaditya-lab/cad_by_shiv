@@ -421,3 +421,30 @@ support is an investigation item and must not be assumed from a successful
 second-order Gmsh mesh alone. It requires verified node ordering, quadratic
 surface-pressure facet mapping, support-node mapping, solver compatibility,
 and a solver-backed benchmark before it can be used for bracket comparisons.
+
+
+### Exploratory quadratic tetrahedral mesh (C3D10)
+
+The mesh generator can now create a second-order tetrahedral mesh for inspection.
+This is deliberately separate from the production solver workflow: the CalculiX
+deck exporter, named-face pressure mapping, and force-equilibrium accounting
+remain C3D4-only until quadratic face ordering and reaction accounting are
+validated against a solver-backed benchmark.
+
+Generate a locally refined C3D10 mesh around bracket edge 63:
+
+```bash
+python scripts/generate_quadratic_mesh.py \
+  "$HOME/Desktop/result/New 3D_Bracket_Design_V1.STEP" \
+  runs/bracket-edge63-c3d10/component.msh \
+  --element-size 2.0 \
+  --refine-edge 63 \
+  --refinement-size 0.35 \
+  --refinement-radius 4.0
+```
+
+The command writes a Gmsh MSH file and CAD-face manifest and reports element
+block counts. Its current quality gate evaluates the four corner nodes of each
+C3D10 tetrahedron using the linear mean-ratio metric. It does **not** check
+curved-element Jacobians at integration points, and the resulting mesh must
+not be passed to `export_calculix_inp` or the existing static-analysis workflow.
