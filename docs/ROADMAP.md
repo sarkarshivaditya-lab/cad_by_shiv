@@ -14,8 +14,8 @@
 - [x] Cantilever support reaction balance at 1 mm and 0.75 mm
 - [~] Stress comparison at four mesh sizes using extrapolated nodal SXX; integration-point stress convergence still needed
 - [x] End-to-end run verified on Apple Silicon with CalculiX 2.23
-- [ ] Formal mesh-convergence assessment with a documented stopping criterion
-- [ ] Independent benchmark cases and additional force/moment equilibrium checks
+- [x] Cantilever and pressure mesh-convergence assessments with documented benchmark-specific stopping checks
+- [~] Independent compression benchmark and force equilibrium checks completed; broader cases and moment equilibrium remain
 
 **Current cantilever benchmark (100 × 10 × 10 mm, generic steel, 1 N downward end-face load):**
 
@@ -48,7 +48,7 @@
 - [x] Validate invalid axes, positions, tolerances, zero directions and support/load overlap
 - [ ] Add moment equilibrium verification and load-resultant reporting
 - [x] Normalize negative signed-volume C3D4 connectivity before deck and pressure-face generation
-- [~] Coordinate-plane pressure loads exported as CalculiX C3D4 face pressures; solver force-equilibrium verification pending
+- [x] Coordinate-plane pressure loads exported as CalculiX C3D4 face pressures and checked against solver force equilibrium
 - [x] Enumerate STEP CAD faces and persist geometry fingerprints/face IDs alongside generated meshes
 - [x] Preserve Gmsh geometric surface tags through MSH 2.2 and meshio for boundary-triangle mapping
 - [x] Export uniform pressure to selected CAD face IDs using named C3D4 exterior facets
