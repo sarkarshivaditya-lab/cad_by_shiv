@@ -133,27 +133,28 @@ def build_face_figure(
                 # reverse it because positive pressure acts inward.
                 if float(np.dot(normal, origin - model_centre)) < 0:
                     normal = -normal
-                arrow_origins.append(origin + normal * 1e-4)
-                arrow_directions.append(-normal)
+                arrow_origins.append(origin)
+                arrow_directions.append(normal)
         if arrow_origins:
-            origins = np.asarray(arrow_origins)
-            directions = np.asarray(arrow_directions)
+            surface_points = np.asarray(arrow_origins)
+            outward = np.asarray(arrow_directions)
             model_span = float(np.linalg.norm(np.ptp(xyz, axis=0)))
-            shaft_length = max(model_span * 0.025, 1e-6)
-            tips = origins + directions * shaft_length
-            # Draw shafts explicitly; Plotly's Cone glyph alone can look like
-            # large red patches at CAD-model scale.
+            shaft_length = max(model_span * 0.035, 1e-6)
+            # Keep the indicator outside the solid: the arrowhead terminates
+            # at the selected surface and the shaft extends outward. This
+            # avoids depth-occlusion when an inward arrow is drawn inside mesh.
+            shaft_starts = surface_points + outward * shaft_length
             figure.add_trace(go.Scatter3d(
-                x=np.column_stack((origins[:, 0], tips[:, 0], np.full(len(origins), np.nan))).ravel(),
-                y=np.column_stack((origins[:, 1], tips[:, 1], np.full(len(origins), np.nan))).ravel(),
-                z=np.column_stack((origins[:, 2], tips[:, 2], np.full(len(origins), np.nan))).ravel(),
+                x=np.column_stack((shaft_starts[:, 0], surface_points[:, 0], np.full(len(surface_points), np.nan))).ravel(),
+                y=np.column_stack((shaft_starts[:, 1], surface_points[:, 1], np.full(len(surface_points), np.nan))).ravel(),
+                z=np.column_stack((shaft_starts[:, 2], surface_points[:, 2], np.full(len(surface_points), np.nan))).ravel(),
                 mode="lines", line={"color": "#d62728", "width": 5},
                 name=f"Inward pressure · {pressure_mpa:g} MPa",
                 hoverinfo="skip",
             ))
             figure.add_trace(go.Cone(
-                x=tips[:, 0], y=tips[:, 1], z=tips[:, 2],
-                u=directions[:, 0], v=directions[:, 1], w=directions[:, 2],
+                x=surface_points[:, 0], y=surface_points[:, 1], z=surface_points[:, 2],
+                u=outward[:, 0], v=outward[:, 1], w=outward[:, 2],
                 anchor="tip", sizemode="absolute",
                 sizeref=max(model_span * 0.004, 1e-6),
                 colorscale=[[0, "#d62728"], [1, "#d62728"]],
