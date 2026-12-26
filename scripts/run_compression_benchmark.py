@@ -59,8 +59,8 @@ def reported_reaction(dat_path: Path) -> np.ndarray:
     """Read CalculiX's support total-force vector from the DAT file."""
     text = dat_path.read_text(errors="replace")
     match = re.search(
-        r"total force \\(fx,fy,fz\\).*?\\n\\s*"
-        r"([-+0-9.Ee]+)\\s+([-+0-9.Ee]+)\\s+([-+0-9.Ee]+)",
+        r"total force \(fx,fy,fz\).*?\n\s*"
+        r"([-+0-9.Ee]+)\s+([-+0-9.Ee]+)\s+([-+0-9.Ee]+)",
         text,
         flags=re.IGNORECASE | re.DOTALL,
     )
@@ -173,7 +173,7 @@ def main() -> None:
     if not np.allclose(imbalance, np.zeros(3), rtol=1e-7, atol=REACTION_TOLERANCE_N):
         raise AssertionError("Support reaction does not balance the applied pressure load.")
 
-    print("\\nPASS: compression displacement, interior stress, and force equilibrium checks passed.")
+    print("\nPASS: compression displacement, interior stress, and force equilibrium checks passed.")
 
 
 if __name__ == "__main__":
