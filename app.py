@@ -266,7 +266,10 @@ if upload:
                     a.metric("Maximum displacement", f"{summary.max_displacement:.6g} model units")
                     b.metric("Mesh nodes", f"{summary.node_count:,}")
                     c.metric("Tetrahedra", f"{summary.element_count:,}")
-                    st.write(f"Support nodes: {summary.support_node_count:,} · Pressure facets: {summary.pressure_facet_count:,} · Pressure area: {summary.pressure_area:.6g} model units²")\n                    st.write(f"Applied resultant: ({summary.applied_force_n[0]:+.6g}, {summary.applied_force_n[1]:+.6g}, {summary.applied_force_n[2]:+.6g}) N")\n                    st.write(f"Reconciled support reaction: ({summary.support_reaction_n[0]:+.6g}, {summary.support_reaction_n[1]:+.6g}, {summary.support_reaction_n[2]:+.6g}) N")\n                    st.metric("Force-equilibrium residual", f"{summary.force_imbalance_norm_n:.3e} N")
+                    st.write(f"Support nodes: {summary.support_node_count:,} · Pressure facets: {summary.pressure_facet_count:,} · Pressure area: {summary.pressure_area:.6g} model units²")
+                    st.write(f"Applied resultant: ({summary.applied_force_n[0]:+.6g}, {summary.applied_force_n[1]:+.6g}, {summary.applied_force_n[2]:+.6g}) N")
+                    st.write(f"Reconciled support reaction: ({summary.support_reaction_n[0]:+.6g}, {summary.support_reaction_n[1]:+.6g}, {summary.support_reaction_n[2]:+.6g}) N")
+                    st.metric("Force-equilibrium residual", f"{summary.force_imbalance_norm_n:.3e} N")
                     if summary.max_von_mises_stress_mpa is not None:
                         st.metric("Maximum parsed von Mises stress", f"{summary.max_von_mises_stress_mpa:.6g} MPa")
                     st.download_button("Download CalculiX input deck", summary.deck_path.read_bytes(), "component.inp", mime="text/plain")
