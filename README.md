@@ -294,3 +294,22 @@ shells around each mesh's own peak. CAD edge and vertex tags are meaningful
 within this exact STEP import; they are not persistent identifiers across
 arbitrary CAD edits. The stress values remain nodal FRD values, and the
 distance shells use model units.
+
+
+The same diagnostic can identify whether the peak edge is incident to the
+named support or pressure faces and export nearby C3D4 connectivity:
+
+```bash
+python scripts/analyze_cad_feature_proximity.py \
+  "$HOME/Desktop/result/New 3D_Bracket_Design_V1.STEP" \
+  runs/bracket-convergence-075 \
+  --support-face ae5fc9a1bcb565a627b6bc484dc82c4b \
+  --pressure-face 90c141ee94932b0c4e77c80f8d2ec680
+```
+
+This additionally writes `hotspot_local_tetrahedra.csv`. The file includes
+all tetrahedra containing the peak node plus tetrahedra whose centroids fall
+within the configured local radius. The proximity report lists all CAD faces
+incident to the nearest edge and flags intersections with the selected
+support and pressure faces. Edge/vertex tags are specific to the unchanged
+STEP import.
