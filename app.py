@@ -82,7 +82,7 @@ if upload:
     upload_bytes = upload.getvalue()
     upload_hash = hashlib.sha256(upload_bytes).hexdigest()
     if st.session_state.get("cad_upload_hash") != upload_hash:
-        for key in ("cad_points", "cad_surfaces", "cad_manifest", "cad_mesh_counts", "cad_selected_face_ids"):
+        for key in ("cad_points", "cad_surfaces", "cad_manifest", "cad_mesh_counts", "cad_selected_face_ids", "cad_camera_revision"):
             st.session_state.pop(key, None)
         st.session_state["cad_upload_hash"] = upload_hash
 
@@ -130,12 +130,25 @@ if upload:
             "Use the list below to refine the selection. Selected faces are highlighted."
         )
 
+        st.markdown("**View controls**")
+        view_a, view_b, view_c, view_d = st.columns([1, 1, 1, 1])
+        show_face_ids = view_a.checkbox("Show face IDs", value=False)
+        show_mesh_edges = view_b.checkbox("Show mesh edges", value=False)
+        surface_opacity = view_c.slider("Surface opacity", 0.2, 1.0, 0.82, 0.05)
+        if view_d.button("Reset camera"):
+            st.session_state["cad_camera_revision"] = st.session_state.get("cad_camera_revision", 0) + 1
+            st.rerun()
+
         selected_ids = st.session_state.get("cad_selected_face_ids", [])
         figure = build_face_figure(
             st.session_state["cad_points"],
             st.session_state["cad_surfaces"],
             manifest,
             selected_ids,
+            show_face_ids=show_face_ids,
+            show_mesh_edges=show_mesh_edges,
+            surface_opacity=surface_opacity,
+            camera_revision=st.session_state.get("cad_camera_revision", 0),
         )
         event = st.plotly_chart(
             figure,
