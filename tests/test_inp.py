@@ -51,6 +51,32 @@ def test_export_linear_tetra_mesh(tmp_path, steel):
     assert "1, 1, 2, 3, 4" in content
 
 
+def test_export_limits_node_coordinate_field_width(tmp_path, steel):
+    mesh_path = tmp_path / "precision.msh"
+    output_path = tmp_path / "precision.inp"
+    points = np.array([
+        [0.0, 0.0, 0.0],
+        [1.0, 0.0, -8.480589967648076e-15],
+        [0.0, 1.0, 0.0],
+        [0.0, 0.0, 1.0],
+    ])
+    meshio.write(
+        mesh_path,
+        meshio.Mesh(points, [("tetra", [[0, 1, 2, 3]])]),
+        file_format="gmsh",
+    )
+
+    export_calculix_inp(mesh_path, output_path, steel)
+    lines = output_path.read_text().splitlines()
+    node_start = lines.index("*NODE") + 1
+    node_end = lines.index("*ELEMENT, TYPE=C3D4, ELSET=EALL")
+    node_rows = lines[node_start:node_end]
+
+    assert len(node_rows) == 4
+    assert all(len(field.strip()) <= 20 for row in node_rows for field in row.split(","))
+    assert any("-8.48058996765e-15" in row for row in node_rows)
+
+
 def test_export_rejects_quadratic_tetrahedra(tmp_path, steel):
     mesh_path = tmp_path / "quadratic.msh"
     tetra_mesh(mesh_path, "tetra10", 10)
@@ -459,6 +485,11 @@ def test_named_cad_face_support_exports_fixed_node_set(tmp_path, steel):
     assert "*NSET, NSET=SUPPORT_1" in deck
     assert "SUPPORT_1, 1, 3, 0." in deck
     assert "*DLOAD" in deck
+    lines = deck.splitlines()
+    for keyword in ("*NSET, NSET=SUPPORT_1", "*ELSET, ELSET=PRESSURE_1"):
+        start = lines.index(keyword) + 1
+        end = next(i for i in range(start, len(lines)) if lines[i].startswith("*"))
+        assert all(len(line) <= 80 for line in lines[start:end])
 
 
 def test_named_cad_face_support_rejects_unknown_face_id(tmp_path, steel):

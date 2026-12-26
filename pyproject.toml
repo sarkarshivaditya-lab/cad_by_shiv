@@ -18,7 +18,7 @@ dev = ["pytest>=8", "ruff>=0.5"]
 cadshiv = "cadshiv.cli:main"
 
 [tool.setuptools.packages.find]
-include = ["cadshiv*"]
+include = ["cadshiv*", "scripts*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

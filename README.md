@@ -215,3 +215,179 @@ combined into one union node set for unambiguous total reaction output. The
 Streamlit face workflow exposes a separate CAD-face selector for fixed
 supports. The interface currently previews the support definition; solver
 deck generation and result visualization remain separate workflow steps.
+
+## Named CAD-face mesh-convergence study
+
+Run a repeatable mesh-refinement study on a user-supplied STEP component and
+the same named support/pressure CAD faces at every resolution:
+
+```bash
+python scripts/run_named_face_convergence.py path/to/component.step \
+  --support-face SUPPORT_FACE_ID \
+  --pressure-face PRESSURE_FACE_ID \
+  --pressure-mpa 0.1 \
+  --sizes 3,2,1,0.75,0.5 \
+  --output runs/component-convergence
+```
+
+Repeat `--support-face` or `--pressure-face` for multiple faces. The IDs
+must be taken from the face manifest generated for the same STEP geometry.
+The runner remeshes and solves each case, retaining each mesh, face manifest,
+CalculiX deck and solver outputs. It writes `convergence.csv` and
+`convergence.json` with mesh counts and quality, pressure area/resultant,
+reaction balance, maximum displacement, maximum von Mises stress and the
+95th/99th percentile of the parsed nodal von Mises field, plus successive
+refinement changes.
+
+Compare the final two or three refinements. Peak stress can increase without
+bound near sharp corners, idealized fixed edges and load discontinuities;
+percentile stress is a complementary distribution summary, not a replacement
+for mesh-aware stress linearization or singularity assessment. The runner
+does not infer units from STEP metadata. Confirm the model uses the intended
+N, mm, MPa convention, verify material properties and boundary conditions,
+and inspect the deformed shape and stress field before drawing conclusions.
+Force equilibrium is necessary but does not prove that the model is correct.
+This study is numerical verification only, not design certification.
+
+
+### Stress localization and resumable convergence output
+
+The convergence runner accepts `--solver-timeout SECONDS` (default 900) and
+checkpoints `convergence.csv` and `convergence.json` after every completed
+mesh. If a later solve times out, completed cases remain recorded. Each case
+also exports `stress_hotspots.csv` with the highest-stress nodal coordinates,
+the peak location and stress outside a 1-model-unit neighbourhood around that
+case's peak.
+
+To localize stress using already-completed meshes without rerunning CalculiX:
+
+```bash
+python scripts/analyze_stress_hotspots.py runs/component-convergence
+```
+
+This writes `stress_localization.csv` and one `stress_hotspots.csv` per mesh,
+including peak coordinates, p95/p99 stress, stress outside the selected peak
+neighbourhood and peak-location shifts relative to the finest completed mesh.
+The default exclusion radius is 1 model unit and can be changed with
+`--exclude-radius`. These are nodal-field diagnostics; the exclusion radius
+is a user-selected comparison aid, not a standardized stress acceptance
+criterion.
+
+
+### CAD-feature proximity and local stress neighbourhood
+
+Map the highest-stress nodes from completed convergence cases back to the
+original STEP topology:
+
+```bash
+python scripts/analyze_cad_feature_proximity.py \
+  "$HOME/Desktop/result/New 3D_Bracket_Design_V1.STEP" \
+  runs/bracket-convergence-075
+```
+
+The STEP file must be the exact source used to create the meshes; the tool
+checks its SHA-256 against each face manifest and stops on a mismatch. It
+writes `cad_feature_proximity.csv` with each hotspot's nearest CAD face
+(identity, surface type and distance), edge and vertex, and
+`stress_neighbourhoods.csv` with stress statistics in concentric distance
+shells around each mesh's own peak. CAD edge and vertex tags are meaningful
+within this exact STEP import; they are not persistent identifiers across
+arbitrary CAD edits. The stress values remain nodal FRD values, and the
+distance shells use model units.
+
+
+The same diagnostic can identify whether the peak edge is incident to the
+named support or pressure faces and export nearby C3D4 connectivity:
+
+```bash
+python scripts/analyze_cad_feature_proximity.py \
+  "$HOME/Desktop/result/New 3D_Bracket_Design_V1.STEP" \
+  runs/bracket-convergence-075 \
+  --support-face ae5fc9a1bcb565a627b6bc484dc82c4b \
+  --pressure-face 90c141ee94932b0c4e77c80f8d2ec680
+```
+
+This additionally writes `hotspot_local_tetrahedra.csv`. The file includes
+all tetrahedra containing the peak node plus tetrahedra whose centroids fall
+within the configured local radius. The proximity report lists all CAD faces
+incident to the nearest edge and flags intersections with the selected
+support and pressure faces. Edge/vertex tags are specific to the unchanged
+STEP import.
+
+
+### Interactive bracket hotspot inspection
+
+After running the CAD feature proximity diagnostic, generate a self-contained
+interactive HTML view of the bracket surface, named pressure/support faces,
+hotspot-adjacent faces, CAD edges 12/55/63, and peak-stress markers from each
+convergence mesh:
+
+```bash
+python scripts/visualize_bracket_hotspots.py \
+  "$HOME/Desktop/result/New 3D_Bracket_Design_V1.STEP" \
+  runs/bracket-convergence-075 \
+  --support-face ae5fc9a1bcb565a627b6bc484dc82c4b \
+  --pressure-face 90c141ee94932b0c4e77c80f8d2ec680
+```
+
+Open `runs/bracket-convergence-075/bracket_hotspot_inspection.html` in a
+browser. The view uses the selected case's surface mesh; peak markers are read
+from all cases in `cad_feature_proximity.csv`. CAD edge tags are specific to
+the unchanged source STEP import.
+
+
+
+### Local stress-coloured hotspot inspection
+
+After completing the convergence and CAD-feature proximity analyses, generate
+two local volumetric inspection views around the pressure-edge and lower
+cylindrical-transition hotspots:
+
+```bash
+python scripts/visualize_local_hotspots.py \
+  "$HOME/Desktop/result/New 3D_Bracket_Design_V1.STEP" \
+  runs/bracket-convergence-075
+```
+
+This writes `edge12_pressure_transition.html` and
+`edge63_lower_cylindrical_transition.html`. Each view clips the C3D4 mesh
+to a configurable radius around the corresponding CAD edge, displays the
+boundary skin of the selected tetrahedra coloured by nodal von Mises stress,
+overlays the CAD edge, and marks the highest-stress node in that local region
+for each completed mesh. Use `--radius` to change the local region size.
+
+These are visualization diagnostics. The displayed stress is extrapolated
+nodal FRD stress, the selected tetrahedra are chosen by centroid distance,
+and overlapping mesh resolutions are not a substitute for element-level
+stress recovery, a convergence study, or engineering interpretation.
+
+
+### Targeted CAD-edge refinement
+
+For a local convergence study around the lower cylindrical transition (CAD edge 63),
+use a Gmsh Distance/Threshold background field rather than refining the entire
+bracket uniformly:
+
+```bash
+python scripts/run_local_edge_refinement.py \
+  "$HOME/Desktop/result/New 3D_Bracket_Design_V1.STEP" \
+  --support-face ae5fc9a1bcb565a627b6bc484dc82c4b \
+  --pressure-face 90c141ee94932b0c4e77c80f8d2ec680 \
+  --pressure-mpa 100 \
+  --edge 63 \
+  --global-size 2 \
+  --local-sizes 0.75,0.5,0.35 \
+  --radius 4 \
+  --output runs/bracket-edge63-refinement
+```
+
+The script keeps a 2-unit background mesh away from the selected edge and
+progressively reduces the target size near edge 63. It writes a CSV and JSON
+checkpoint after each successful solve. The 0.75-unit local case provides a
+useful baseline against the previous uniform 0.75-unit mesh, but the meshes
+are not identical, so compare global displacement, load/reaction balance,
+quality and local stress distributions rather than treating this as a
+one-variable exact comparison.
+
+The edge tag is tied to the unchanged STEP import topology. The current command
+assumes edge 63 is the lower cylindrical transition in the bracket STEP.
