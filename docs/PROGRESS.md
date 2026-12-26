@@ -138,6 +138,6 @@ locally**. Do not treat P2 as passed until its CalculiX output is reviewed.
 Reproduction:
 
 ```bash
-python scripts/run_pressure_convergence.py
+PYTHONPATH=. python scripts/run_pressure_convergence.py
 ```
 
