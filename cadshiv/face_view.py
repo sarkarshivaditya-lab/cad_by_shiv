@@ -139,11 +139,12 @@ def build_face_figure(
             surface_points = np.asarray(arrow_origins)
             outward = np.asarray(arrow_directions)
             model_span = float(np.linalg.norm(np.ptp(xyz, axis=0)))
-            # Scale display geometry against a documented 100 MPa reference.
-            # A small nonzero floor keeps low-pressure arrows visible, while
-            # 0.1 MPa is still visibly shorter than 100 MPa. This affects only
-            # the visualization; the solver receives pressure_mpa unchanged.
-            pressure_scale = float(np.clip(float(pressure_mpa) / 100.0, 0.08, 1.0))
+            # Scale display geometry against a 100 MPa reference using a
+            # square-root response. This keeps low pressures visible while
+            # allowing high pressures to produce longer arrows. The upper
+            # bound prevents arrows from overwhelming the CAD model. This is
+            # visualization-only; the solver receives pressure_mpa unchanged.
+            pressure_scale = float(np.clip(np.sqrt(float(pressure_mpa) / 100.0), 0.08, 4.0))
             shaft_length = max(model_span * 0.05 * pressure_scale, 1e-6)
             # Keep the indicator outside the solid: the arrowhead terminates
             # at the selected surface and the shaft extends outward. This
