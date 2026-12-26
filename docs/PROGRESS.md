@@ -374,3 +374,25 @@ PYTHONPATH=. python scripts/run_multi_face_pressure_benchmark.py
 This is diagnostic validation of this benchmark configuration only; it is
 not engineering certification or evidence of general accuracy for arbitrary
 geometry, meshes, materials, or boundary conditions.
+
+
+## Interactive CAD-face selection — implementation on `feat/interactive-cad-face-selection`
+
+The Streamlit workflow now includes an interactive 3D face-selection view built
+from the mesh's Gmsh geometric surface tags and the existing face manifest.
+
+- Surface triangles are grouped by persistent manifest face ID.
+- Face-centre markers support Plotly lasso/box point selection; a multi-select
+  list provides precise selection and refinement.
+- Selected faces are highlighted and their IDs and combined CAD area are shown.
+- A pressure input previews the existing `NamedSurfacePressure` API call.
+- Mesh points, face triangles and manifest data are retained in Streamlit session
+  state so selection reruns do not depend on a temporary mesh directory.
+- Added unit tests for tag-to-face mapping, missing surface triangles and
+  selection-event parsing.
+
+This milestone is a selection and load-definition UI only. It does not yet
+provide interactive support selection, full load-case validation, solver
+execution or result visualization. Plotly selection is performed on face-centre
+markers, not direct triangle-surface picking. The workflow remains diagnostic
+and is not engineering certification.
