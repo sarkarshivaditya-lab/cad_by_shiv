@@ -101,45 +101,55 @@ def make_region_plot(region_name: str, edge_tag: int, center: np.ndarray,
     palette = ["#2ca02c", "#9467bd", "#17becf", "#e377c2", "#8c564b"]
     summaries = []
 
-    for case_index, case in enumerate(cases):
-        mesh = meshio.read(case / "component.msh")
-        xyz = np.asarray(mesh.points[:, :3], dtype=float)
-        stress = nodal_von_mises(case, mesh)
-        tetra = tetra_data(mesh)
-        centroids = xyz[tetra].mean(axis=1)
-        selected = np.flatnonzero(np.linalg.norm(centroids - center, axis=1) <= radius)
-        if not len(selected):
-            raise ValueError(f"{case.name}: no tetrahedra in local region {region_name}")
-        local_tetra = tetra[selected]
-        used_nodes = np.unique(local_tetra)
-        local_xyz = xyz[used_nodes]
-        remap = np.full(len(xyz), -1, dtype=int)
-        remap[used_nodes] = np.arange(len(used_nodes))
-        skin = boundary_faces(remap[local_tetra])
-        peak_index, peak_distance = local_peak(xyz, stress, center, radius)
-        peak_xyz = xyz[peak_index]
-        peak_stress = float(stress[peak_index])
+    # Render only the finest completed mesh as the stress surface. Overlaying
+    # four independently triangulated skins obscures the geometry and makes
+    # the plot look artificially dense.
+    display_case = cases[-1]
+    mesh = meshio.read(display_case / "component.msh")
+    xyz = np.asarray(mesh.points[:, :3], dtype=float)
+    stress = nodal_von_mises(display_case, mesh)
+    tetra = tetra_data(mesh)
+    centroids = xyz[tetra].mean(axis=1)
+    selected = np.flatnonzero(np.linalg.norm(centroids - center, axis=1) <= radius)
+    if not len(selected):
+        raise ValueError(f"{display_case.name}: no tetrahedra in local region {region_name}")
+    local_tetra = tetra[selected]
+    used_nodes = np.unique(local_tetra)
+    local_xyz = xyz[used_nodes]
+    remap = np.full(len(xyz), -1, dtype=int)
+    remap[used_nodes] = np.arange(len(used_nodes))
+    skin = boundary_faces(remap[local_tetra])
+    stress_limit = max(float(np.percentile(stress[used_nodes], 99)), 1.0)
+    fig.add_trace(go.Mesh3d(
+        x=local_xyz[:, 0], y=local_xyz[:, 1], z=local_xyz[:, 2],
+        i=skin[:, 0], j=skin[:, 1], k=skin[:, 2],
+        intensity=stress[used_nodes], intensitymode="vertex",
+        colorscale="Turbo", cmin=0, cmax=stress_limit,
+        opacity=0.95, flatshading=False, showscale=True,
+        colorbar={"title": "von Mises<br>MPa", "x": 1.02, "len": 0.72},
+        name=f"{display_case.name} local C3D4 skin",
+        hovertemplate="x=%{x:.3f}<br>y=%{y:.3f}<br>z=%{z:.3f}<br>stress=%{intensity:.1f} MPa<extra></extra>",
+    ))
 
-        fig.add_trace(go.Mesh3d(
-            x=local_xyz[:, 0], y=local_xyz[:, 1], z=local_xyz[:, 2],
-            i=skin[:, 0], j=skin[:, 1], k=skin[:, 2],
-            intensity=stress[used_nodes], intensitymode="vertex",
-            colorscale="Turbo", cmin=0, cmax=max(float(np.percentile(stress[used_nodes], 99)), 1.0),
-            opacity=0.72, flatshading=False, showscale=case_index == len(cases) - 1,
-            colorbar={"title": "von Mises<br>MPa"} if case_index == len(cases) - 1 else None,
-            name=f"{case.name} local C3D4 skin",
-            hovertemplate="x=%{x:.3f}<br>y=%{y:.3f}<br>z=%{z:.3f}<br>stress=%{intensity:.1f} MPa<extra></extra>",
-        ))
+    # Keep the convergence evidence visible as markers, without text labels
+    # competing for the same small region of the 3-D view.
+    for case_index, case in enumerate(cases):
+        case_mesh = mesh if case == display_case else meshio.read(case / "component.msh")
+        case_xyz = np.asarray(case_mesh.points[:, :3], dtype=float)
+        case_stress = stress if case == display_case else nodal_von_mises(case, case_mesh)
+        peak_index, peak_distance = local_peak(case_xyz, case_stress, center, radius)
+        peak_xyz = case_xyz[peak_index]
+        peak_stress = float(case_stress[peak_index])
         fig.add_trace(go.Scatter3d(
             x=[peak_xyz[0]], y=[peak_xyz[1]], z=[peak_xyz[2]],
-            mode="markers+text", text=[f"{case.name}: {peak_stress:,.0f} MPa"],
-            textposition="top center", name=f"{case.name} local peak",
+            mode="markers", name=f"{case.name} local peak",
             marker={"size": 7, "symbol": "diamond", "color": palette[case_index % len(palette)],
                     "line": {"color": "black", "width": 1}},
             hovertemplate=(f"{case.name}<br>{peak_stress:.2f} MPa"
                            f"<br>distance from region centre={peak_distance:.3f}<extra></extra>"),
         ))
-        summaries.append((case.name, peak_stress, peak_xyz, len(selected), len(used_nodes)))
+        summaries.append((case.name, peak_stress, peak_xyz, len(selected) if case == display_case else 0,
+                          len(used_nodes) if case == display_case else 0))
 
     edge_distance = np.linalg.norm(edge_xyz - center, axis=1)
     visible_edge = edge_xyz[edge_distance <= radius * 1.5]
@@ -158,8 +168,8 @@ def make_region_plot(region_name: str, edge_tag: int, center: np.ndarray,
         title=f"{region_name} — stress-coloured local C3D4 mesh (radius {radius:g})",
         scene={"xaxis_title": "X (model units)", "yaxis_title": "Y (model units)",
                "zaxis_title": "Z (model units)", "aspectmode": "data"},
-        legend={"itemsizing": "constant"},
-        margin={"l": 0, "r": 0, "t": 65, "b": 0},
+        legend={"itemsizing": "constant", "x": 0.01, "y": 0.99, "bgcolor": "rgba(255,255,255,0.75)"},
+        margin={"l": 0, "r": 130, "t": 65, "b": 0},
     )
     output.parent.mkdir(parents=True, exist_ok=True)
     fig.write_html(output, include_plotlyjs=True, full_html=True)
