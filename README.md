@@ -360,3 +360,34 @@ These are visualization diagnostics. The displayed stress is extrapolated
 nodal FRD stress, the selected tetrahedra are chosen by centroid distance,
 and overlapping mesh resolutions are not a substitute for element-level
 stress recovery, a convergence study, or engineering interpretation.
+
+
+### Targeted CAD-edge refinement
+
+For a local convergence study around the lower cylindrical transition (CAD edge 63),
+use a Gmsh Distance/Threshold background field rather than refining the entire
+bracket uniformly:
+
+```bash
+python scripts/run_local_edge_refinement.py \
+  "$HOME/Desktop/result/New 3D_Bracket_Design_V1.STEP" \
+  --support-face ae5fc9a1bcb565a627b6bc484dc82c4b \
+  --pressure-face 90c141ee94932b0c4e77c80f8d2ec680 \
+  --pressure-mpa 100 \
+  --edge 63 \
+  --global-size 2 \
+  --local-sizes 0.75,0.5,0.35 \
+  --radius 4 \
+  --output runs/bracket-edge63-refinement
+```
+
+The script keeps a 2-unit background mesh away from the selected edge and
+progressively reduces the target size near edge 63. It writes a CSV and JSON
+checkpoint after each successful solve. The 0.75-unit local case provides a
+useful baseline against the previous uniform 0.75-unit mesh, but the meshes
+are not identical, so compare global displacement, load/reaction balance,
+quality and local stress distributions rather than treating this as a
+one-variable exact comparison.
+
+The edge tag is tied to the unchanged STEP import topology. The current command
+assumes edge 63 is the lower cylindrical transition in the bracket STEP.
