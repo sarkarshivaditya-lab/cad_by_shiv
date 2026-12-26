@@ -96,6 +96,8 @@ def main() -> None:
             "force_imbalance_n": summary.force_imbalance_norm_n,
             "max_displacement_model_units": summary.max_displacement,
             "max_von_mises_mpa": summary.max_von_mises_stress_mpa,
+            "p95_von_mises_mpa": summary.p95_von_mises_stress_mpa,
+            "p99_von_mises_mpa": summary.p99_von_mises_stress_mpa,
             "mesh_quality_status": mesh_info["quality_status"],
             "minimum_mean_ratio": mesh_info["minimum_quality"],
             "mean_mean_ratio": mesh_info["mean_quality"],
@@ -134,6 +136,8 @@ def main() -> None:
             "to_size": fine["target_size"],
             "displacement_change_percent": change("max_displacement_model_units"),
             "max_stress_change_percent": change("max_von_mises_mpa"),
+            "p95_stress_change_percent": change("p95_von_mises_mpa"),
+            "p99_stress_change_percent": change("p99_von_mises_mpa"),
             "node_count_ratio": fine["nodes"] / coarse["nodes"],
         })
 
