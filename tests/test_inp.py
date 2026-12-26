@@ -459,6 +459,11 @@ def test_named_cad_face_support_exports_fixed_node_set(tmp_path, steel):
     assert "*NSET, NSET=SUPPORT_1" in deck
     assert "SUPPORT_1, 1, 3, 0." in deck
     assert "*DLOAD" in deck
+    lines = deck.splitlines()
+    for keyword in ("*NSET, NSET=SUPPORT_1", "*ELSET, ELSET=PRESSURE_1"):
+        start = lines.index(keyword) + 1
+        end = next(i for i in range(start, len(lines)) if lines[i].startswith("*"))
+        assert all(len(line) <= 80 for line in lines[start:end])
 
 
 def test_named_cad_face_support_rejects_unknown_face_id(tmp_path, steel):
