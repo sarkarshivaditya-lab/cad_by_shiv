@@ -9,6 +9,7 @@ import gmsh
 import meshio
 import numpy as np
 
+from cadshiv.faces import collect_face_manifest, face_manifest_path
 from cadshiv.mesh_quality import assess_tetrahedral_mesh
 
 
@@ -27,7 +28,7 @@ def mesh_step(
         gmsh.option.setNumber("General.Terminal", 0)
         gmsh.option.setNumber("Mesh.MeshSizeMin", element_size)
         gmsh.option.setNumber("Mesh.MeshSizeMax", element_size)
-        # Gmsh 2.2 is reliably supported by the meshio reader used by the exporter.
+        # MSH 2.2 is supported by the meshio reader and retains geometric tags.
         gmsh.option.setNumber("Mesh.MshFileVersion", 2.2)
         gmsh.model.add("cadshiv_mesh")
         gmsh.model.occ.importShapes(str(source), highestDimOnly=True)
@@ -69,6 +70,26 @@ def mesh_step(
                 RuntimeWarning,
                 stacklevel=2,
             )
+
+        # A CAD face can only be selected later if its Gmsh geometric tag
+        # survives the MSH -> meshio round trip on the surface triangles.
+        geometrical = mesh.cell_data.get("gmsh:geometrical")
+        if geometrical is None or len(geometrical) != len(mesh.cells):
+            raise RuntimeError("Gmsh geometric entity tags were not preserved in the mesh.")
+        triangle_tags = set()
+        for cell, tags in zip(mesh.cells, geometrical):
+            if cell.type == "triangle":
+                triangle_tags.update(int(tag) for tag in tags)
+        manifest = collect_face_manifest(source, destination)
+        missing_tags = {
+            int(face["entity_tag"]) for face in manifest["faces"]
+        } - triangle_tags
+        if missing_tags:
+            raise RuntimeError(
+                "Some CAD faces have no mapped surface triangles: "
+                + ", ".join(map(str, sorted(missing_tags)))
+            )
+
         return {
             "nodes": len(node_tags),
             "tetrahedra": tetrahedra,
@@ -78,6 +99,8 @@ def mesh_step(
             "degenerate_elements": quality["degenerate_elements"],
             "inverted_elements": quality["inverted_elements"],
             "quality_status": quality["status"],
+            "face_count": len(manifest["faces"]),
+            "face_manifest": str(face_manifest_path(destination)),
         }
     finally:
         gmsh.finalize()
