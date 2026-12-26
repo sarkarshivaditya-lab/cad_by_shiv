@@ -14,10 +14,22 @@ from cadshiv.mesh_quality import assess_tetrahedral_mesh
 
 
 def mesh_step(
-    step_path: str | Path, output_path: str | Path, element_size: float
+    step_path: str | Path,
+    output_path: str | Path,
+    element_size: float,
+    refinement_edges: tuple[int, ...] = (),
+    refinement_size: float | None = None,
+    refinement_radius: float = 4.0,
 ) -> dict[str, int | float | str]:
     if not math.isfinite(element_size) or element_size <= 0:
         raise ValueError("Element size must be finite and positive.")
+    if refinement_edges:
+        if refinement_size is None or not math.isfinite(refinement_size) or refinement_size <= 0:
+            raise ValueError("A finite positive refinement_size is required with refinement_edges.")
+        if refinement_size >= element_size:
+            raise ValueError("refinement_size must be smaller than the global element_size.")
+        if not math.isfinite(refinement_radius) or refinement_radius <= 0:
+            raise ValueError("refinement_radius must be finite and positive.")
 
     source, destination = Path(step_path), Path(output_path)
     if not source.is_file():
@@ -34,6 +46,27 @@ def mesh_step(
         gmsh.model.add("cadshiv_mesh")
         gmsh.model.occ.importShapes(str(source), highestDimOnly=True)
         gmsh.model.occ.synchronize()
+        if refinement_edges:
+            available_edges = {tag for dim, tag in gmsh.model.getEntities(1) if dim == 1}
+            missing_edges = set(refinement_edges) - available_edges
+            if missing_edges:
+                raise ValueError(
+                    "Local refinement CAD edge tags not found: "
+                    + ", ".join(map(str, sorted(missing_edges)))
+                )
+            distance_field = gmsh.model.mesh.field.add("Distance")
+            gmsh.model.mesh.field.setNumbers(distance_field, "CurvesList", list(refinement_edges))
+            gmsh.model.mesh.field.setNumber(distance_field, "Sampling", 100)
+            threshold_field = gmsh.model.mesh.field.add("Threshold")
+            gmsh.model.mesh.field.setNumber(threshold_field, "InField", distance_field)
+            gmsh.model.mesh.field.setNumber(threshold_field, "SizeMin", refinement_size)
+            gmsh.model.mesh.field.setNumber(threshold_field, "SizeMax", element_size)
+            gmsh.model.mesh.field.setNumber(threshold_field, "DistMin", 0.0)
+            gmsh.model.mesh.field.setNumber(threshold_field, "DistMax", refinement_radius)
+            gmsh.model.mesh.field.setAsBackgroundMesh(threshold_field)
+            gmsh.option.setNumber("Mesh.MeshSizeFromPoints", 0)
+            gmsh.option.setNumber("Mesh.MeshSizeFromCurvature", 0)
+            gmsh.option.setNumber("Mesh.MeshSizeExtendFromBoundary", 0)
         if not gmsh.model.getEntities(3):
             raise ValueError("A closed solid STEP model is required.")
         gmsh.model.mesh.generate(3)
