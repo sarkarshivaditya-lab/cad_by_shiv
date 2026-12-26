@@ -1,7 +1,6 @@
-"""Map stress hotspots to nearby CAD faces, edges and vertices.
+"""Map stress hotspots to nearby CAD topology and local tetrahedra.
 
 Requires the original STEP file and completed mesh/FRD convergence outputs.
-The STEP import is performed once and must match the face manifest provenance.
 """
 from __future__ import annotations
 
@@ -31,34 +30,27 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def _closest_entity(dim: int, entities: list[int], xyz: np.ndarray) -> tuple[int | None, float, tuple[float, float, float] | None]:
-    best_tag = None
-    best_distance = float("inf")
-    best_point = None
+def _closest_entity(dim: int, entities: list[int], xyz: np.ndarray):
+    best = (None, float("inf"), None)
     for tag in entities:
-        if dim == 0:
-            closest = gmsh.model.getValue(0, tag, [])
-        else:
-            closest, _ = gmsh.model.getClosestPoint(dim, tag, xyz.tolist())
-        point = np.asarray(closest[:3], dtype=float)
+        point = (
+            gmsh.model.getValue(0, tag, [])
+            if dim == 0
+            else gmsh.model.getClosestPoint(dim, tag, xyz.tolist())[0]
+        )
+        point = np.asarray(point[:3], dtype=float)
         distance = float(np.linalg.norm(point - xyz))
-        if distance < best_distance:
-            best_tag = int(tag)
-            best_distance = distance
-            best_point = tuple(float(value) for value in point)
-    return best_tag, best_distance, best_point
+        if distance < best[1]:
+            best = (int(tag), distance, tuple(float(v) for v in point))
+    return best
 
 
-def _stress_nodes(case_dir: Path) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    mesh_path = case_dir / "component.msh"
-    frd_path = case_dir / "component.frd"
-    if not mesh_path.is_file() or not frd_path.is_file():
-        raise FileNotFoundError(f"Expected component.msh and component.frd in {case_dir}")
-    mesh = meshio.read(mesh_path)
+def _stress_nodes(case_dir: Path):
+    mesh = meshio.read(case_dir / "component.msh")
     coordinates = np.asarray(mesh.points[:, :3], dtype=float)
-    stress = parse_frd(frd_path).get("STRESS")
+    stress = parse_frd(case_dir / "component.frd").get("STRESS")
     if stress is None or stress.values.ndim != 2 or stress.values.shape[1] < 6:
-        raise ValueError(f"No six-component STRESS field found in {frd_path}")
+        raise ValueError(f"No six-component STRESS field found in {case_dir}")
     if np.any(stress.node_ids < 1) or np.any(stress.node_ids > len(coordinates)):
         raise ValueError(f"FRD node IDs cannot be mapped to mesh coordinates in {case_dir}")
     sx, sy, sz, txy, tyz, tzx = stress.values[:, :6].T
@@ -67,19 +59,16 @@ def _stress_nodes(case_dir: Path) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         + 3.0 * (txy**2 + tyz**2 + tzx**2)
     )
     if not np.isfinite(vm).all():
-        raise ValueError(f"Non-finite stress values in {frd_path}")
-    return coordinates[stress.node_ids - 1], vm, stress.node_ids
+        raise ValueError(f"Non-finite stress values in {case_dir}")
+    return mesh, coordinates[stress.node_ids - 1], vm, stress.node_ids
 
 
-def _neighbourhood_rows(xyz: np.ndarray, vm: np.ndarray, peak_xyz: np.ndarray) -> list[dict]:
+def _neighbourhood_rows(xyz: np.ndarray, vm: np.ndarray, peak_xyz: np.ndarray):
     distance = np.linalg.norm(xyz - peak_xyz, axis=1)
-    rows = []
-    # Concentric shells are useful for seeing whether the peak decays rapidly
-    # or remains elevated over a substantial part of the component.
     bounds = (0.0, 0.5, 1.0, 2.0, 4.0, 8.0, float("inf"))
+    rows = []
     for lower, upper in zip(bounds, bounds[1:]):
-        mask = (distance >= lower) & (distance < upper)
-        values = vm[mask]
+        values = vm[(distance >= lower) & (distance < upper)]
         rows.append({
             "radius_inner_model_units": lower,
             "radius_outer_model_units": "inf" if np.isinf(upper) else upper,
@@ -91,21 +80,39 @@ def _neighbourhood_rows(xyz: np.ndarray, vm: np.ndarray, peak_xyz: np.ndarray) -
     return rows
 
 
+def _tetra_neighbourhood(mesh, peak_node_id: int, peak_xyz: np.ndarray, radius: float):
+    tetra_blocks = [np.asarray(cell.data, dtype=int) for cell in mesh.cells if cell.type == "tetra"]
+    if not tetra_blocks:
+        raise ValueError("Mesh contains no tetrahedral cells.")
+    tetra = np.vstack(tetra_blocks)
+    points = np.asarray(mesh.points[:, :3], dtype=float)
+    peak_index = peak_node_id - 1
+    containing = np.flatnonzero(np.any(tetra == peak_index, axis=1))
+    centroids = points[tetra].mean(axis=1)
+    near = np.flatnonzero(np.linalg.norm(centroids - peak_xyz, axis=1) <= radius)
+    return tetra, points, containing, near, centroids
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("step", type=Path, help="Original STEP file used for the convergence study")
-    parser.add_argument("runs", type=Path, help="Directory containing mesh_* convergence case folders")
-    parser.add_argument("--top", type=int, default=25, help="Number of highest-stress nodes to map per mesh")
+    parser.add_argument("step", type=Path, help="Exact source STEP used for meshing")
+    parser.add_argument("runs", type=Path, help="Directory containing mesh_* convergence folders")
+    parser.add_argument("--top", type=int, default=25)
+    parser.add_argument("--support-face", action="append", default=[],
+                        help="Support face ID; repeat for multiple faces")
+    parser.add_argument("--pressure-face", action="append", default=[],
+                        help="Pressure face ID; repeat for multiple faces")
+    parser.add_argument("--local-radius", type=float, default=2.0,
+                        help="Radius around each peak for tetrahedron neighbourhood export")
     args = parser.parse_args()
     if not args.step.is_file():
         parser.error(f"STEP file does not exist: {args.step}")
-    if args.top <= 0:
-        parser.error("--top must be positive")
+    if args.top <= 0 or not np.isfinite(args.local_radius) or args.local_radius <= 0:
+        parser.error("--top and --local-radius must be positive")
     step_hash = _sha256(args.step)
     cases = sorted(
         (p for p in args.runs.glob("mesh_*") if p.is_dir()),
-        key=lambda p: float(p.name.removeprefix("mesh_")),
-        reverse=True,
+        key=lambda p: float(p.name.removeprefix("mesh_")), reverse=True,
     )
     if not cases:
         parser.error(f"No mesh_* case directories found in {args.runs}")
@@ -113,87 +120,110 @@ def main() -> None:
     gmsh.initialize(interruptible=False)
     try:
         gmsh.option.setNumber("General.Terminal", 0)
-        gmsh.model.add("cadshiv_hotspot_proximity")
+        gmsh.model.add("cadshiv_hotspot_topology")
         gmsh.model.occ.importShapes(str(args.step), highestDimOnly=True)
         gmsh.model.occ.synchronize()
         surfaces = [tag for _, tag in gmsh.model.getEntities(2)]
         curves = [tag for _, tag in gmsh.model.getEntities(1)]
         vertices = [tag for _, tag in gmsh.model.getEntities(0)]
-        if not surfaces or not curves or not vertices:
-            raise RuntimeError("STEP import must contain faces, edges and vertices.")
+        proximity_rows, neighbourhood_rows, element_rows = [], [], []
 
-        proximity_rows = []
-        neighbourhood_rows = []
         for case in cases:
-            manifest_path = case / "component.faces.json"
-            if not manifest_path.is_file():
-                raise FileNotFoundError(f"Missing CAD face manifest: {manifest_path}")
-            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            manifest = json.loads((case / "component.faces.json").read_text(encoding="utf-8"))
             if manifest.get("source_step_sha256") != step_hash:
-                raise ValueError(
-                    f"{manifest_path} was generated from a different STEP file. "
-                    "Use the exact source STEP used for meshing."
-                )
+                raise ValueError(f"{case}: face manifest belongs to a different STEP file")
             face_by_tag = {int(face["entity_tag"]): face for face in manifest["faces"]}
-            xyz, vm, node_ids = _stress_nodes(case)
+            face_by_id = {face["face_id"]: face for face in manifest["faces"]}
+            support_tags = {int(face_by_id[x]["entity_tag"]) for x in args.support_face if x in face_by_id}
+            pressure_tags = {int(face_by_id[x]["entity_tag"]) for x in args.pressure_face if x in face_by_id}
+            missing_ids = (set(args.support_face) | set(args.pressure_face)) - set(face_by_id)
+            if missing_ids:
+                raise ValueError(f"{case}: unknown face IDs: {sorted(missing_ids)}")
+
+            mesh, xyz, vm, node_ids = _stress_nodes(case)
             peak_index = int(np.argmax(vm))
+            peak_xyz = xyz[peak_index]
+            peak_node = int(node_ids[peak_index])
             top_indices = np.argsort(vm)[::-1][:min(args.top, len(vm))]
+
             for rank, index in enumerate(top_indices, start=1):
                 point = xyz[index]
-                face_tag, face_distance, face_point = _closest_entity(2, surfaces, point)
-                edge_tag, edge_distance, edge_point = _closest_entity(1, curves, point)
-                vertex_tag, vertex_distance, vertex_point = _closest_entity(0, vertices, point)
+                face_tag, face_dist, face_point = _closest_entity(2, surfaces, point)
+                edge_tag, edge_dist, edge_point = _closest_entity(1, curves, point)
+                vertex_tag, vertex_dist, vertex_point = _closest_entity(0, vertices, point)
+                up_faces, down_vertices = gmsh.model.getAdjacencies(1, edge_tag)
+                incident_faces = [face_by_tag.get(int(tag), {}) for tag in up_faces]
+                incident_ids = [face.get("face_id") for face in incident_faces if face]
+                incident_types = [face.get("surface_type") for face in incident_faces if face]
+                incident_tags = [int(tag) for tag in up_faces]
                 face = face_by_tag.get(face_tag, {})
                 proximity_rows.append({
-                    "case": case.name,
-                    "rank": rank,
-                    "node_id": int(node_ids[index]),
+                    "case": case.name, "rank": rank, "node_id": int(node_ids[index]),
                     "von_mises_mpa": float(vm[index]),
                     "x": float(point[0]), "y": float(point[1]), "z": float(point[2]),
                     "nearest_face_id": face.get("face_id"),
-                    "nearest_face_tag": face_tag,
-                    "nearest_face_type": face.get("surface_type"),
-                    "distance_to_face_model_units": face_distance,
-                    "nearest_face_point_x": face_point[0] if face_point else None,
-                    "nearest_face_point_y": face_point[1] if face_point else None,
-                    "nearest_face_point_z": face_point[2] if face_point else None,
-                    "nearest_edge_tag": edge_tag,
-                    "distance_to_edge_model_units": edge_distance,
-                    "nearest_edge_point_x": edge_point[0] if edge_point else None,
-                    "nearest_edge_point_y": edge_point[1] if edge_point else None,
-                    "nearest_edge_point_z": edge_point[2] if edge_point else None,
-                    "nearest_vertex_tag": vertex_tag,
-                    "distance_to_vertex_model_units": vertex_distance,
-                    "nearest_vertex_point_x": vertex_point[0] if vertex_point else None,
-                    "nearest_vertex_point_y": vertex_point[1] if vertex_point else None,
-                    "nearest_vertex_point_z": vertex_point[2] if vertex_point else None,
+                    "nearest_face_tag": face_tag, "nearest_face_type": face.get("surface_type"),
+                    "distance_to_face": face_dist,
+                    "nearest_edge_tag": edge_tag, "distance_to_edge": edge_dist,
+                    "edge_incident_face_tags": ";".join(map(str, incident_tags)),
+                    "edge_incident_face_ids": ";".join(incident_ids),
+                    "edge_incident_face_types": ";".join(incident_types),
+                    "edge_touches_support": any(tag in support_tags for tag in incident_tags),
+                    "edge_touches_pressure": any(tag in pressure_tags for tag in incident_tags),
+                    "nearest_vertex_tag": vertex_tag, "distance_to_vertex": vertex_dist,
+                    "edge_closest_x": edge_point[0], "edge_closest_y": edge_point[1],
+                    "edge_closest_z": edge_point[2],
+                    "face_closest_x": face_point[0], "face_closest_y": face_point[1],
+                    "face_closest_z": face_point[2],
+                    "vertex_closest_x": vertex_point[0], "vertex_closest_y": vertex_point[1],
+                    "vertex_closest_z": vertex_point[2],
                 })
-            peak_xyz = xyz[peak_index]
+
             for row in _neighbourhood_rows(xyz, vm, peak_xyz):
                 neighbourhood_rows.append({"case": case.name, **row})
 
-        proximity_path = args.runs / "cad_feature_proximity.csv"
-        with proximity_path.open("w", newline="", encoding="utf-8") as handle:
-            writer = csv.DictWriter(handle, fieldnames=list(proximity_rows[0]))
-            writer.writeheader()
-            writer.writerows(proximity_rows)
-        neighbourhood_path = args.runs / "stress_neighbourhoods.csv"
-        with neighbourhood_path.open("w", newline="", encoding="utf-8") as handle:
-            writer = csv.DictWriter(handle, fieldnames=list(neighbourhood_rows[0]))
-            writer.writeheader()
-            writer.writerows(neighbourhood_rows)
-        print(f"Wrote {proximity_path}")
-        print(f"Wrote {neighbourhood_path}")
+            tetra, points, containing, near, centroids = _tetra_neighbourhood(
+                mesh, peak_node, peak_xyz, args.local_radius
+            )
+            quality_by_block = mesh.cell_data.get("gmsh:geometrical", [])
+            tetra_tags = []
+            for cell, tags in zip(mesh.cells, quality_by_block):
+                if cell.type == "tetra":
+                    tetra_tags.extend(np.asarray(tags, dtype=int).tolist())
+            for element_index in sorted(set(containing.tolist()) | set(near.tolist())):
+                element_rows.append({
+                    "case": case.name,
+                    "tetra_index_zero_based": int(element_index),
+                    "contains_peak_node": bool(element_index in set(containing.tolist())),
+                    "centroid_distance_from_peak": float(np.linalg.norm(centroids[element_index] - peak_xyz)),
+                    "gmsh_volume_entity_tag": tetra_tags[element_index] if len(tetra_tags) == len(tetra) else None,
+                    "node_1": int(tetra[element_index, 0] + 1),
+                    "node_2": int(tetra[element_index, 1] + 1),
+                    "node_3": int(tetra[element_index, 2] + 1),
+                    "node_4": int(tetra[element_index, 3] + 1),
+                })
+
+        outputs = [
+            ("cad_feature_proximity.csv", proximity_rows),
+            ("stress_neighbourhoods.csv", neighbourhood_rows),
+            ("hotspot_local_tetrahedra.csv", element_rows),
+        ]
+        for filename, rows in outputs:
+            path = args.runs / filename
+            with path.open("w", newline="", encoding="utf-8") as handle:
+                writer = csv.DictWriter(handle, fieldnames=list(rows[0]))
+                writer.writeheader()
+                writer.writerows(rows)
+            print(f"Wrote {path}")
+
         for case in cases:
             peak = next(row for row in proximity_rows if row["case"] == case.name and row["rank"] == 1)
             print(
-                f"{case.name}: {peak['von_mises_mpa']:.3f} MPa; "
-                f"face={peak['nearest_face_id']} ({peak['nearest_face_type']}, "
-                f"{peak['distance_to_face_model_units']:.5g} units); "
-                f"edge tag={peak['nearest_edge_tag']} "
-                f"({peak['distance_to_edge_model_units']:.5g} units); "
-                f"vertex tag={peak['nearest_vertex_tag']} "
-                f"({peak['distance_to_vertex_model_units']:.5g} units)"
+                f"{case.name}: {peak['von_mises_mpa']:.3f} MPa at "
+                f"({peak['x']:.4f}, {peak['y']:.4f}, {peak['z']:.4f}); "
+                f"edge={peak['nearest_edge_tag']} incident faces={peak['edge_incident_face_ids']}; "
+                f"support edge={peak['edge_touches_support']}, "
+                f"pressure edge={peak['edge_touches_pressure']}"
             )
     finally:
         gmsh.finalize()
