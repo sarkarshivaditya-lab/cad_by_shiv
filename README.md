@@ -248,3 +248,27 @@ N, mm, MPa convention, verify material properties and boundary conditions,
 and inspect the deformed shape and stress field before drawing conclusions.
 Force equilibrium is necessary but does not prove that the model is correct.
 This study is numerical verification only, not design certification.
+
+
+### Stress localization and resumable convergence output
+
+The convergence runner accepts `--solver-timeout SECONDS` (default 900) and
+checkpoints `convergence.csv` and `convergence.json` after every completed
+mesh. If a later solve times out, completed cases remain recorded. Each case
+also exports `stress_hotspots.csv` with the highest-stress nodal coordinates,
+the peak location and stress outside a 1-model-unit neighbourhood around that
+case's peak.
+
+To localize stress using already-completed meshes without rerunning CalculiX:
+
+```bash
+python scripts/analyze_stress_hotspots.py runs/component-convergence
+```
+
+This writes `stress_localization.csv` and one `stress_hotspots.csv` per mesh,
+including peak coordinates, p95/p99 stress, stress outside the selected peak
+neighbourhood and peak-location shifts relative to the finest completed mesh.
+The default exclusion radius is 1 model unit and can be changed with
+`--exclude-radius`. These are nodal-field diagnostics; the exclusion radius
+is a user-selected comparison aid, not a standardized stress acceptance
+criterion.
