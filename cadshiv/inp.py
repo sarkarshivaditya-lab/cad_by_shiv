@@ -1,11 +1,11 @@
 """Export linear tetrahedral Gmsh meshes to CalculiX input decks."""
 from __future__ import annotations
 
-from dataclasses import dataclass
 import math
 import re
+from collections.abc import Sequence
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Sequence
 
 import meshio
 import numpy as np
@@ -132,7 +132,6 @@ def _boundary_pressure_faces(
             f"No exterior triangular faces found on the {position} {axis.upper()} plane."
         )
     return selected
-
 
 
 def _cad_face_pressure_faces(
@@ -335,7 +334,7 @@ def export_calculix_inp(
             if np.intersect1d(support_nodes, load_nodes).size:
                 raise ValueError(f"Support set {support_name} overlaps load set {load_name}.")
         for pressure_name, faces, _ in pressure_sets:
-            support_node_ids = set(int(node) for node in support_nodes)
+            support_node_ids = {int(node) for node in support_nodes}
             for element, face in faces:
                 face_nodes = {
                     int(node) + 1

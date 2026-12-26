@@ -34,9 +34,14 @@ def assess_tetrahedral_mesh(
         raise ValueError("Mesh coordinates must all be finite.")
     if raw_tets.ndim != 2 or raw_tets.shape[1] != 4 or len(raw_tets) == 0:
         raise ValueError("tetrahedra must have shape (m, 4) and contain elements.")
-    if not np.issubdtype(raw_tets.dtype, np.integer):
-        if not np.isfinite(raw_tets).all() or not np.equal(raw_tets, np.floor(raw_tets)).all():
-            raise ValueError("Tetrahedron connectivity must contain integer node indices.")
+    if (
+        not np.issubdtype(raw_tets.dtype, np.integer)
+        and (
+            not np.isfinite(raw_tets).all()
+            or not np.equal(raw_tets, np.floor(raw_tets)).all()
+        )
+    ):
+        raise ValueError("Tetrahedron connectivity must contain integer node indices.")
     tets = raw_tets.astype(np.int64, copy=False)
     if tets.min() < 0 or tets.max() >= len(xyz):
         raise ValueError("Tetrahedron connectivity contains an out-of-range node index.")
@@ -75,7 +80,7 @@ def assess_tetrahedral_mesh(
         status = "pass"
 
     return {
-        "elements": int(len(tets)),
+        "elements": len(tets),
         "degenerate_elements": int(degenerate.sum()),
         "inverted_elements": int(inverted.sum()),
         "warning_quality": float(warning_quality),

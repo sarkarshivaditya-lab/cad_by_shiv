@@ -1,11 +1,14 @@
 """Streamlit starter UI for CAD inspection and tetrahedral meshing."""
 from __future__ import annotations
-from pathlib import Path
+
 import tempfile
+from pathlib import Path
+
 import streamlit as st
+
 from cadshiv.config import load_materials
-from cadshiv.geometry import inspect_step
 from cadshiv.faces import face_manifest_path, load_face_manifest
+from cadshiv.geometry import inspect_step
 from cadshiv.mesh import mesh_step
 
 ROOT = Path(__file__).parent
@@ -65,7 +68,10 @@ if upload:
                     "Programmatic named-face pressure export is available through "
                     "NamedSurfacePressure. Interactive face picking is not yet implemented."
                 )
-        except Exception as exc:
+        # This is the UI boundary for third-party CAD/mesh libraries. Their
+        # native bindings can raise library-specific exceptions; show the error
+        # in the app instead of terminating the Streamlit session.
+        except Exception as exc:  # noqa: BLE001
             st.error(f"CAD processing failed: {exc}")
 else:
     st.info("Upload a STEP model to inspect geometry and generate its mesh.")
