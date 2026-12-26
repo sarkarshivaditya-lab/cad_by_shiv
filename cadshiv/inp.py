@@ -329,6 +329,16 @@ def export_calculix_inp(
                 raise TypeError("Pressure entries must be SurfacePressure or NamedSurfacePressure.")
             pressure_sets.append((f"PRESSURE_{index}", faces, pressure.pressure_mpa))
 
+    assigned_pressure_faces: set[tuple[int, int]] = set()
+    for pressure_name, faces, _ in pressure_sets:
+        overlap = assigned_pressure_faces.intersection(faces)
+        if overlap:
+            raise ValueError(
+                f"Pressure set {pressure_name} duplicates {len(overlap)} "
+                "already assigned element face(s)."
+            )
+        assigned_pressure_faces.update(faces)
+
     for support_name, support_nodes in support_sets:
         for load_name, load_nodes, _, _ in load_sets:
             if np.intersect1d(support_nodes, load_nodes).size:
@@ -347,6 +357,13 @@ def export_calculix_inp(
                         f"Pressure face in {pressure_name} is fully constrained by {support_name}."
                     )
 
+    # A single union support set prevents duplicate reaction totals when
+    # coordinate-extreme supports intersect along edges or corners.
+    deck_support_sets = support_sets
+    if len(support_sets) > 1:
+        union_nodes = np.unique(np.concatenate([nodes for _, nodes in support_sets]))
+        deck_support_sets = [("SUPPORT_ALL", union_nodes)]
+
     destination.parent.mkdir(parents=True, exist_ok=True)
     mat_name = _material_name(material.name)
     has_step = bool(support_sets or load_sets or pressure_sets)
@@ -361,7 +378,7 @@ def export_calculix_inp(
         handle.write(f"{material.youngs_modulus_mpa:.16g}, {material.poisson_ratio:.16g}\n")
         handle.write(f"*SOLID SECTION, ELSET=EALL, MATERIAL={mat_name}\n")
 
-        for set_name, nodes in support_sets + [
+        for set_name, nodes in deck_support_sets + [
             (name, nodes) for name, nodes, _, _ in load_sets
         ]:
             handle.write(f"*NSET, NSET={set_name}\n")
@@ -375,9 +392,9 @@ def export_calculix_inp(
 
         if has_step:
             handle.write("*STEP\n*STATIC\n0.1, 1., 1e-5, 0.1\n*BOUNDARY\n")
-            for set_name, _ in support_sets:
+            for set_name, _ in deck_support_sets:
                 handle.write(f"{set_name}, 1, 3, 0.\n")
-            for set_name, _ in support_sets:
+            for set_name, _ in deck_support_sets:
                 handle.write(f"*NODE PRINT, NSET={set_name}, TOTALS=ONLY\nRF\n")
             if load_sets:
                 handle.write("*CLOAD\n")
@@ -399,7 +416,9 @@ def export_calculix_inp(
         result["fixed_face_nodes"] = len(support_sets[0][1])
         result["loaded_face_nodes"] = len(load_sets[0][1])
     elif supports is not None:
-        result["support_nodes"] = sum(len(nodes) for _, nodes in support_sets)
+        result["support_nodes"] = len(
+            np.unique(np.concatenate([nodes for _, nodes in support_sets]))
+        )
         result["loaded_nodes"] = sum(len(nodes) for _, nodes, _, _ in load_sets)
         result["pressured_faces"] = sum(len(faces) for _, faces, _ in pressure_sets)
     return result

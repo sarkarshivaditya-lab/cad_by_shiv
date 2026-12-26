@@ -290,3 +290,87 @@ valid for their original cases, but the new named-face pressure path has only
 been verified through mesh mapping and input-deck generation so far. Run a
 solver-backed named-face case locally before relying on that load path for
 engineering work.
+
+
+
+## Multi-face named CAD pressure assignment — implementation in progress
+
+The exporter already accepted multiple face IDs in a single `NamedSurfacePressure`;
+this milestone hardens that path and adds explicit coverage rather than introducing
+a second overlapping API.
+
+Changes on `feat/multi-face-pressure-validation`:
+- Validate that face selections are non-empty tuples of non-empty string IDs.
+- Reject duplicate IDs within one selection.
+- Reject repeated element-face assignments across separate pressure definitions,
+  preventing ambiguous or accidental duplicate `*DLOAD` cards.
+- Add regression tests for selecting two distinct CAD faces, duplicate IDs,
+  and overlapping pressure assignments.
+- Add `scripts/run_multi_face_pressure_benchmark.py`, which applies 1 MPa
+  inward pressure to the top and +X faces of a 20 × 20 × 80 mm block. The
+  benchmark integrates each face's area and vector pressure resultant, checks
+  displacement directions, and reconciles the 3D support reaction including
+  pressure loads on constrained support nodes.
+
+At the time this implementation was first recorded, the multi-face solver
+benchmark had not yet been run locally. The validation result is now recorded
+below. GitHub Actions covers the Python regression suite, but does not install
+or execute CalculiX.
+
+Reproduction:
+
+```bash
+PYTHONPATH=. python scripts/run_multi_face_pressure_benchmark.py
+```
+
+
+### Multi-face benchmark correction
+
+The first local execution exposed an incorrect benchmark expectation: the +X face
+is 20 × 80 = 1,600 mm², not 400 mm². The expected pressure resultant is therefore
+(-1,600, 0, -400) N at 1 MPa. The benchmark now checks each face against its own
+analytical area and adds an X-min restraint alongside the Z-min restraint.
+
+Because coordinate-extreme support faces can intersect, the exporter now builds
+one unique union support set for the CalculiX boundary and reaction-total output.
+This avoids double-counting shared edge/corner nodes in reaction totals. The
+reported support-node count is also unique. A regression test covers intersecting
+support faces.
+
+### Multi-face solver validation — locally passed
+
+The corrected multi-face benchmark was executed locally with CalculiX 2.23
+after the merged-support reaction-output fix and load-scaled equilibrium
+tolerance update. The intersecting-support regression test also passed.
+
+Benchmark setup and results:
+- Geometry: 20 × 20 × 80 mm rectangular block.
+- Mesh: 1,429 nodes and 5,477 C3D4 tetrahedra at 3 mm target size.
+- Mesh quality: pass; minimum mean-ratio quality 0.39188 and mean 0.80638.
+- Selected CAD faces: top (400 mm²) and +X (1,600 mm²).
+- Applied pressure: 1 MPa inward on both selected faces.
+- Exported surface facets: 558.
+- Integrated pressure resultant: (−1,600, 0, −400) N.
+- Constrained-node pressure contribution: (−23.015101986, 0,
+  −24.013525861) N.
+- Reconciled support reaction: (+1,600.000101986, 0,
+  +400.000025861) N.
+- Force residual: (+1.020e−04, +2.483e−13, +2.586e−05) N.
+- Mean top-face displacement Uz: −6.66866081e−05 mm.
+- Mean +X-face displacement Ux: −7.43067125e−05 mm.
+
+The residual-force norm is approximately 1.05e−04 N and is within the
+benchmark's load-scaled equilibrium tolerance. The runner passed its CAD-face
+selection, per-face area, pressure-resultant, displacement-direction, and
+3D force-equilibrium checks.
+
+Reproduction:
+
+```bash
+python -m pytest -q tests/test_inp.py::test_intersecting_support_faces_use_one_unique_reaction_set
+PYTHONPATH=. python scripts/run_multi_face_pressure_benchmark.py
+```
+
+This is diagnostic validation of this benchmark configuration only; it is
+not engineering certification or evidence of general accuracy for arbitrary
+geometry, meshes, materials, or boundary conditions.

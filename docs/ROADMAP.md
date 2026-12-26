@@ -52,6 +52,7 @@
 - [x] Enumerate STEP CAD faces and persist geometry fingerprints/face IDs alongside generated meshes
 - [x] Preserve Gmsh geometric surface tags through MSH 2.2 and meshio for boundary-triangle mapping
 - [x] Export uniform pressure to selected CAD face IDs using named C3D4 exterior facets
+- [x] Apply one pressure definition to multiple named CAD faces and reject overlapping facet assignments
 - [x] Reconcile unchanged face geometry across re-import only when fingerprint matching is unique; flag ambiguous matches
 - [ ] Add interactive CAD-face picking and named face selection to the Streamlit workflow
 - [ ] Add history-aware persistent topological naming through an OCAF-enabled modeling workflow

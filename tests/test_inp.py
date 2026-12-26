@@ -336,3 +336,104 @@ def test_named_surface_pressure_rejects_unknown_face_id(tmp_path, steel):
             supports=[FixedSupport(axis="x", position="min")],
             pressures=[NamedSurfacePressure(("not-a-real-face",), 1.0)],
         )
+
+
+
+def _named_pressure_cube(tmp_path, name):
+    import gmsh
+
+    step_path = tmp_path / f"{name}.step"
+    mesh_path = tmp_path / f"{name}.msh"
+    gmsh.initialize()
+    try:
+        gmsh.option.setNumber("General.Terminal", 0)
+        gmsh.model.add(name)
+        gmsh.model.occ.addBox(0, 0, 0, 10, 10, 10)
+        gmsh.model.occ.synchronize()
+        gmsh.write(str(step_path))
+    finally:
+        gmsh.finalize()
+    mesh_step(step_path, mesh_path, 3.0)
+    return mesh_path, load_face_manifest(face_manifest_path(mesh_path))
+
+
+def test_named_surface_pressure_selects_multiple_cad_faces(tmp_path, steel):
+    mesh_path, manifest = _named_pressure_cube(tmp_path, "multi_face_pressure_cube")
+    top_face = max(manifest["faces"], key=lambda face: face["centre_of_mass"][2])
+    xmax_face = max(manifest["faces"], key=lambda face: face["centre_of_mass"][0])
+    result = export_calculix_inp(
+        mesh_path,
+        tmp_path / "multi_face.inp",
+        steel,
+        supports=[FixedSupport(axis="z", position="min")],
+        pressures=[
+            NamedSurfacePressure(
+                (top_face["face_id"], xmax_face["face_id"]),
+                1.25,
+            )
+        ],
+    )
+    assert result["pressured_faces"] > 0
+    deck = (tmp_path / "multi_face.inp").read_text()
+    assert "*ELSET, ELSET=PRESSURE_1" in deck
+    pressure_cards = [
+        line for line in deck.splitlines()
+        if ", P" in line and line.endswith(", 1.25")
+    ]
+    assert len(pressure_cards) == result["pressured_faces"]
+
+
+def test_named_surface_pressure_rejects_duplicate_face_ids(tmp_path, steel):
+    mesh_path, manifest = _named_pressure_cube(tmp_path, "duplicate_face_pressure_cube")
+    xmax_face = max(manifest["faces"], key=lambda face: face["centre_of_mass"][0])
+    with pytest.raises(ValueError, match="unique"):
+        export_calculix_inp(
+            mesh_path,
+            tmp_path / "duplicate_face.inp",
+            steel,
+            supports=[FixedSupport(axis="z", position="min")],
+            pressures=[
+                NamedSurfacePressure(
+                    (xmax_face["face_id"], xmax_face["face_id"]),
+                    1.0,
+                )
+            ],
+        )
+
+
+def test_named_surface_pressure_rejects_overlapping_pressure_assignments(tmp_path, steel):
+    mesh_path, manifest = _named_pressure_cube(tmp_path, "overlap_face_pressure_cube")
+    xmax_face = max(manifest["faces"], key=lambda face: face["centre_of_mass"][0])
+    with pytest.raises(ValueError, match="duplicates .* already assigned"):
+        export_calculix_inp(
+            mesh_path,
+            tmp_path / "overlap_face.inp",
+            steel,
+            supports=[FixedSupport(axis="z", position="min")],
+            pressures=[
+                NamedSurfacePressure((xmax_face["face_id"],), 1.0),
+                NamedSurfacePressure((xmax_face["face_id"],), 2.0),
+            ],
+        )
+
+
+def test_intersecting_support_faces_use_one_unique_reaction_set(tmp_path, steel):
+    mesh_path, _ = _named_pressure_cube(tmp_path, "intersecting_supports")
+    output_path = tmp_path / "intersecting_supports.inp"
+    result = export_calculix_inp(
+        mesh_path,
+        output_path,
+        steel,
+        supports=[
+            FixedSupport(axis="x", position="min"),
+            FixedSupport(axis="z", position="min"),
+        ],
+        pressures=[SurfacePressure(axis="y", position="max", pressure_mpa=1.0)],
+    )
+    deck = output_path.read_text()
+    assert result["support_nodes"] > 0
+    assert deck.count("*NSET, NSET=SUPPORT_ALL") == 1
+    assert "SUPPORT_1" not in deck
+    assert "SUPPORT_2" not in deck
+    assert deck.count("*NODE PRINT, NSET=SUPPORT_ALL, TOTALS=ONLY") == 1
+    assert "SUPPORT_ALL, 1, 3, 0." in deck
