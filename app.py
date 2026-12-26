@@ -113,6 +113,10 @@ if upload:
             )
             for face in faces
         }
+        if st.button("Clear face selection"):
+            st.session_state["cad_selected_face_ids"] = []
+            st.rerun()
+
         selected_ids = st.multiselect(
             "Selected CAD faces",
             options=options,
@@ -125,9 +129,6 @@ if upload:
             "Selected CAD area",
             f"{sum(float(face_by_id[face_id]['area']) for face_id in selected_ids):,.4g}",
         )
-        if col_b.button("Clear face selection"):
-            st.session_state["cad_selected_face_ids"] = []
-            st.rerun()
 
         st.subheader("Named pressure assignment")
         pressure_mpa = st.number_input(
