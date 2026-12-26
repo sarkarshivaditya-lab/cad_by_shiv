@@ -215,3 +215,36 @@ combined into one union node set for unambiguous total reaction output. The
 Streamlit face workflow exposes a separate CAD-face selector for fixed
 supports. The interface currently previews the support definition; solver
 deck generation and result visualization remain separate workflow steps.
+
+## Named CAD-face mesh-convergence study
+
+Run a repeatable mesh-refinement study on a user-supplied STEP component and
+the same named support/pressure CAD faces at every resolution:
+
+```bash
+python scripts/run_named_face_convergence.py path/to/component.step \
+  --support-face SUPPORT_FACE_ID \
+  --pressure-face PRESSURE_FACE_ID \
+  --pressure-mpa 0.1 \
+  --sizes 3,2,1,0.75,0.5 \
+  --output runs/component-convergence
+```
+
+Repeat `--support-face` or `--pressure-face` for multiple faces. The IDs
+must be taken from the face manifest generated for the same STEP geometry.
+The runner remeshes and solves each case, retaining each mesh, face manifest,
+CalculiX deck and solver outputs. It writes `convergence.csv` and
+`convergence.json` with mesh counts and quality, pressure area/resultant,
+reaction balance, maximum displacement, maximum von Mises stress and the
+95th/99th percentile of the parsed nodal von Mises field, plus successive
+refinement changes.
+
+Compare the final two or three refinements. Peak stress can increase without
+bound near sharp corners, idealized fixed edges and load discontinuities;
+percentile stress is a complementary distribution summary, not a replacement
+for mesh-aware stress linearization or singularity assessment. The runner
+does not infer units from STEP metadata. Confirm the model uses the intended
+N, mm, MPa convention, verify material properties and boundary conditions,
+and inspect the deformed shape and stress field before drawing conclusions.
+Force equilibrium is necessary but does not prove that the model is correct.
+This study is numerical verification only, not design certification.
