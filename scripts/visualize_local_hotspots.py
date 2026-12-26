@@ -140,6 +140,15 @@ def make_region_plot(region_name: str, edge_tag: int, center: np.ndarray,
         peak_index, peak_distance = local_peak(case_xyz, case_stress, center, radius)
         peak_xyz = case_xyz[peak_index]
         peak_stress = float(case_stress[peak_index])
+        case_tetra = tetra_data(case_mesh)
+        case_centroids = case_xyz[case_tetra].mean(axis=1)
+        case_selected = np.flatnonzero(
+            np.linalg.norm(case_centroids - center, axis=1) <= radius
+        )
+        case_nodes = np.unique(case_tetra[case_selected]) if len(case_selected) else np.array([], dtype=int)
+        local_values = case_stress[case_nodes]
+        local_p95 = float(np.percentile(local_values, 95)) if len(local_values) else float("nan")
+        local_p99 = float(np.percentile(local_values, 99)) if len(local_values) else float("nan")
         fig.add_trace(go.Scatter3d(
             x=[peak_xyz[0]], y=[peak_xyz[1]], z=[peak_xyz[2]],
             mode="markers", name=f"{case.name} local peak",
@@ -148,8 +157,8 @@ def make_region_plot(region_name: str, edge_tag: int, center: np.ndarray,
             hovertemplate=(f"{case.name}<br>{peak_stress:.2f} MPa"
                            f"<br>distance from region centre={peak_distance:.3f}<extra></extra>"),
         ))
-        summaries.append((case.name, peak_stress, peak_xyz, len(selected) if case == display_case else 0,
-                          len(used_nodes) if case == display_case else 0))
+        summaries.append((case.name, peak_stress, peak_xyz, len(case_selected),
+                          len(case_nodes), local_p95, local_p99))
 
     edge_distance = np.linalg.norm(edge_xyz - center, axis=1)
     visible_edge = edge_xyz[edge_distance <= radius * 1.5]
@@ -174,9 +183,10 @@ def make_region_plot(region_name: str, edge_tag: int, center: np.ndarray,
     output.parent.mkdir(parents=True, exist_ok=True)
     fig.write_html(output, include_plotlyjs=True, full_html=True)
     print(f"Wrote {output}")
-    for name, value, point, element_count, node_count in summaries:
+    for name, value, point, element_count, node_count, p95, p99 in summaries:
         print(f"  {name}: local peak={value:.3f} MPa at "
               f"({point[0]:.4f}, {point[1]:.4f}, {point[2]:.4f}); "
+              f"local p95={p95:.3f} MPa, p99={p99:.3f} MPa; "
               f"local tets={element_count}, local nodes={node_count}")
 
 
