@@ -162,11 +162,11 @@ PYTHONPATH=. python scripts/run_pressure_convergence.py
 
 
 
-## Mesh-quality validation gate — implemented, awaiting local verification
+## Mesh-quality validation gate — locally verified
 
 Added `cadshiv/mesh_quality.py` and integrated the assessment into
-`mesh_step`. Generated C3D4 meshes are now checked before being accepted
-by the meshing pipeline.
+`mesh_step`. Generated C3D4 meshes are checked before being accepted by the
+meshing pipeline.
 
 The assessment reports:
 - Near-zero-volume (degenerate) tetrahedra, using a scale-relative volume
@@ -183,22 +183,42 @@ Current policy:
 - Any degenerate or inverted element: fail.
 - Invalid coordinates or connectivity: fail immediately.
 
-The thresholds are explicit initial engineering guardrails, not universal
-acceptance criteria. The helper has focused unit tests for regular and
-scaled tetrahedra, inverted orientation, zero volume, severe distortion,
-and malformed inputs. The existing Gmsh mesh test now checks that generated
-meshes return quality metrics.
+### Local verification
 
-**This gate has been committed but has not yet been executed locally.**
-The existing benchmark meshes must be rerun through the updated
-`mesh_step`; any warning/failure should be investigated before changing
-thresholds. The gate supports first-order C3D4 tetrahedra only and does not
-assess curvature approximation, mesh density, element size transitions,
-or solution accuracy.
+The pressure-convergence and compression benchmarks were rerun locally
+through the updated mesh pipeline and CalculiX. All six generated meshes
+reported `pass`, with no element below the warning threshold and no
+degenerate or inverted tetrahedra.
 
+| Benchmark mesh | Nodes | Tetrahedra | Minimum quality | Mean quality | Below 0.05 | Degenerate / inverted |
+|---|---:|---:|---:|---:|---:|---:|
+| Pressure 3.00 mm | 695 | 2,106 | 0.39841 | 0.79951 | 0 | 0 / 0 |
+| Pressure 2.00 mm | 1,688 | 6,070 | 0.38797 | 0.80819 | 0 | 0 / 0 |
+| Pressure 1.00 mm | 9,570 | 43,398 | 0.32243 | 0.80605 | 0 | 0 / 0 |
+| Pressure 0.75 mm | 20,605 | 99,889 | 0.38086 | 0.80910 | 0 | 0 / 0 |
+| Pressure 0.50 mm | 61,832 | 325,099 | 0.36324 | 0.81069 | 0 | 0 / 0 |
+| Compression 3.00 mm | 1,429 | 5,477 | 0.39188 | 0.80638 | 0 | 0 / 0 |
 
-The pressure-convergence and compression benchmark scripts now print the
-mesh-quality metrics returned by `mesh_step`. Their next local execution is
-required to record actual minimum/mean quality and below-warning element
-counts; absence of warnings alone is not sufficient evidence to finalize
-quality thresholds.
+The lowest observed element quality was 0.32243, comfortably above the
+0.05 warning threshold. The mean quality across these meshes was consistently
+around 0.80. This provides empirical support for retaining the current
+0.05 warning and 0.01 failure thresholds for this Gmsh-generated C3D4
+benchmark family; it does not establish universal thresholds for arbitrary
+meshes or geometries.
+
+The regression suite also passed **60/60 tests** after the gate was integrated.
+The pressure-convergence and compression solver benchmarks passed all their
+existing displacement, stress, load-direction, and equilibrium checks.
+
+The gate supports first-order C3D4 tetrahedra only. It does not assess
+curvature approximation, mesh density, element-size transitions, or solution
+accuracy. These quality checks are diagnostic safeguards, not engineering
+certification.
+
+Reproduction:
+
+```bash
+PYTHONPATH=. pytest -q
+PYTHONPATH=. python scripts/run_pressure_convergence.py
+PYTHONPATH=. python scripts/run_compression_benchmark.py
+```
