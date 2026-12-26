@@ -5,6 +5,7 @@ import pytest
 from cadshiv.config import Material
 from cadshiv.inp import (
     FixedSupport,
+    NamedFixedSupport,
     NamedSurfacePressure,
     NodalForce,
     SurfacePressure,
@@ -437,3 +438,63 @@ def test_intersecting_support_faces_use_one_unique_reaction_set(tmp_path, steel)
     assert "SUPPORT_2" not in deck
     assert deck.count("*NODE PRINT, NSET=SUPPORT_ALL, TOTALS=ONLY") == 1
     assert "SUPPORT_ALL, 1, 3, 0." in deck
+
+
+def test_named_cad_face_support_exports_fixed_node_set(tmp_path, steel):
+    mesh_path, manifest = _named_pressure_cube(tmp_path, "named_face_support")
+    top_face = max(manifest["faces"], key=lambda face: face["centre_of_mass"][2])
+    bottom_face = min(manifest["faces"], key=lambda face: face["centre_of_mass"][2])
+    output_path = tmp_path / "named_support.inp"
+
+    result = export_calculix_inp(
+        mesh_path,
+        output_path,
+        steel,
+        supports=[NamedFixedSupport((top_face["face_id"],))],
+        pressures=[NamedSurfacePressure((bottom_face["face_id"],), 0.5)],
+    )
+
+    deck = output_path.read_text()
+    assert result["support_nodes"] > 0
+    assert "*NSET, NSET=SUPPORT_1" in deck
+    assert "SUPPORT_1, 1, 3, 0." in deck
+    assert "*DLOAD" in deck
+
+
+def test_named_cad_face_support_rejects_unknown_face_id(tmp_path, steel):
+    mesh_path, _ = _named_pressure_cube(tmp_path, "unknown_named_support")
+    with pytest.raises(ValueError, match="Unknown or stale CAD face ID"):
+        export_calculix_inp(
+            mesh_path,
+            tmp_path / "unknown_support.inp",
+            steel,
+            supports=[NamedFixedSupport(("not-a-real-face",))],
+            pressures=[SurfacePressure(axis="z", position="max", pressure_mpa=1.0)],
+        )
+
+
+def test_named_cad_face_support_rejects_pressure_on_fully_fixed_face(tmp_path, steel):
+    mesh_path, manifest = _named_pressure_cube(tmp_path, "overlap_named_support")
+    top_face = max(manifest["faces"], key=lambda face: face["centre_of_mass"][2])
+    with pytest.raises(ValueError, match="fully constrained by"):
+        export_calculix_inp(
+            mesh_path,
+            tmp_path / "overlap_named_support.inp",
+            steel,
+            supports=[NamedFixedSupport((top_face["face_id"],))],
+            pressures=[NamedSurfacePressure((top_face["face_id"],), 1.0)],
+        )
+
+
+def test_named_cad_face_support_rejects_empty_and_duplicate_ids(tmp_path, steel):
+    mesh_path, manifest = _named_pressure_cube(tmp_path, "invalid_named_support")
+    face_id = manifest["faces"][0]["face_id"]
+    for face_ids, message in [((), "non-empty"), ((face_id, face_id), "unique")]:
+        with pytest.raises(ValueError, match=message):
+            export_calculix_inp(
+                mesh_path,
+                tmp_path / "invalid_named_support.inp",
+                steel,
+                supports=[NamedFixedSupport(face_ids)],
+                pressures=[SurfacePressure(axis="z", position="max", pressure_mpa=1.0)],
+            )
