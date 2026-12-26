@@ -116,9 +116,9 @@ def build_face_figure(
             if triangles is None:
                 continue
             face_triangles = np.asarray(triangles, dtype=int)
-            # Sample at most 12 facets per selected face to keep the viewport legible.
+            # Sample at most 4 facets per selected face to reduce visual clutter.
             sample_indices = np.unique(np.linspace(
-                0, len(face_triangles) - 1, min(12, len(face_triangles)), dtype=int
+                0, len(face_triangles) - 1, min(4, len(face_triangles)), dtype=int
             ))
             for triangle in face_triangles[sample_indices]:
                 p0, p1, p2 = xyz[triangle]
@@ -138,7 +138,7 @@ def build_face_figure(
             origins = np.asarray(arrow_origins)
             directions = np.asarray(arrow_directions)
             model_span = float(np.linalg.norm(np.ptp(xyz, axis=0)))
-            arrow_length = max(model_span * 0.035, 1e-6)
+            arrow_length = max(model_span * 0.012, 1e-6)
             figure.add_trace(go.Cone(
                 x=origins[:, 0], y=origins[:, 1], z=origins[:, 2],
                 u=directions[:, 0], v=directions[:, 1], w=directions[:, 2],
