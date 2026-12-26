@@ -248,6 +248,31 @@ if upload:
             )
         else:
             st.info("Select one or more CAD faces to define fixed supports.")
+
+        st.divider()
+        st.subheader("Solver-backed static analysis")
+        st.caption("Exports the selected named-face pressure and fixed supports to CalculiX. Verify STEP units, material properties and mesh convergence before interpreting results.")
+        if st.button("Run CalculiX static analysis", type="primary", disabled=not bool(selected_ids and support_ids), key="run_named_face_static_analysis"):
+            try:
+                with tempfile.TemporaryDirectory(prefix="cadshiv-static-") as solve_folder:
+                    work = Path(solve_folder)
+                    mesh_file = work / "component.msh"
+                    mesh_file.write_bytes(st.session_state["cad_mesh_bytes"])
+                    manifest_file = face_manifest_path(mesh_file)
+                    manifest_file.write_bytes(st.session_state["cad_manifest_bytes"])
+                    summary = run_named_face_static_analysis(mesh_file, manifest_file, work, materials[material], support_ids, selected_ids, float(pressure_mpa))
+                    st.success("CalculiX static solve completed.")
+                    a, b, c = st.columns(3)
+                    a.metric("Maximum displacement", f"{summary.max_displacement:.6g} model units")
+                    b.metric("Mesh nodes", f"{summary.node_count:,}")
+                    c.metric("Tetrahedra", f"{summary.element_count:,}")
+                    st.write(f"Support nodes: {summary.support_node_count:,} · Pressure facets: {summary.pressure_facet_count:,} · Applied pressure: {pressure_mpa:g} MPa")
+                    if summary.max_von_mises_stress_mpa is not None:
+                        st.metric("Maximum parsed von Mises stress", f"{summary.max_von_mises_stress_mpa:.6g} MPa")
+                    st.download_button("Download CalculiX input deck", summary.deck_path.read_bytes(), "component.inp", mime="text/plain")
+                    st.warning("Stress is a scalar summary only. Reaction equilibrium, mesh convergence, yield margin and engineering safety are not certified by this prototype.")
+            except Exception as exc:  # noqa: BLE001
+                st.error(f"Static analysis failed: {exc}")
 else:
     st.info("Upload a STEP model to inspect geometry and generate its mesh.")
 
@@ -255,6 +280,7 @@ st.subheader("Implementation status")
 st.markdown("""
 - Implemented: STEP inspection, tetrahedral meshing, interactive named CAD-face pressure and fixed-support selection.
 - Solver API: named CAD-face pressure and fixed-support export to CalculiX, with support/load overlap checks and unique reaction accounting.
-- Not yet complete: complete load-case authoring, one-click solver execution and result visualization in this workflow.
+- Implemented: named-face pressure/support selection, CalculiX deck export, static solver execution and displacement/stress summaries.
+- Pending: reaction-equilibrium acceptance, spatial stress contours, multi-loadcase management and automated mesh-convergence studies.
 - Future: topology optimization, fatigue, nonlinear analysis and manufacturing constraints.
 """)
