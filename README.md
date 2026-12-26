@@ -110,7 +110,7 @@ imbalance. This is a diagnostic benchmark, not engineering certification.
 After generating the cantilever STEP model, run:
 
 ```bash
-python scripts/run_pressure_convergence.py
+PYTHONPATH=. python scripts/run_pressure_convergence.py
 ```
 
 The runner solves the 100 x 10 x 10 mm cantilever with the same uniform
