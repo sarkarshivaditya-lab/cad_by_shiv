@@ -1,6 +1,6 @@
 # Project Progress Log
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 Branch: `feat/surface-pressure-loads`
 Pull request: [#2](https://github.com/sarkarshivaditya-lab/cad_by_shiv/pull/2)
 
@@ -100,3 +100,15 @@ The script has been committed to `feat/surface-pressure-loads`, but it has
 **not yet been executed against CalculiX**. The next validation action is to
 run it locally and inspect the full solver output. A successful deck export or
 script commit is not a solver-validation result.
+
+
+## Uniaxial-compression benchmark runner added
+
+A second solver-backed validation case is available at
+`scripts/run_compression_benchmark.py`. It generates a 20 × 20 × 40 mm
+solid block, meshes it with 3 mm target C3D4 elements, fixes the bottom face,
+and applies 1 MPa inward pressure to the top face. The analytical references
+are 0.0002 mm axial shortening and −1 MPa axial stress in the interior. The
+runner checks mean top-face displacement, mean interior SZZ, and bottom
+reaction equilibrium. It has been committed but **has not yet been executed
+locally**; its numerical tolerances are provisional until the first solver run.
