@@ -68,6 +68,26 @@ def tetra_data(mesh: meshio.Mesh):
     return np.vstack(blocks)
 
 
+def weighted_percentile(values: np.ndarray, weights: np.ndarray, percentile: float) -> float:
+    """Return a volume-weighted percentile using tetrahedron volumes as weights."""
+    values = np.asarray(values, dtype=float)
+    weights = np.asarray(weights, dtype=float)
+    valid = np.isfinite(values) & np.isfinite(weights) & (weights > 0)
+    if not np.any(valid):
+        raise ValueError("No valid positive-volume elements for weighted percentile")
+    values, weights = values[valid], weights[valid]
+    order = np.argsort(values)
+    values, weights = values[order], weights[order]
+    cumulative = np.cumsum(weights)
+    target = np.clip(percentile, 0.0, 100.0) / 100.0 * cumulative[-1]
+    return float(values[min(int(np.searchsorted(cumulative, target, side="left")), len(values) - 1)])
+
+
+def tetra_volumes(xyz: np.ndarray, tetra: np.ndarray) -> np.ndarray:
+    points = xyz[tetra]
+    return np.abs(np.linalg.det(points[:, 1:] - points[:, :1])) / 6.0
+
+
 def boundary_faces(tetra: np.ndarray):
     faces = np.vstack((
         tetra[:, [0, 1, 2]], tetra[:, [0, 1, 3]],
@@ -146,9 +166,16 @@ def make_region_plot(region_name: str, edge_tag: int, center: np.ndarray,
             np.linalg.norm(case_centroids - center, axis=1) <= radius
         )
         case_nodes = np.unique(case_tetra[case_selected]) if len(case_selected) else np.array([], dtype=int)
-        local_values = case_stress[case_nodes]
-        local_p95 = float(np.percentile(local_values, 95)) if len(local_values) else float("nan")
-        local_p99 = float(np.percentile(local_values, 99)) if len(local_values) else float("nan")
+        # Element-centroid proxy: average the four extrapolated nodal von Mises
+        # values, then weight each tetrahedron by its physical volume. This
+        # reduces mesh-density bias in the local distribution statistics.
+        element_stress = case_stress[case_tetra].mean(axis=1)
+        element_volumes = tetra_volumes(case_xyz, case_tetra)
+        local_element_stress = element_stress[case_selected]
+        local_element_volumes = element_volumes[case_selected]
+        local_p95 = weighted_percentile(local_element_stress, local_element_volumes, 95)
+        local_p99 = weighted_percentile(local_element_stress, local_element_volumes, 99)
+        local_volume = float(local_element_volumes.sum())
         fig.add_trace(go.Scatter3d(
             x=[peak_xyz[0]], y=[peak_xyz[1]], z=[peak_xyz[2]],
             mode="markers", name=f"{case.name} local peak",
@@ -158,7 +185,7 @@ def make_region_plot(region_name: str, edge_tag: int, center: np.ndarray,
                            f"<br>distance from region centre={peak_distance:.3f}<extra></extra>"),
         ))
         summaries.append((case.name, peak_stress, peak_xyz, len(case_selected),
-                          len(case_nodes), local_p95, local_p99))
+                          len(case_nodes), local_p95, local_p99, local_volume))
 
     edge_distance = np.linalg.norm(edge_xyz - center, axis=1)
     visible_edge = edge_xyz[edge_distance <= radius * 1.5]
@@ -183,11 +210,12 @@ def make_region_plot(region_name: str, edge_tag: int, center: np.ndarray,
     output.parent.mkdir(parents=True, exist_ok=True)
     fig.write_html(output, include_plotlyjs=True, full_html=True)
     print(f"Wrote {output}")
-    for name, value, point, element_count, node_count, p95, p99 in summaries:
-        print(f"  {name}: local peak={value:.3f} MPa at "
+    for name, value, point, element_count, node_count, p95, p99, volume in summaries:
+        print(f"  {name}: local nodal peak={value:.3f} MPa at "
               f"({point[0]:.4f}, {point[1]:.4f}, {point[2]:.4f}); "
-              f"local p95={p95:.3f} MPa, p99={p99:.3f} MPa; "
-              f"local tets={element_count}, local nodes={node_count}")
+              f"volume-weighted element-proxy p95={p95:.3f} MPa, "
+              f"p99={p99:.3f} MPa; local tets={element_count}, "
+              f"local nodes={node_count}, ROI volume={volume:.3f}")
 
 
 def main():
