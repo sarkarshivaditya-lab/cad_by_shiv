@@ -156,8 +156,14 @@ def selected_surface_tags(
     manifest: dict[str, Any], face_ids: tuple[str, ...]
 ) -> set[int]:
     """Resolve user-facing CAD face IDs to Gmsh geometric entity tags."""
-    if not face_ids or len(set(face_ids)) != len(face_ids):
-        raise ValueError("At least one unique CAD face ID must be selected.")
+    if (
+        not isinstance(face_ids, tuple)
+        or not face_ids
+        or any(not isinstance(value, str) or not value.strip() for value in face_ids)
+    ):
+        raise ValueError("CAD face IDs must be a non-empty tuple of non-empty strings.")
+    if len(set(face_ids)) != len(face_ids):
+        raise ValueError("CAD face IDs must be unique; duplicate selection is not allowed.")
     by_id = {face["face_id"]: face for face in manifest["faces"]}
     missing = sorted(set(face_ids) - set(by_id))
     if missing:
