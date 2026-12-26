@@ -195,3 +195,10 @@ The existing benchmark meshes must be rerun through the updated
 thresholds. The gate supports first-order C3D4 tetrahedra only and does not
 assess curvature approximation, mesh density, element size transitions,
 or solution accuracy.
+
+
+The pressure-convergence and compression benchmark scripts now print the
+mesh-quality metrics returned by `mesh_step`. Their next local execution is
+required to record actual minimum/mean quality and below-warning element
+counts; absence of warnings alone is not sufficient evidence to finalize
+quality thresholds.
