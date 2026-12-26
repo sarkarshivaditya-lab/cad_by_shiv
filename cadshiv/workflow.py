@@ -40,6 +40,11 @@ class StaticAnalysisSummary:
     max_von_mises_stress_mpa: float | None
     p95_von_mises_stress_mpa: float | None
     p99_von_mises_stress_mpa: float | None
+    peak_stress_node_id: int | None
+    peak_stress_xyz: tuple[float, float, float] | None
+    stress_hotspots: tuple[tuple[int, float, float, float, float], ...]
+    max_stress_outside_peak_radius_mpa: float | None
+    p99_stress_outside_peak_radius_mpa: float | None
 
 
 def parse_support_total_force(dat_path: str | Path) -> np.ndarray:
@@ -201,6 +206,11 @@ def run_named_face_static_analysis(
     maximum_stress = None
     p95_stress = None
     p99_stress = None
+    peak_stress_node_id = None
+    peak_stress_xyz = None
+    stress_hotspots: tuple[tuple[int, float, float, float, float], ...] = ()
+    max_stress_outside_peak_radius = None
+    p99_stress_outside_peak_radius = None
     stress = fields.get("STRESS")
     if stress is not None and stress.values.ndim == 2 and stress.values.shape[1] >= 6:
         sx, sy, sz, txy, tyz, tzx = stress.values[:, :6].T
@@ -213,6 +223,27 @@ def run_named_face_static_analysis(
         maximum_stress = float(np.max(von_mises))
         p95_stress = float(np.percentile(von_mises, 95))
         p99_stress = float(np.percentile(von_mises, 99))
+        peak_index = int(np.argmax(von_mises))
+        peak_stress_node_id = int(stress.node_ids[peak_index])
+        result_mesh = meshio.read(working_mesh)
+        coordinates = np.asarray(result_mesh.points[:, :3], dtype=float)
+        if np.any(stress.node_ids < 1) or np.any(stress.node_ids > len(coordinates)):
+            raise ValueError("FRD stress node IDs cannot be mapped to mesh coordinates.")
+        stress_coordinates = coordinates[stress.node_ids - 1]
+        peak_xyz = stress_coordinates[peak_index]
+        peak_stress_xyz = tuple(float(value) for value in peak_xyz)
+        top_indices = np.argsort(von_mises)[::-1][:min(25, len(von_mises))]
+        stress_hotspots = tuple(
+            (int(stress.node_ids[i]), float(von_mises[i]),
+             float(stress_coordinates[i, 0]), float(stress_coordinates[i, 1]),
+             float(stress_coordinates[i, 2]))
+            for i in top_indices
+        )
+        outside_peak = np.linalg.norm(stress_coordinates - peak_xyz, axis=1) > 1.0
+        if np.any(outside_peak):
+            outside_values = von_mises[outside_peak]
+            max_stress_outside_peak_radius = float(np.max(outside_values))
+            p99_stress_outside_peak_radius = float(np.percentile(outside_values, 99))
 
     return StaticAnalysisSummary(
         deck_path=deck,
@@ -230,4 +261,9 @@ def run_named_face_static_analysis(
         max_von_mises_stress_mpa=maximum_stress,
         p95_von_mises_stress_mpa=p95_stress,
         p99_von_mises_stress_mpa=p99_stress,
+        peak_stress_node_id=peak_stress_node_id,
+        peak_stress_xyz=peak_stress_xyz,
+        stress_hotspots=stress_hotspots,
+        max_stress_outside_peak_radius_mpa=max_stress_outside_peak_radius,
+        p99_stress_outside_peak_radius_mpa=p99_stress_outside_peak_radius,
     )
