@@ -94,10 +94,10 @@ if upload:
             a, b, c = st.columns(3)
             a.metric("Solid volumes", info["solid_count"])
             b.metric("Surfaces", info["surface_count"])
-            c.metric("CAD volume (model units³)", f"{info["volume"]:,.2f}")
+            c.metric("CAD volume (model units³)", f"{info['volume']:,.2f}")
             st.json({
                 "bounding_box": info["bounds"],
-                "volume": info.volume,
+                "volume": info["volume"],
                 "note": "Units follow the imported STEP file; verify before analysis.",
             })
 
