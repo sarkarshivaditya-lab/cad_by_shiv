@@ -1,7 +1,8 @@
+import numpy as np
 import pytest
 
 from cadshiv.config import Material
-from cadshiv.workflow import run_named_face_static_analysis
+from cadshiv.workflow import parse_support_total_force, run_named_face_static_analysis
 
 
 @pytest.fixture
@@ -43,3 +44,19 @@ def test_static_workflow_rejects_duplicate_face_ids(tmp_path, material):
     manifest.write_text("{}")
     with pytest.raises(ValueError, match="must be unique"):
         run_named_face_static_analysis(mesh, manifest, tmp_path / "out", material, ["support", "support"], ["pressure"], 1.0)
+
+
+def test_parse_support_total_force(tmp_path):
+    dat = tmp_path / "case.dat"
+    dat.write_text(
+        " total force (fx,fy,fz) for set SUPPORT_1\n"
+        " 1.250000E-03 -2.500000E-03 3.750000E-03\n"
+    )
+    assert parse_support_total_force(dat) == pytest.approx([0.00125, -0.0025, 0.00375])
+
+
+def test_parse_support_total_force_rejects_missing_vector(tmp_path):
+    dat = tmp_path / "case.dat"
+    dat.write_text("CalculiX completed without a support total.\n")
+    with pytest.raises(ValueError, match="Could not find support total-force"):
+        parse_support_total_force(dat)
