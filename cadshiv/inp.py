@@ -409,7 +409,7 @@ def export_calculix_inp(
     with destination.open("w", encoding="utf-8", newline="\n") as handle:
         handle.write("*HEADING\nCAD by Shiv - linear tetrahedral mesh\n*NODE\n")
         for node_id, point in enumerate(points, start=1):
-            handle.write(f"{node_id}, {point[0]:.16g}, {point[1]:.16g}, {point[2]:.16g}\n")
+            handle.write(f"{node_id}, {point[0]:.12g}, {point[1]:.12g}, {point[2]:.12g}\n")
         handle.write("*ELEMENT, TYPE=C3D4, ELSET=EALL\n")
         for element_id, connectivity in enumerate(tetrahedra, start=1):
             handle.write(f"{element_id}, " + ", ".join(str(int(node)) for node in connectivity + 1) + "\n")
