@@ -54,7 +54,7 @@
 - [x] Export uniform pressure to selected CAD face IDs using named C3D4 exterior facets
 - [x] Apply one pressure definition to multiple named CAD faces and reject overlapping facet assignments
 - [x] Reconcile unchanged face geometry across re-import only when fingerprint matching is unique; flag ambiguous matches
-- [ ] Add interactive CAD-face picking and named face selection to the Streamlit workflow
+- [x] Add interactive CAD-face picking and named face selection to the Streamlit workflow
 - [ ] Add history-aware persistent topological naming through an OCAF-enabled modeling workflow
 - [ ] Add an independent benchmark with different support/load conditions
 
