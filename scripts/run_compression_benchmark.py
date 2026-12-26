@@ -77,6 +77,14 @@ def main() -> None:
         f"Mesh: {mesh_counts['nodes']:,} nodes, "
         f"{mesh_counts['tetrahedra']:,} C3D4 tetrahedra"
     )
+    print(
+        f"Mesh quality: {mesh_counts['quality_status']} | "
+        f"mean ratio min/mean: {mesh_counts['minimum_quality']:.5f} / "
+        f"{mesh_counts['mean_quality']:.5f} | "
+        f"below warning: {mesh_counts['below_warning_elements']:,} | "
+        f"degenerate/inverted: {mesh_counts['degenerate_elements']}/"
+        f"{mesh_counts['inverted_elements']}"
+    )
 
     materials = load_materials(ROOT / "config" / "materials.json")
     material = materials["Structural steel (generic illustrative)"]
