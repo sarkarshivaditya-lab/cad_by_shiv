@@ -290,3 +290,34 @@ valid for their original cases, but the new named-face pressure path has only
 been verified through mesh mapping and input-deck generation so far. Run a
 solver-backed named-face case locally before relying on that load path for
 engineering work.
+
+
+
+## Multi-face named CAD pressure assignment — implementation in progress
+
+The exporter already accepted multiple face IDs in a single `NamedSurfacePressure`;
+this milestone hardens that path and adds explicit coverage rather than introducing
+a second overlapping API.
+
+Changes on `feat/multi-face-pressure-validation`:
+- Validate that face selections are non-empty tuples of non-empty string IDs.
+- Reject duplicate IDs within one selection.
+- Reject repeated element-face assignments across separate pressure definitions,
+  preventing ambiguous or accidental duplicate `*DLOAD` cards.
+- Add regression tests for selecting two distinct CAD faces, duplicate IDs,
+  and overlapping pressure assignments.
+- Add `scripts/run_multi_face_pressure_benchmark.py`, which applies 1 MPa
+  inward pressure to the top and +X faces of a 20 × 20 × 80 mm block. The
+  benchmark integrates each face's area and vector pressure resultant, checks
+  displacement directions, and reconciles the 3D support reaction including
+  pressure loads on constrained support nodes.
+
+The multi-face solver benchmark has not yet been run locally. GitHub Actions
+covers the Python regression suite, but does not install or execute CalculiX.
+Do not mark solver validation complete until the local CalculiX 2.23 run passes.
+
+Reproduction:
+
+```bash
+PYTHONPATH=. python scripts/run_multi_face_pressure_benchmark.py
+```
