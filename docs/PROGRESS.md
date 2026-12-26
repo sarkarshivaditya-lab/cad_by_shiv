@@ -321,3 +321,19 @@ Reproduction:
 ```bash
 PYTHONPATH=. python scripts/run_multi_face_pressure_benchmark.py
 ```
+
+
+### Multi-face benchmark correction
+
+The first local execution exposed an incorrect benchmark expectation: the +X face
+is 20 × 80 = 1,600 mm², not 400 mm². The expected pressure resultant is therefore
+(-1,600, 0, -400) N at 1 MPa. The benchmark now checks each face against its own
+analytical area and adds an X-min restraint alongside the Z-min restraint.
+
+Because coordinate-extreme support faces can intersect, the exporter now builds
+one unique union support set for the CalculiX boundary and reaction-total output.
+This avoids double-counting shared edge/corner nodes in reaction totals. The
+reported support-node count is also unique. A regression test covers intersecting
+support faces.
+
+The corrected multi-face solver benchmark still requires a fresh local run.
