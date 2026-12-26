@@ -93,3 +93,23 @@ def test_build_face_figure_highlights_selected_face_and_can_add_mesh_edges():
     assert figure.data[0].opacity == 0.5
     assert figure.data[1].name == "Surface mesh edges"
     assert figure.data[-1].marker.color[0] == "#e4572e"
+
+def test_selected_face_ids_from_event_uses_point_index_when_customdata_missing():
+    event = {
+        "selection": {
+            "points": [
+                {"point_index": 2},
+                {"point_index": 0},
+                {"point_index": 2},
+            ]
+        }
+    }
+
+    assert selected_face_ids_from_event(event, ["face-a", "face-b", "face-c"]) == [
+        "face-c", "face-a"
+    ]
+
+
+def test_selected_face_ids_from_event_ignores_out_of_range_point_indices():
+    event = {"selection": {"points": [{"point_index": 9}, {"point_index": -1}]}}
+    assert selected_face_ids_from_event(event, ["face-a"]) == []
