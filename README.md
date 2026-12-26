@@ -15,7 +15,7 @@ This is an engineering prototype, not certified CAE software. Results depend on 
 - PDF report helper
 
 ## Known gaps
-End-to-end Gmsh-to-CalculiX export, named physical groups/node sets, FRD result mapping, mesh convergence and equilibrium verification must be completed before results are treated as validated. Topology optimization and fatigue are future milestones, not current capabilities.
+General result-to-mesh mapping by explicit solver node/element IDs, interactive CAD-face picking, moment-equilibrium reporting, richer load/support coordinate systems, and broader independent validation remain incomplete. Current C3D4 mesh generation, CalculiX deck export, coordinate-selected supports/loads, coordinate-plane pressure, named CAD-face pressure and the documented benchmark cases are implemented. They remain diagnostic capabilities, not general engineering validation. Topology optimization and fatigue are future milestones, not current capabilities.
 
 ## Setup
 Python 3.11 recommended. CalculiX is a separate executable and `ccx` must be available on PATH.
