@@ -1,10 +1,10 @@
 """Export linear tetrahedral Gmsh meshes to CalculiX input decks."""
 from __future__ import annotations
 
-from collections.abc import Sequence
-from dataclasses import dataclass
 import math
 import re
+from collections.abc import Sequence
+from dataclasses import dataclass
 from pathlib import Path
 
 import meshio
