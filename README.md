@@ -96,9 +96,9 @@ Run the independent compression validation case with:
 python scripts/run_compression_benchmark.py
 ```
 
-The runner creates a 20 × 20 × 40 mm block, generates a 3 mm target C3D4
+The runner creates a 20 × 20 × 80 mm block, generates a 3 mm target C3D4
 mesh, fixes the bottom face and applies 1 MPa inward pressure to the top.
-It compares the mean top-face axial displacement with the 0.0002 mm
+It compares the mean top-face axial displacement with the 0.0004 mm
 uniaxial-elastic reference, samples interior SZZ against −1 MPa, and checks
 the bottom reaction against the 400 N applied resultant. Its first local
 CalculiX run is still pending; passing thresholds must be confirmed from
