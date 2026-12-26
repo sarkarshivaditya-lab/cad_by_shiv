@@ -8,6 +8,7 @@ import argparse
 import csv
 import hashlib
 import json
+from itertools import pairwise
 from pathlib import Path
 import sys
 
@@ -67,12 +68,12 @@ def _neighbourhood_rows(xyz: np.ndarray, vm: np.ndarray, peak_xyz: np.ndarray):
     distance = np.linalg.norm(xyz - peak_xyz, axis=1)
     bounds = (0.0, 0.5, 1.0, 2.0, 4.0, 8.0, float("inf"))
     rows = []
-    for lower, upper in zip(bounds, bounds[1:]):
+    for lower, upper in pairwise(bounds):
         values = vm[(distance >= lower) & (distance < upper)]
         rows.append({
             "radius_inner_model_units": lower,
             "radius_outer_model_units": "inf" if np.isinf(upper) else upper,
-            "node_count": int(len(values)),
+            "node_count": len(values),
             "max_von_mises_mpa": float(np.max(values)) if len(values) else None,
             "p95_von_mises_mpa": float(np.percentile(values, 95)) if len(values) else None,
             "p99_von_mises_mpa": float(np.percentile(values, 99)) if len(values) else None,
@@ -164,7 +165,7 @@ def main() -> None:
                 face_tag, face_dist, face_point = _closest_entity(2, surfaces, point)
                 edge_tag, edge_dist, edge_point = _closest_entity(1, curves, point)
                 vertex_tag, vertex_dist, vertex_point = _closest_entity(0, vertices, point)
-                up_faces, down_vertices = gmsh.model.getAdjacencies(1, edge_tag)
+                up_faces, _ = gmsh.model.getAdjacencies(1, edge_tag)
                 incident_faces = [face_by_tag.get(int(tag), {}) for tag in up_faces]
                 incident_ids = [face.get("face_id") for face in incident_faces if face]
                 incident_types = [face.get("surface_type") for face in incident_faces if face]
@@ -195,7 +196,7 @@ def main() -> None:
             for row in _neighbourhood_rows(xyz, vm, peak_xyz):
                 neighbourhood_rows.append({"case": case.name, **row})
 
-            tetra, points, containing, near, centroids = _tetra_neighbourhood(
+            tetra, _, containing, near, centroids = _tetra_neighbourhood(
                 mesh, peak_node, peak_xyz, args.local_radius
             )
             quality_by_block = mesh.cell_data.get("gmsh:geometrical", [])
