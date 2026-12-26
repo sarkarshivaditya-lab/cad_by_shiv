@@ -22,7 +22,7 @@ def test_static_workflow_requires_support_and_pressure_faces(tmp_path, material)
     manifest = tmp_path / "part.faces.json"
     mesh.write_text("mesh placeholder")
     manifest.write_text("{}")
-    with pytest.raises(ValueError, match="at least one support face"):
+    with pytest.raises(ValueError, match="[Aa]t least one support face"):
         run_named_face_static_analysis(mesh, manifest, tmp_path / "out", material, [], ["pressure"], 1.0)
 
 
