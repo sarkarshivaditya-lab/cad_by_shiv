@@ -1,6 +1,6 @@
 """Run an independent uniaxial-compression validation benchmark.
 
-Geometry: 20 x 20 x 40 mm solid block.
+Geometry: 20 x 20 x 80 mm solid block.
 Boundary conditions: bottom z-min face fully fixed; uniform inward pressure
 on the top z-max face.
 Units: mm, N, MPa. Diagnostic validation only; not engineering certification.
