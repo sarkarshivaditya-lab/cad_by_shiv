@@ -5,6 +5,7 @@ import tempfile
 import streamlit as st
 from cadshiv.config import load_materials
 from cadshiv.geometry import inspect_step
+from cadshiv.faces import face_manifest_path, load_face_manifest
 from cadshiv.mesh import mesh_step
 
 ROOT = Path(__file__).parent
@@ -36,8 +37,34 @@ if upload:
             if st.button("Generate 3D tetrahedral mesh", type="primary"):
                 mesh_path = Path(folder) / "component.msh"
                 counts = mesh_step(step, mesh_path, float(element_size))
-                st.success(f"Mesh generated: {counts['nodes']:,} nodes and {counts['tetrahedra']:,} tetrahedra.")
-                st.info("Next integration: explicit physical surface groups, CalculiX element sets and validated load transfer.")
+                st.success(
+                    f"Mesh generated: {counts['nodes']:,} nodes, "
+                    f"{counts['tetrahedra']:,} tetrahedra and {counts['face_count']} identified CAD faces."
+                )
+                manifest = load_face_manifest(face_manifest_path(mesh_path))
+                st.subheader("Identified CAD faces")
+                st.caption(
+                    "Use these stable IDs with NamedSurfacePressure in the Python API. "
+                    "IDs are tied to this STEP geometry and mesh manifest."
+                )
+                st.dataframe(
+                    [
+                        {
+                            "face_id": face["face_id"],
+                            "surface": face["surface_type"],
+                            "area": face["area"],
+                            "centre_of_mass": tuple(round(value, 5) for value in face["centre_of_mass"]),
+                            "adjacent_solids": len(face["adjacent_volume_tags"]),
+                        }
+                        for face in manifest["faces"]
+                    ],
+                    use_container_width=True,
+                    hide_index=True,
+                )
+                st.info(
+                    "Programmatic named-face pressure export is available through "
+                    "NamedSurfacePressure. Interactive face picking is not yet implemented."
+                )
         except Exception as exc:
             st.error(f"CAD processing failed: {exc}")
 else:
