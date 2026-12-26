@@ -139,3 +139,44 @@ guardrails, not universal engineering acceptance limits. Run the regression
 suite and regenerate benchmark meshes to verify the gate on the target
 Gmsh/meshio versions. This check does not replace mesh-convergence or
 engineering validation.
+
+
+## CAD face identity and named pressure loads
+
+Each STEP-to-mesh run writes a `.faces.json` sidecar next to the generated
+`.msh` file. It records the source STEP hash, mesh hash, Gmsh surface entity
+tags, surface type, area, centre of mass, bounds, adjacent volumes, geometry
+fingerprint and deterministic face ID. The mesher verifies that surface
+triangles retain their Gmsh geometric entity tags through the MSH 2.2 and
+meshio pipeline.
+
+The exporter accepts either the existing coordinate-based pressure definition
+or a CAD-face reference:
+
+```python
+from cadshiv.inp import NamedSurfacePressure
+
+pressures = [
+    NamedSurfacePressure(
+        face_ids=("paste-face-id-from-the-manifest",),
+        pressure_mpa=0.1,
+    )
+]
+```
+
+Use `cadshiv.faces.load_face_manifest(mesh_path.with_suffix(".faces.json"))`
+to inspect available faces. A named pressure is rejected if the manifest is
+missing, its mesh hash is stale, the face ID is unknown, or its triangles do
+not map to exterior C3D4 facets.
+
+IDs are deterministic for an unchanged STEP file and Gmsh import. The
+reconciliation helper can carry IDs across re-import only for unique geometry
+fingerprints. It deliberately marks duplicate matches ambiguous. This does
+not guarantee identity after arbitrary CAD edits, topology splits/merges or
+feature-history changes. STEP files do not generally provide the operation
+history needed for FreeCAD/OCAF-style topological evolution tracking. The
+current implementation uses Gmsh/OpenCASCADE metadata and does not embed
+FreeCAD or copy its application-level implementation.
+
+This is a programmatic selection API. Interactive face picking in the
+Streamlit UI and history-aware topological naming remain future work.
