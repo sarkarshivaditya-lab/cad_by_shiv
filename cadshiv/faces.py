@@ -128,11 +128,11 @@ def reconcile_face_manifests(
     new_by_fp: dict[str, list[dict[str, Any]]] = {}
     for face in previous.get("faces", []):
         old_by_fp.setdefault(face["fingerprint"], []).append(face)
-    for face in current.get("faces", []):
-        new_by_fp.setdefault(face["fingerprint"], []).append(face)
 
     result = dict(current)
     result["faces"] = [dict(face) for face in current.get("faces", [])]
+    for face in result["faces"]:
+        new_by_fp.setdefault(face["fingerprint"], []).append(face)
     outcomes = {"matched": 0, "ambiguous": 0, "unmatched": 0}
     for fingerprint, new_faces in new_by_fp.items():
         old_faces = old_by_fp.get(fingerprint, [])
