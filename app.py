@@ -249,8 +249,8 @@ else:
 
 st.subheader("Implementation status")
 st.markdown("""
-- Implemented: STEP inspection, tetrahedral meshing, interactive named CAD-face selection and pressure-definition preview.
-- Existing solver API: named CAD-face pressure export with overlap checks and intersecting-support reaction accounting.
-- Not yet complete: interactive support selection, full load-case setup, solver execution and result visualization in this workflow.
+- Implemented: STEP inspection, tetrahedral meshing, interactive named CAD-face pressure and fixed-support selection.
+- Solver API: named CAD-face pressure and fixed-support export to CalculiX, with support/load overlap checks and unique reaction accounting.
+- Not yet complete: complete load-case authoring, one-click solver execution and result visualization in this workflow.
 - Future: topology optimization, fatigue, nonlinear analysis and manufacturing constraints.
 """)
