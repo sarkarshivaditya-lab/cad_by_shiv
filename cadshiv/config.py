@@ -1,6 +1,7 @@
 """Material data loading and validation."""
 from __future__ import annotations
 import json
+import math
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -14,6 +15,14 @@ class Material:
     description: str = ""
 
     def validate(self) -> None:
+        numeric_values = (
+            self.youngs_modulus_mpa,
+            self.poisson_ratio,
+            self.density_kg_m3,
+            self.yield_strength_mpa,
+        )
+        if not all(math.isfinite(value) for value in numeric_values):
+            raise ValueError("Material properties must all be finite.")
         if self.youngs_modulus_mpa <= 0:
             raise ValueError("Young's modulus must be positive.")
         if not 0.0 < self.poisson_ratio < 0.5:

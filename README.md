@@ -32,8 +32,35 @@ streamlit run app.py
 
 On Apple Silicon, verify the CalculiX binary or container is ARM64-compatible. Do not assume x86 images run natively.
 
+## Cantilever mesh-convergence benchmark
+
+From the repository root, generate the reference STEP beam and run the full
+mesh/export/solve sequence:
+
+```bash
+python scripts/create_benchmark_beam.py
+python scripts/run_cantilever_benchmark.py
+python scripts/benchmark_report.py
+```
+
+The runner uses 3, 2, 1, 0.75 and 0.5 mm target mesh sizes, a 1 N downward
+free-end nodal load, a fully fixed x-min face, and the illustrative generic
+structural-steel material in `config/materials.json`. Meshes, input decks and
+CalculiX outputs are retained under `runs/`. The 0.5 mm case may require
+substantially more memory and solver time than the coarser cases.
+
+The report compares mean free-end displacement and sampled outer-fibre stress
+against Euler-Bernoulli beam theory and prints the support-force balance. This
+is a diagnostic benchmark for this geometry and loading only; it does not
+validate arbitrary parts, boundary conditions or material models.
+
 ## Units and materials
 Intended convention: N, mm, MPa. STEP unit metadata must be checked; this starter does not automatically normalize all CAD units. Values in `config/materials.json` are illustrative references, not certified allowables.
+
+## Reaction-force accounting
+A pressure or nodal load can include nodes that also belong to a fully constrained support. In the pressure benchmark on `feat/surface-pressure-loads`, CalculiX's `*NODE PRINT, TOTALS=ONLY` support total did not include the applied-load contribution at the shared constrained edge nodes. The measured difference matched that edge's equivalent nodal load (0.000302569369 N in the 0.1 N benchmark).
+
+The helper `cadshiv.results.reconcile_support_reaction` performs the corresponding vector accounting: complete support reaction = reported support RF minus applied load on constrained nodes. Supply the constrained-node load vector independently; the helper does not infer it from a pressure definition or FRD file, and it does not validate equilibrium or the FE solution. Do not apply this adjustment blindly to other CalculiX versions, output modes, element types or load cases. Verify the reaction balance for each benchmark.
 
 ## CAD model licensing
 No third-party model is included. Record title, source, author, license/version, retrieval date and attribution requirements in `assets/SOURCES.md`. Public availability does not imply public-domain rights.
@@ -42,3 +69,114 @@ No third-party model is included. Record title, source, author, license/version,
 Initial target is linear static, small-displacement, isotropic elasticity. No contact, bolt preload, plasticity, fatigue, fracture, crash, thermal or vibration analysis. Fixed constraints and sharp corners can create stress singularities. A yield-strength/peak-stress ratio is not design approval. Never use this prototype to certify safety-critical automotive components.
 
 Source code MIT licensed; third-party assets and dependencies retain their own licenses.
+
+
+## Surface-pressure solver benchmark
+
+After the cantilever mesh has been generated, run the pressure-load benchmark:
+
+```bash
+python scripts/run_pressure_benchmark.py
+```
+
+This reuses `runs/benchmark_075mm.msh`, applies 0.0001 MPa inward pressure
+to the top z-max surface, and checks the integrated 0.1 N resultant, finite
+nonzero displacement output, constrained-node reaction accounting, and
+reconciled force equilibrium. The runner retains its CalculiX input and output
+files under `runs/`. It is a diagnostic check for this specific model and
+must be executed locally with a compatible `ccx` binary before its results
+are treated as verified.
+
+
+## Uniaxial-compression benchmark
+
+Run the independent compression validation case with:
+
+```bash
+python scripts/run_compression_benchmark.py
+```
+
+The runner creates a 20 × 20 × 80 mm block, generates a 3 mm target C3D4
+mesh, fixes the bottom face and applies 1 MPa inward pressure to the top.
+It compares the mean top-face axial displacement with the 0.0004 mm
+uniaxial-elastic reference, samples interior SZZ against −1 MPa, and checks
+the bottom reaction against the 400 N applied resultant. The first local CalculiX run passed: 0.989% axial-displacement error,
+0.084% interior axial-stress error, and zero displayed vertical reaction
+imbalance. This is a diagnostic benchmark, not engineering certification.
+
+
+## Surface-pressure mesh-convergence and direction benchmark
+
+After generating the cantilever STEP model, run:
+
+```bash
+PYTHONPATH=. python scripts/run_pressure_convergence.py
+```
+
+The runner solves the 100 x 10 x 10 mm cantilever with the same uniform
+pressure across 3, 2, 1, 0.75 and 0.5 mm target C3D4 meshes. It checks the
+triangulated pressure area and integrated resultant, free-end displacement
+against the Euler-Bernoulli uniformly distributed-load reference, and
+reconciled support-force equilibrium. It then applies pressure to the
+opposite z-min face on the 1 mm mesh and verifies that the free-end
+displacement reverses sign. The runner retains each mesh, CalculiX deck and
+solver output under `runs/`. The local CalculiX run passed: displacement error
+reduced from 21.328% at 3 mm to 0.784% at 0.5 mm, with 1.160% change between
+the two finest meshes. All cases integrated to −0.1 N over 1,000 mm² and
+passed the 1e−6 N force-equilibrium limit. The mirrored z-min case reversed
+the displacement sign as expected and also passed equilibrium. This remains
+a diagnostic benchmark, not engineering certification.
+
+
+## Tetrahedral mesh-quality checks
+
+The meshing pipeline now assesses generated linear C3D4 tetrahedra before
+accepting them. It detects near-zero-volume and negative-orientation elements
+and reports the scale-independent mean-ratio shape quality (1 is a regular
+tetrahedron). The initial policy warns below 0.05 and rejects below 0.01;
+any degenerate or inverted element is rejected. These are explicit initial
+guardrails, not universal engineering acceptance limits. Run the regression
+suite and regenerate benchmark meshes to verify the gate on the target
+Gmsh/meshio versions. This check does not replace mesh-convergence or
+engineering validation.
+
+
+## CAD face identity and named pressure loads
+
+Each STEP-to-mesh run writes a `.faces.json` sidecar next to the generated
+`.msh` file. It records the source STEP hash, mesh hash, Gmsh surface entity
+tags, surface type, area, centre of mass, bounds, adjacent volumes, geometry
+fingerprint and deterministic face ID. The mesher verifies that surface
+triangles retain their Gmsh geometric entity tags through the MSH 2.2 and
+meshio pipeline.
+
+The exporter accepts either the existing coordinate-based pressure definition
+or a CAD-face reference:
+
+```python
+from cadshiv.inp import NamedSurfacePressure
+
+pressures = [
+    NamedSurfacePressure(
+        face_ids=("paste-face-id-from-the-manifest",),
+        pressure_mpa=0.1,
+    )
+]
+```
+
+Use `cadshiv.faces.load_face_manifest(mesh_path.with_suffix(".faces.json"))`
+to inspect available faces. A named pressure is rejected if the manifest is
+missing, its mesh hash is stale, the face ID is unknown, or its triangles do
+not map to exterior C3D4 facets.
+
+IDs are deterministic for an unchanged STEP file and Gmsh import. The
+reconciliation helper can carry IDs across re-import only for unique geometry
+fingerprints. It deliberately marks duplicate matches ambiguous. This does
+not guarantee identity after arbitrary CAD edits, topology splits/merges or
+feature-history changes. STEP files do not generally provide the operation
+history needed for FreeCAD/OCAF-style topological evolution tracking. The
+current implementation uses Gmsh/OpenCASCADE metadata and does not embed
+FreeCAD or copy its application-level implementation.
+
+This is a programmatic selection API. Interactive face picking in the
+Streamlit UI and history-aware topological naming remain future work.
