@@ -37,20 +37,40 @@ def extract_face_surfaces(mesh: Any, manifest: dict[str, Any]) -> dict[str, np.n
     }
 
 
-def selected_face_ids_from_event(event: Any) -> list[str]:
-    """Read unique CAD face IDs from Streamlit's Plotly selection event."""
+def selected_face_ids_from_event(
+    event: Any,
+    face_ids: list[str] | tuple[str, ...] = (),
+) -> list[str]:
+    """Resolve Plotly selection points to CAD face IDs.
+
+    Streamlit/Plotly versions differ in whether selection points include
+    customdata. Fall back to the point index from the selectable marker trace.
+    """
     selection = getattr(event, "selection", None)
     points = getattr(selection, "points", None)
     if points is None and isinstance(event, dict):
         selection = event.get("selection", {})
         points = selection.get("points", []) if isinstance(selection, dict) else []
+
     result: list[str] = []
     for point in points or []:
-        customdata = point.get("customdata") if isinstance(point, dict) else None
+        if not isinstance(point, dict):
+            continue
+        customdata = point.get("customdata")
         if isinstance(customdata, (list, tuple)):
             customdata = customdata[0] if customdata else None
-        if isinstance(customdata, str) and customdata and customdata not in result:
-            result.append(customdata)
+        face_id = customdata if isinstance(customdata, str) else None
+        if face_id is None:
+            index = point.get("point_index", point.get("pointNumber"))
+            if index is not None:
+                try:
+                    index = int(index)
+                    if 0 <= index < len(face_ids):
+                        face_id = str(face_ids[index])
+                except (TypeError, ValueError):
+                    pass
+        if face_id and face_id not in result:
+            result.append(face_id)
     return result
 
 
