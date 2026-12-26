@@ -178,5 +178,11 @@ history needed for FreeCAD/OCAF-style topological evolution tracking. The
 current implementation uses Gmsh/OpenCASCADE metadata and does not embed
 FreeCAD or copy its application-level implementation.
 
-This is a programmatic selection API. Interactive face picking in the
-Streamlit UI and history-aware topological naming remain future work.
+The Streamlit workflow now displays the triangulated CAD surface by named face.
+Select face-centre markers with a lasso or box in the 3D Plotly view, or refine
+the selection with the face list. The selected IDs can be previewed as an
+existing `NamedSurfacePressure` definition. The view uses the Gmsh geometric
+tags retained in the mesh and the face manifest; it does not infer topology
+from display geometry. Interactive support selection, complete load-case setup,
+solver execution and result visualization in this workflow remain future work.
+History-aware topological naming also remains future work.
