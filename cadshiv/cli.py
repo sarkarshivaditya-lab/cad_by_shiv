@@ -14,7 +14,9 @@ def doctor() -> int:
         try:
             module = importlib.import_module(name)
             print(f"[OK] {name}: {getattr(module, '__version__', 'imported')}")
-        except (ImportError, OSError) as exc:
+        # Native extensions can fail with exceptions other than ImportError;
+        # diagnostics must report the broken module and continue checking.
+        except Exception as exc:  # noqa: BLE001
             failed = True
             print(f"[MISSING] {name}: {exc}")
     ccx = shutil.which("ccx")
