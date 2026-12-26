@@ -103,3 +103,22 @@ uniaxial-elastic reference, samples interior SZZ against −1 MPa, and checks
 the bottom reaction against the 400 N applied resultant. The first local CalculiX run passed: 0.989% axial-displacement error,
 0.084% interior axial-stress error, and zero displayed vertical reaction
 imbalance. This is a diagnostic benchmark, not engineering certification.
+
+
+## Surface-pressure mesh-convergence and direction benchmark
+
+After generating the cantilever STEP model, run:
+
+```bash
+python scripts/run_pressure_convergence.py
+```
+
+The runner solves the 100 x 10 x 10 mm cantilever with the same uniform
+pressure across 3, 2, 1, 0.75 and 0.5 mm target C3D4 meshes. It checks the
+triangulated pressure area and integrated resultant, free-end displacement
+against the Euler-Bernoulli uniformly distributed-load reference, and
+reconciled support-force equilibrium. It then applies pressure to the
+opposite z-min face on the 1 mm mesh and verifies that the free-end
+displacement reverses sign. The runner retains each mesh, CalculiX deck and
+solver output under `runs/`. This remains a diagnostic benchmark, not
+engineering certification.
