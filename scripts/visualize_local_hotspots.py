@@ -114,12 +114,64 @@ def local_peak(xyz: np.ndarray, stress: np.ndarray, center: np.ndarray, radius: 
     return index, float(distance[index])
 
 
+def nearest_polyline_distance(points: np.ndarray, polyline: np.ndarray) -> np.ndarray:
+    """Approximate point-to-CAD-edge distance using sampled edge segments."""
+    points = np.asarray(points, dtype=float)
+    segments = np.diff(np.asarray(polyline, dtype=float), axis=0)
+    starts = polyline[:-1]
+    lengths2 = np.einsum("ij,ij->i", segments, segments)
+    result = np.full(len(points), np.inf, dtype=float)
+    for start in range(0, len(points), 2048):
+        chunk = points[start:start + 2048]
+        rel = chunk[:, None, :] - starts[None, :, :]
+        t = np.einsum("csi,si->cs", rel, segments) / np.maximum(lengths2, 1e-30)
+        t = np.clip(t, 0.0, 1.0)
+        closest = starts[None, :, :] + t[:, :, None] * segments[None, :, :]
+        delta = chunk[:, None, :] - closest
+        result[start:start + len(chunk)] = np.sqrt(
+            np.min(np.einsum("csi,csi->cs", delta, delta), axis=1)
+        )
+    return result
+
+
+def edge_shell_statistics(case: Path, xyz: np.ndarray, tetra: np.ndarray,
+                           stress: np.ndarray, center: np.ndarray,
+                           radius: float, edge_xyz: np.ndarray) -> list[dict]:
+    """Volume-weighted stress distribution in fixed distance bands from a CAD edge."""
+    centroids = xyz[tetra].mean(axis=1)
+    in_roi = np.linalg.norm(centroids - center, axis=1) <= radius
+    indices = np.flatnonzero(in_roi)
+    if not len(indices):
+        return []
+    distances = nearest_polyline_distance(centroids[indices], edge_xyz)
+    element_stress = stress[tetra[indices]].mean(axis=1)
+    volumes = tetra_volumes(xyz, tetra[indices])
+    bands = [(0.0, 0.25), (0.25, 0.5), (0.5, 1.0), (1.0, 2.0), (2.0, 4.0)]
+    rows = []
+    for lower, upper in bands:
+        mask = (distances >= lower) & (distances < upper)
+        if not np.any(mask):
+            continue
+        vals, weights = element_stress[mask], volumes[mask]
+        rows.append({
+            "case": case.name, "distance_from_edge_min": lower,
+            "distance_from_edge_max": upper, "tetrahedra": int(mask.sum()),
+            "volume": float(weights.sum()),
+            "weighted_p50_mpa": weighted_percentile(vals, weights, 50),
+            "weighted_p95_mpa": weighted_percentile(vals, weights, 95),
+            "weighted_p99_mpa": weighted_percentile(vals, weights, 99),
+            "maximum_element_proxy_mpa": float(np.max(vals)),
+        })
+    return rows
+
+
 def make_region_plot(region_name: str, edge_tag: int, center: np.ndarray,
                      cases: list[Path], runs: Path, radius: float,
                      edge_xyz: np.ndarray, output: Path):
     fig = go.Figure()
     palette = ["#2ca02c", "#9467bd", "#17becf", "#e377c2", "#8c564b"]
     summaries = []
+    shell_rows = []
 
     # Render only the finest completed mesh as the stress surface. Overlaying
     # four independently triangulated skins obscures the geometry and makes
@@ -176,6 +228,9 @@ def make_region_plot(region_name: str, edge_tag: int, center: np.ndarray,
         local_p95 = weighted_percentile(local_element_stress, local_element_volumes, 95)
         local_p99 = weighted_percentile(local_element_stress, local_element_volumes, 99)
         local_volume = float(local_element_volumes.sum())
+        shell_rows.extend(edge_shell_statistics(
+            case, case_xyz, case_tetra, case_stress, center, radius, edge_xyz
+        ))
         fig.add_trace(go.Scatter3d(
             x=[peak_xyz[0]], y=[peak_xyz[1]], z=[peak_xyz[2]],
             mode="markers", name=f"{case.name} local peak",
@@ -209,6 +264,13 @@ def make_region_plot(region_name: str, edge_tag: int, center: np.ndarray,
     )
     output.parent.mkdir(parents=True, exist_ok=True)
     fig.write_html(output, include_plotlyjs=True, full_html=True)
+    shell_path = output.with_name(f"{region_name}_edge_distance.csv")
+    if shell_rows:
+        with shell_path.open("w", newline="", encoding="utf-8") as handle:
+            writer = csv.DictWriter(handle, fieldnames=list(shell_rows[0]))
+            writer.writeheader()
+            writer.writerows(shell_rows)
+        print(f"Wrote {shell_path}")
     print(f"Wrote {output}")
     for name, value, point, element_count, node_count, p95, p99, volume in summaries:
         print(f"  {name}: local nodal peak={value:.3f} MPa at "
