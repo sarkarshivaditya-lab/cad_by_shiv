@@ -334,3 +334,29 @@ Open `runs/bracket-convergence-075/bracket_hotspot_inspection.html` in a
 browser. The view uses the selected case's surface mesh; peak markers are read
 from all cases in `cad_feature_proximity.csv`. CAD edge tags are specific to
 the unchanged source STEP import.
+
+
+
+### Local stress-coloured hotspot inspection
+
+After completing the convergence and CAD-feature proximity analyses, generate
+two local volumetric inspection views around the pressure-edge and lower
+cylindrical-transition hotspots:
+
+```bash
+python scripts/visualize_local_hotspots.py \
+  "$HOME/Desktop/result/New 3D_Bracket_Design_V1.STEP" \
+  runs/bracket-convergence-075
+```
+
+This writes `edge12_pressure_transition.html` and
+`edge63_lower_cylindrical_transition.html`. Each view clips the C3D4 mesh
+to a configurable radius around the corresponding CAD edge, displays the
+boundary skin of the selected tetrahedra coloured by nodal von Mises stress,
+overlays the CAD edge, and marks the highest-stress node in that local region
+for each completed mesh. Use `--radius` to change the local region size.
+
+These are visualization diagnostics. The displayed stress is extrapolated
+nodal FRD stress, the selected tetrahedra are chosen by centroid distance,
+and overlapping mesh resolutions are not a substitute for element-level
+stress recovery, a convergence study, or engineering interpretation.
