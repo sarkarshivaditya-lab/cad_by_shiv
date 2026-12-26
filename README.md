@@ -126,3 +126,16 @@ the two finest meshes. All cases integrated to −0.1 N over 1,000 mm² and
 passed the 1e−6 N force-equilibrium limit. The mirrored z-min case reversed
 the displacement sign as expected and also passed equilibrium. This remains
 a diagnostic benchmark, not engineering certification.
+
+
+## Tetrahedral mesh-quality checks
+
+The meshing pipeline now assesses generated linear C3D4 tetrahedra before
+accepting them. It detects near-zero-volume and negative-orientation elements
+and reports the scale-independent mean-ratio shape quality (1 is a regular
+tetrahedron). The initial policy warns below 0.05 and rejects below 0.01;
+any degenerate or inverted element is rejected. These are explicit initial
+guardrails, not universal engineering acceptance limits. Run the regression
+suite and regenerate benchmark meshes to verify the gate on the target
+Gmsh/meshio versions. This check does not replace mesh-convergence or
+engineering validation.
