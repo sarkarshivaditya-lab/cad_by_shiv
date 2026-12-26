@@ -2,7 +2,6 @@ import json
 
 import gmsh
 import meshio
-import numpy as np
 import pytest
 
 from cadshiv.faces import (
