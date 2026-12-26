@@ -116,9 +116,10 @@ def build_face_figure(
             if triangles is None:
                 continue
             face_triangles = np.asarray(triangles, dtype=int)
-            # Sample at most 4 facets per selected face to reduce visual clutter.
+            # Two arrows per face are enough to communicate direction without
+            # obscuring the selected surface.
             sample_indices = np.unique(np.linspace(
-                0, len(face_triangles) - 1, min(4, len(face_triangles)), dtype=int
+                0, len(face_triangles) - 1, min(2, len(face_triangles)), dtype=int
             ))
             for triangle in face_triangles[sample_indices]:
                 p0, p1, p2 = xyz[triangle]
@@ -132,19 +133,31 @@ def build_face_figure(
                 # reverse it because positive pressure acts inward.
                 if float(np.dot(normal, origin - model_centre)) < 0:
                     normal = -normal
-                arrow_origins.append(origin)
+                arrow_origins.append(origin + normal * 1e-4)
                 arrow_directions.append(-normal)
         if arrow_origins:
             origins = np.asarray(arrow_origins)
             directions = np.asarray(arrow_directions)
             model_span = float(np.linalg.norm(np.ptp(xyz, axis=0)))
-            arrow_length = max(model_span * 0.012, 1e-6)
+            shaft_length = max(model_span * 0.025, 1e-6)
+            tips = origins + directions * shaft_length
+            # Draw shafts explicitly; Plotly's Cone glyph alone can look like
+            # large red patches at CAD-model scale.
+            figure.add_trace(go.Scatter3d(
+                x=np.column_stack((origins[:, 0], tips[:, 0], np.full(len(origins), np.nan))).ravel(),
+                y=np.column_stack((origins[:, 1], tips[:, 1], np.full(len(origins), np.nan))).ravel(),
+                z=np.column_stack((origins[:, 2], tips[:, 2], np.full(len(origins), np.nan))).ravel(),
+                mode="lines", line={"color": "#d62728", "width": 5},
+                name=f"Inward pressure · {pressure_mpa:g} MPa",
+                hoverinfo="skip",
+            ))
             figure.add_trace(go.Cone(
-                x=origins[:, 0], y=origins[:, 1], z=origins[:, 2],
+                x=tips[:, 0], y=tips[:, 1], z=tips[:, 2],
                 u=directions[:, 0], v=directions[:, 1], w=directions[:, 2],
-                anchor="tail", sizemode="absolute", sizeref=arrow_length,
+                anchor="tip", sizemode="absolute",
+                sizeref=max(model_span * 0.004, 1e-6),
                 colorscale=[[0, "#d62728"], [1, "#d62728"]],
-                showscale=False, name=f"Inward pressure · {pressure_mpa:g} MPa",
+                showscale=False, name="Pressure arrowheads",
                 hovertemplate=f"Inward pressure: {pressure_mpa:g} MPa<extra></extra>",
             ))
 
