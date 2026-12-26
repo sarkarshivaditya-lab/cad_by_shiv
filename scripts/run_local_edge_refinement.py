@@ -22,6 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+import gmsh
 import meshio
 import numpy as np
 
@@ -40,6 +41,62 @@ def csv_floats(value: str) -> list[float]:
     if len(set(values)) != len(values):
         raise argparse.ArgumentTypeError("Sizes must be unique.")
     return sorted(values, reverse=True)
+
+
+def edge_mesh_diagnostics(step: Path, mesh: meshio.Mesh, edge_tags: list[int]) -> dict[str, float | int]:
+    """Measure actual tetra edge lengths near selected CAD curves."""
+    gmsh.initialize(interruptible=False)
+    try:
+        gmsh.option.setNumber("General.Terminal", 0)
+        gmsh.model.add("edge_refinement_diagnostic")
+        gmsh.model.occ.importShapes(str(step), highestDimOnly=True)
+        gmsh.model.occ.synchronize()
+        curves = []
+        available = {tag for dim, tag in gmsh.model.getEntities(1) if dim == 1}
+        missing = set(edge_tags) - available
+        if missing:
+            raise ValueError(f"Diagnostic CAD edges not found: {sorted(missing)}")
+        for tag in edge_tags:
+            lower, upper = gmsh.model.getParametrizationBounds(1, tag)
+            params = np.linspace(float(lower[0]), float(upper[0]), 300)
+            curves.append(np.asarray(gmsh.model.getValue(1, tag, params.tolist())).reshape(-1, 3))
+    finally:
+        gmsh.finalize()
+
+    polyline = np.vstack(curves)
+    segments = np.diff(polyline, axis=0)
+    starts = polyline[:-1]
+    lengths2 = np.einsum("ij,ij->i", segments, segments)
+    tetra = np.vstack([np.asarray(c.data, dtype=int) for c in mesh.cells if c.type == "tetra"])
+    xyz = np.asarray(mesh.points[:, :3], dtype=float)
+    centroids = xyz[tetra].mean(axis=1)
+    distance = np.full(len(centroids), np.inf)
+    for offset in range(0, len(centroids), 1024):
+        chunk = centroids[offset:offset + 1024]
+        rel = chunk[:, None, :] - starts[None, :, :]
+        t = np.einsum("csi,si->cs", rel, segments) / np.maximum(lengths2, 1e-30)
+        t = np.clip(t, 0.0, 1.0)
+        closest = starts[None, :, :] + t[:, :, None] * segments[None, :, :]
+        delta = chunk[:, None, :] - closest
+        distance[offset:offset + len(chunk)] = np.sqrt(
+            np.min(np.einsum("csi,csi->cs", delta, delta), axis=1)
+        )
+
+    edge_pairs = np.asarray([[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]])
+    element_xyz = xyz[tetra]
+    max_edge = np.linalg.norm(
+        element_xyz[:, edge_pairs[:, 0]] - element_xyz[:, edge_pairs[:, 1]], axis=2
+    ).max(axis=1)
+    output: dict[str, float | int] = {}
+    for lower, upper, label in ((0, 0.5, "0_0p5"), (0.5, 1, "0p5_1"),
+                                (1, 2, "1_2"), (2, 4, "2_4")):
+        mask = (distance >= lower) & (distance < upper)
+        values = max_edge[mask]
+        output[f"edge_band_{label}_tetrahedra"] = int(len(values))
+        output[f"edge_band_{label}_max_edge_p50"] = float(np.percentile(values, 50)) if len(values) else float("nan")
+        output[f"edge_band_{label}_max_edge_p95"] = float(np.percentile(values, 95)) if len(values) else float("nan")
+        output[f"edge_band_{label}_max_edge_max"] = float(np.max(values)) if len(values) else float("nan")
+    return output
 
 
 def main() -> None:
@@ -97,7 +154,9 @@ def main() -> None:
         )
         mesh = meshio.read(mesh_path)
         points = np.asarray(mesh.points[:, :3], dtype=float)
+        size_diagnostics = edge_mesh_diagnostics(args.step, mesh, args.edge)
         record = {
+            **size_diagnostics,
             "edge_tags": ";".join(map(str, args.edge)),
             "global_size": args.global_size,
             "local_size": local_size,
@@ -164,7 +223,10 @@ def main() -> None:
             f"Umax={summary.max_displacement:.6g} | "
             f"VMmax={summary.max_von_mises_stress_mpa:.6g} MPa | "
             f"force residual={summary.force_imbalance_norm_n:.3e} N | "
-            f"quality={mesh_info['quality_status']}"
+            f"quality={mesh_info['quality_status']} | "
+            f"near-edge max-edge p50/p95="
+            f"{size_diagnostics['edge_band_0_0p5_max_edge_p50']:.3g}/"
+            f"{size_diagnostics['edge_band_0_0p5_max_edge_p95']:.3g}"
         )
 
     print(f"\nWrote {args.output / 'local_edge_refinement.csv'}")
