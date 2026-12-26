@@ -275,8 +275,18 @@ naming after arbitrary CAD edits. Fingerprint reconciliation is only accepted
 when the match is unique; split/merge/history changes require a future
 history-aware CAD modeling layer.
 
-The repository now includes a GitHub Actions Python regression workflow.
-At merge time, no Actions run or local execution result was available from
-this remote session, so the newly added tests have not been reported as
-passing. Run `pytest -q` locally after pulling and review the new
-Gmsh/meshio geometric-tag integration before relying on named-face loads.
+The repository includes a GitHub Actions Python regression workflow. The
+first CI attempt exposed a missing system GLU library in the runner; the
+workflow was updated to install `libglu1-mesa`. The next run exposed a
+reconciliation implementation bug, which was corrected by applying matched
+IDs to the returned manifest copies rather than the input dictionary. The
+latest run completed successfully: all 66 regression tests passed, including
+the Gmsh/meshio geometric-tag round trip and named CAD-face pressure deck
+export.
+
+The CI suite does not run CalculiX solver benchmarks. The previously recorded
+coordinate-pressure, compression and mesh-convergence solver results remain
+valid for their original cases, but the new named-face pressure path has only
+been verified through mesh mapping and input-deck generation so far. Run a
+solver-backed named-face case locally before relying on that load path for
+engineering work.
