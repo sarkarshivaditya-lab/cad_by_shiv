@@ -96,7 +96,7 @@ def _tetra_neighbourhood(mesh, peak_node_id: int, peak_xyz: np.ndarray, radius: 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("step", type=Path, help="Exact source STEP used for meshing")
-    parser.add_argument("runs", type=Path, help="Directory containing mesh_* convergence folders")
+    parser.add_argument("runs", type=Path, help="Directory containing mesh_* or edge_*_local_* analysis folders")
     parser.add_argument("--top", type=int, default=25)
     parser.add_argument("--support-face", action="append", default=[],
                         help="Support face ID; repeat for multiple faces")
@@ -111,11 +111,24 @@ def main() -> None:
         parser.error("--top and --local-radius must be positive")
     step_hash = _sha256(args.step)
     cases = sorted(
-        (p for p in args.runs.glob("mesh_*") if p.is_dir()),
-        key=lambda p: float(p.name.removeprefix("mesh_")), reverse=True,
+        (
+            p for p in args.runs.iterdir()
+            if p.is_dir() and (
+                p.name.startswith("mesh_")
+                or (p.name.startswith("edge_") and "_local_" in p.name)
+            )
+            and (p / "component.msh").is_file()
+            and (p / "component.frd").is_file()
+            and (p / "component.faces.json").is_file()
+        ),
+        key=lambda p: (
+            0 if p.name.startswith("mesh_") else 1,
+            -float(p.name.removeprefix("mesh_")) if p.name.startswith("mesh_")
+            else -float(p.name.rsplit("_local_", 1)[1]),
+        ),
     )
     if not cases:
-        parser.error(f"No mesh_* case directories found in {args.runs}")
+        parser.error(f"No mesh_* or edge_*_local_* case directories with complete mesh, FRD and face manifest found in {args.runs}")
 
     gmsh.initialize(interruptible=False)
     try:
