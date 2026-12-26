@@ -136,11 +136,10 @@ def test_build_face_figure_adds_inward_pressure_cones_for_selected_faces():
     assert cones[0].name == "Pressure arrowheads"
     assert "12.5 MPa" in cones[0].hovertemplate
     assert any(trace.type == "scatter3d" and trace.name == "Inward pressure · 12.5 MPa" for trace in figure.data)
-    # With anchor="tip", Plotly's cone vector runs from the tip back
-    # toward its tail. The tail is outside the lower-Z face, so -Z is
-    # expected here while the visible arrow points inward toward +Z.
+    # The lower-Z exterior face has an outward normal of -Z.
+    # Positive pressure points inward, toward +Z.
     assert cones[0].anchor == "tip"
-    assert cones[0].w[0] < 0
+    assert cones[0].w[0] > 0
 
 
 def test_build_face_figure_does_not_add_pressure_cones_without_selection():
