@@ -1,0 +1,220 @@
+"""Create local, stress-coloured C3D4 hotspot views for selected CAD edges.
+
+The default inspection regions are centred on the two bracket transitions
+identified during the mesh-convergence study. Each HTML file contains the
+boundary skin of nearby tetrahedra, nodal von Mises stress, local peak nodes
+from every completed mesh, and the corresponding CAD edge.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import hashlib
+import json
+from collections import Counter
+from pathlib import Path
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+import gmsh
+import meshio
+import numpy as np
+import plotly.graph_objects as go
+
+from cadshiv.results import parse_frd
+
+
+DEFAULT_REGIONS = {
+    "edge12_pressure_transition": {"edge": 12, "center": (-10.0, 17.0, 22.0)},
+    "edge63_lower_cylindrical_transition": {"edge": 63, "center": (-10.0, 17.0, 9.0)},
+}
+
+
+def sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def nodal_von_mises(case: Path, mesh: meshio.Mesh):
+    field = parse_frd(case / "component.frd").get("STRESS")
+    if field is None or field.values.ndim != 2 or field.values.shape[1] < 6:
+        raise ValueError(f"{case}: FRD has no six-component STRESS field")
+    ids = np.asarray(field.node_ids, dtype=int)
+    if np.any(ids < 1) or np.any(ids > len(mesh.points)):
+        raise ValueError(f"{case}: FRD node IDs cannot be mapped to mesh nodes")
+    sx, sy, sz, txy, tyz, tzx = field.values[:, :6].T
+    vm = np.sqrt(
+        0.5 * ((sx - sy) ** 2 + (sy - sz) ** 2 + (sz - sx) ** 2)
+        + 3.0 * (txy**2 + tyz**2 + tzx**2)
+    )
+    if not np.isfinite(vm).all():
+        raise ValueError(f"{case}: non-finite von Mises stress")
+    values = np.full(len(mesh.points), np.nan, dtype=float)
+    values[ids - 1] = vm
+    if np.isnan(values).any():
+        raise ValueError(f"{case}: stress field does not cover every mesh node")
+    return values
+
+
+def tetra_data(mesh: meshio.Mesh):
+    blocks = [np.asarray(block.data, dtype=int) for block in mesh.cells if block.type == "tetra"]
+    if not blocks:
+        raise ValueError("Mesh has no C3D4 tetrahedra")
+    return np.vstack(blocks)
+
+
+def boundary_faces(tetra: np.ndarray):
+    faces = np.vstack((
+        tetra[:, [0, 1, 2]], tetra[:, [0, 1, 3]],
+        tetra[:, [0, 2, 3]], tetra[:, [1, 2, 3]],
+    ))
+    canonical = np.sort(faces, axis=1)
+    _, inverse, counts = np.unique(canonical, axis=0, return_inverse=True, return_counts=True)
+    return faces[counts[inverse] == 1]
+
+
+def edge_curve(edge_tag: int, samples: int = 120):
+    lower, upper = gmsh.model.getParametrizationBounds(1, edge_tag)
+    params = np.linspace(float(lower[0]), float(upper[0]), samples)
+    coords = np.asarray(gmsh.model.getValue(1, edge_tag, params.tolist()), dtype=float)
+    return coords.reshape(-1, 3)
+
+
+def local_peak(xyz: np.ndarray, stress: np.ndarray, center: np.ndarray, radius: float):
+    distance = np.linalg.norm(xyz - center, axis=1)
+    eligible = np.flatnonzero(distance <= radius)
+    if not len(eligible):
+        raise ValueError(f"No stress nodes within {radius:g} units of {center.tolist()}")
+    index = int(eligible[np.argmax(stress[eligible])])
+    return index, float(distance[index])
+
+
+def make_region_plot(region_name: str, edge_tag: int, center: np.ndarray,
+                     cases: list[Path], runs: Path, radius: float,
+                     edge_xyz: np.ndarray, output: Path):
+    fig = go.Figure()
+    palette = ["#2ca02c", "#9467bd", "#17becf", "#e377c2", "#8c564b"]
+    summaries = []
+
+    for case_index, case in enumerate(cases):
+        mesh = meshio.read(case / "component.msh")
+        xyz = np.asarray(mesh.points[:, :3], dtype=float)
+        stress = nodal_von_mises(case, mesh)
+        tetra = tetra_data(mesh)
+        centroids = xyz[tetra].mean(axis=1)
+        selected = np.flatnonzero(np.linalg.norm(centroids - center, axis=1) <= radius)
+        if not len(selected):
+            raise ValueError(f"{case.name}: no tetrahedra in local region {region_name}")
+        local_tetra = tetra[selected]
+        used_nodes = np.unique(local_tetra)
+        local_xyz = xyz[used_nodes]
+        remap = np.full(len(xyz), -1, dtype=int)
+        remap[used_nodes] = np.arange(len(used_nodes))
+        skin = boundary_faces(remap[local_tetra])
+        peak_index, peak_distance = local_peak(xyz, stress, center, radius)
+        peak_xyz = xyz[peak_index]
+        peak_stress = float(stress[peak_index])
+
+        fig.add_trace(go.Mesh3d(
+            x=local_xyz[:, 0], y=local_xyz[:, 1], z=local_xyz[:, 2],
+            i=skin[:, 0], j=skin[:, 1], k=skin[:, 2],
+            intensity=stress[used_nodes], intensitymode="vertex",
+            colorscale="Turbo", cmin=0, cmax=max(float(np.percentile(stress[used_nodes], 99)), 1.0),
+            opacity=0.72, flatshading=False, showscale=case_index == len(cases) - 1,
+            colorbar={"title": "von Mises<br>MPa"} if case_index == len(cases) - 1 else None,
+            name=f"{case.name} local C3D4 skin",
+            hovertemplate="x=%{x:.3f}<br>y=%{y:.3f}<br>z=%{z:.3f}<br>stress=%{intensity:.1f} MPa<extra></extra>",
+        ))
+        fig.add_trace(go.Scatter3d(
+            x=[peak_xyz[0]], y=[peak_xyz[1]], z=[peak_xyz[2]],
+            mode="markers+text", text=[f"{case.name}: {peak_stress:,.0f} MPa"],
+            textposition="top center", name=f"{case.name} local peak",
+            marker={"size": 7, "symbol": "diamond", "color": palette[case_index % len(palette)],
+                    "line": {"color": "black", "width": 1}},
+            hovertemplate=(f"{case.name}<br>{peak_stress:.2f} MPa"
+                           f"<br>distance from region centre={peak_distance:.3f}<extra></extra>"),
+        ))
+        summaries.append((case.name, peak_stress, peak_xyz, len(selected), len(used_nodes)))
+
+    edge_distance = np.linalg.norm(edge_xyz - center, axis=1)
+    visible_edge = edge_xyz[edge_distance <= radius * 1.5]
+    if len(visible_edge) >= 2:
+        fig.add_trace(go.Scatter3d(
+            x=visible_edge[:, 0], y=visible_edge[:, 1], z=visible_edge[:, 2],
+            mode="lines", name=f"CAD edge {edge_tag}",
+            line={"color": "#111111", "width": 8},
+            hovertemplate=f"CAD edge {edge_tag}<extra></extra>",
+        ))
+    fig.add_trace(go.Scatter3d(
+        x=[center[0]], y=[center[1]], z=[center[2]], mode="markers",
+        name="Region centre", marker={"size": 4, "color": "black", "symbol": "cross"},
+    ))
+    fig.update_layout(
+        title=f"{region_name} — stress-coloured local C3D4 mesh (radius {radius:g})",
+        scene={"xaxis_title": "X (model units)", "yaxis_title": "Y (model units)",
+               "zaxis_title": "Z (model units)", "aspectmode": "data"},
+        legend={"itemsizing": "constant"},
+        margin={"l": 0, "r": 0, "t": 65, "b": 0},
+    )
+    output.parent.mkdir(parents=True, exist_ok=True)
+    fig.write_html(output, include_plotlyjs=True, full_html=True)
+    print(f"Wrote {output}")
+    for name, value, point, element_count, node_count in summaries:
+        print(f"  {name}: local peak={value:.3f} MPa at "
+              f"({point[0]:.4f}, {point[1]:.4f}, {point[2]:.4f}); "
+              f"local tets={element_count}, local nodes={node_count}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("step", type=Path)
+    parser.add_argument("runs", type=Path)
+    parser.add_argument("--radius", type=float, default=4.0,
+                        help="Local region radius in model units (default: 4)")
+    parser.add_argument("--output-dir", type=Path, default=None)
+    args = parser.parse_args()
+    if not args.step.is_file() or not args.runs.is_dir():
+        parser.error("STEP file and convergence directory must exist")
+    if not np.isfinite(args.radius) or args.radius <= 0:
+        parser.error("--radius must be positive")
+    cases = sorted((p for p in args.runs.glob("mesh_*") if p.is_dir()),
+                   key=lambda p: float(p.name.removeprefix("mesh_")), reverse=True)
+    if not cases:
+        parser.error(f"No mesh_* cases found in {args.runs}")
+    for case in cases:
+        manifest_path = case / "component.faces.json"
+        if not manifest_path.is_file():
+            parser.error(f"Missing face manifest: {manifest_path}")
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        if manifest.get("source_step_sha256") != sha256(args.step):
+            parser.error(f"{case}: STEP hash does not match mesh manifest")
+
+    gmsh.initialize(interruptible=False)
+    try:
+        gmsh.option.setNumber("General.Terminal", 0)
+        gmsh.model.add("cadshiv_local_hotspot_views")
+        gmsh.model.occ.importShapes(str(args.step), highestDimOnly=True)
+        gmsh.model.occ.synchronize()
+        available = {tag for _, tag in gmsh.model.getEntities(1)}
+        output_dir = args.output_dir or args.runs
+        for name, config in DEFAULT_REGIONS.items():
+            edge = config["edge"]
+            if edge not in available:
+                raise ValueError(f"CAD edge {edge} not found in source STEP")
+            center = np.asarray(config["center"], dtype=float)
+            points = edge_curve(edge)
+            out = output_dir / f"{name}.html"
+            make_region_plot(name, edge, center, cases, args.runs,
+                             args.radius, points, out)
+    finally:
+        gmsh.finalize()
+
+
+if __name__ == "__main__":
+    main()
