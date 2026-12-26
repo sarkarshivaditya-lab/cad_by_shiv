@@ -19,7 +19,7 @@ from cadshiv.face_view import (
     selected_face_ids_from_event,
 )
 from cadshiv.faces import face_manifest_path, load_face_manifest
-from cadshiv.inp import NamedSurfacePressure
+from cadshiv.inp import NamedFixedSupport, NamedSurfacePressure
 
 ROOT = Path(__file__).parent
 
@@ -217,6 +217,33 @@ if upload:
             )
         else:
             st.info("Select one or more CAD faces to configure a named pressure load.")
+
+        st.subheader("Named fixed supports")
+        st.caption(
+            "Select exterior CAD faces to fully constrain translations (UX, UY and UZ). "
+            "Avoid fixing the same face that carries a pressure or nodal load."
+        )
+        support_ids = st.multiselect(
+            "Supported CAD faces",
+            options=options,
+            format_func=lambda face_id: labels[face_id],
+            key="cad_support_face_ids",
+        )
+        if support_ids:
+            support = NamedFixedSupport(tuple(support_ids))
+            st.code(
+                "NamedFixedSupport(\\n"
+                f"    face_ids={support.face_ids!r},\\n"
+                ")",
+                language="python",
+            )
+            st.caption(
+                f"{len(support_ids)} CAD face(s) selected. The CalculiX exporter "
+                "will constrain every mesh node on these faces and combine "
+                "intersecting supports into one reaction-output set."
+            )
+        else:
+            st.info("Select one or more CAD faces to define fixed supports.")
 else:
     st.info("Upload a STEP model to inspect geometry and generate its mesh.")
 
