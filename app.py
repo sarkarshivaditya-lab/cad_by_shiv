@@ -263,61 +263,15 @@ if upload:
                 mesh_file.write_bytes(st.session_state["cad_mesh_bytes"])
                 manifest_file = face_manifest_path(mesh_file)
                 manifest_file.write_bytes(st.session_state["cad_manifest_bytes"])
-                summary = run_named_face_static_analysis(mesh_file, manifest_file, work, materials[material], support_ids, selected_ids, float(pressure_mpa))
-                st.success("CalculiX static solve completed.")
-                a, b, c = st.columns(3)
-                a.metric("Maximum displacement", f"{summary.max_displacement:.6g} model units")
-                b.metric("Mesh nodes", f"{summary.node_count:,}")
-                c.metric("Tetrahedra", f"{summary.element_count:,}")
-                st.write(f"Support nodes: {summary.support_node_count:,} · Pressure facets: {summary.pressure_facet_count:,} · Pressure area: {summary.pressure_area:.6g} model units²")
-                st.write(f"Applied resultant: ({summary.applied_force_n[0]:+.6g}, {summary.applied_force_n[1]:+.6g}, {summary.applied_force_n[2]:+.6g}) N")
-                st.write(f"Reconciled support reaction: ({summary.support_reaction_n[0]:+.6g}, {summary.support_reaction_n[1]:+.6g}, {summary.support_reaction_n[2]:+.6g}) N")
-                st.metric("Force-equilibrium residual", f"{summary.force_imbalance_norm_n:.3e} N")
-                if summary.max_von_mises_stress_mpa is not None:
-                    st.metric("Maximum parsed von Mises stress", f"{summary.max_von_mises_stress_mpa:.6g} MPa")
-
-                st.subheader("3D analysis results")
-                st.caption(
-                    "Contours use nodal values written by CalculiX and mapped by the "
-                    "node identifiers exported in the input deck. Displacement is "
-                    "magnified for visibility; the scale factor is shown below."
+                summary = run_named_face_static_analysis(
+                    mesh_file,
+                    manifest_file,
+                    work,
+                    materials[material],
+                    support_ids,
+                    selected_ids,
+                    float(pressure_mpa),
                 )
-                result_kind = st.selectbox(
-                    "Result contour",
-                    options=["Von Mises stress (MPa)", "Displacement magnitude (model units)"],
-                    key="cad_result_kind",
-                )
-                result_mesh = meshio.read(work / "component.msh")
-                model_points = np.asarray(result_mesh.points[:, :3], dtype=float)
-                model_diagonal = float(np.linalg.norm(np.ptp(model_points, axis=0)))
-                recommended_scale = 1.0
-                if summary.max_displacement > 0:
-                    recommended_scale = min(
-                        1000.0,
-                        max(1.0, 0.1 * model_diagonal / summary.max_displacement),
-                    )
-                deformation_scale = st.slider(
-                    "Deformed-shape scale",
-                    min_value=0.0,
-                    max_value=1000.0,
-                    value=float(round(recommended_scale, 1)),
-                    step=0.5,
-                    help="Set to zero for the undeformed shape. This is a visual scale, not a physical result.",
-                    key="cad_deformation_scale",
-                )
-                try:
-                    result_field = "STRESS" if result_kind.startswith("Von Mises") else "DISPLACEMENT"
-                    result_figure = build_result_figure(
-                        work / "component.msh",
-                        summary.frd_path,
-                        result_field,
-                        deformation_scale,
-                    )
-                    st.plotly_chart(result_figure, use_container_width=True, key="cad_analysis_results")
-                except Exception as result_exc:  # noqa: BLE001
-                    st.error(f"Could not render the result contour: {result_exc}")
-
-                st.download_button("Download CalculiX input deck", summary.deck_path.read_bytes(), "component.inp", mime="text/plain")
                 report_path = work / "analysis_report.pdf"
                 report_rows = [
                     ("Material", materials[material].name),
@@ -349,14 +303,20 @@ if upload:
                         "This report is not engineering certification or approval for manufacture or service.",
                     ],
                 )
-                st.download_button(
-                    "Download analysis report (PDF)",
-                    report_path.read_bytes(),
-                    "cad_by_shiv_analysis_report.pdf",
-                    mime="application/pdf",
-                    key="download_analysis_report",
-                )
-                st.warning("Force equilibrium passed the numerical acceptance check for this load case. Inspect contours and mesh convergence before interpreting stress or making design decisions.")
+                st.session_state["cad_last_analysis"] = {
+                    "summary": summary,
+                    "work_dir": str(work),
+                    "report_path": str(report_path),
+                    "upload_hash": upload_hash,
+                    "material_name": materials[material].name,
+                    "youngs_modulus_mpa": materials[material].youngs_modulus_mpa,
+                    "poisson_ratio": materials[material].poisson_ratio,
+                    "element_size": float(element_size),
+                    "pressure_mpa": float(pressure_mpa),
+                    "support_face_ids": list(support_ids),
+                    "pressure_face_ids": list(selected_ids),
+                }
+                st.success("CalculiX static solve completed.")
             except Exception as exc:  # noqa: BLE001
                 st.error(f"Static analysis failed: {exc}")
                 st.caption(f"Diagnostic files retained in: {work}")
@@ -369,6 +329,106 @@ if upload:
                     artifact = work / filename
                     if artifact.is_file():
                         st.download_button(label, artifact.read_bytes(), filename, mime=mime, key=f"failed_run_{filename}")
+
+        # Keep completed results outside the Run button block. Streamlit reruns
+        # the script when the contour selector or deformation slider changes.
+        last_analysis = st.session_state.get("cad_last_analysis")
+        if last_analysis and last_analysis.get("upload_hash") == upload_hash:
+            summary = last_analysis["summary"]
+            work = Path(last_analysis["work_dir"])
+            st.success("Showing the most recently completed static analysis.")
+            st.caption(
+                f"Material: {last_analysis['material_name']} · "
+                f"Pressure: {last_analysis['pressure_mpa']:.6g} MPa · "
+                f"Supports: {len(last_analysis['support_face_ids'])} face(s) · "
+                f"Loaded faces: {len(last_analysis['pressure_face_ids'])}"
+            )
+            metric_a, metric_b, metric_c = st.columns(3)
+            metric_a.metric("Maximum displacement", f"{summary.max_displacement:.6g} model units")
+            metric_b.metric("Mesh nodes", f"{summary.node_count:,}")
+            metric_c.metric("Tetrahedra", f"{summary.element_count:,}")
+            st.write(
+                f"Support nodes: {summary.support_node_count:,} · "
+                f"Pressure facets: {summary.pressure_facet_count:,} · "
+                f"Pressure area: {summary.pressure_area:.6g} model units²"
+            )
+            st.write(
+                f"Applied resultant: ({summary.applied_force_n[0]:+.6g}, "
+                f"{summary.applied_force_n[1]:+.6g}, {summary.applied_force_n[2]:+.6g}) N"
+            )
+            st.write(
+                f"Reconciled support reaction: ({summary.support_reaction_n[0]:+.6g}, "
+                f"{summary.support_reaction_n[1]:+.6g}, {summary.support_reaction_n[2]:+.6g}) N"
+            )
+            st.metric("Force-equilibrium residual", f"{summary.force_imbalance_norm_n:.3e} N")
+            if summary.max_von_mises_stress_mpa is not None:
+                st.metric("Maximum parsed von Mises stress", f"{summary.max_von_mises_stress_mpa:.6g} MPa")
+
+            st.subheader("3D analysis results")
+            st.caption(
+                "Contours use nodal values written by CalculiX and mapped by the "
+                "node identifiers exported in the input deck. Displacement is "
+                "magnified for visibility; the scale factor is shown below."
+            )
+            result_kind = st.selectbox(
+                "Result contour",
+                options=["Von Mises stress (MPa)", "Displacement magnitude (model units)"],
+                key="cad_result_kind",
+            )
+            result_mesh = meshio.read(work / "component.msh")
+            model_points = np.asarray(result_mesh.points[:, :3], dtype=float)
+            model_diagonal = float(np.linalg.norm(np.ptp(model_points, axis=0)))
+            recommended_scale = 1.0
+            if summary.max_displacement > 0:
+                recommended_scale = min(
+                    1000.0,
+                    max(1.0, 0.1 * model_diagonal / summary.max_displacement),
+                )
+            if "cad_deformation_scale" not in st.session_state:
+                st.session_state["cad_deformation_scale"] = float(round(recommended_scale, 1))
+            deformation_scale = st.slider(
+                "Deformed-shape scale",
+                min_value=0.0,
+                max_value=1000.0,
+                step=0.5,
+                help="Set to zero for the undeformed shape. This is a visual scale, not a physical result.",
+                key="cad_deformation_scale",
+            )
+            try:
+                result_field = "STRESS" if result_kind.startswith("Von Mises") else "DISPLACEMENT"
+                result_figure = build_result_figure(
+                    work / "component.msh",
+                    summary.frd_path,
+                    result_field,
+                    deformation_scale,
+                )
+                st.plotly_chart(result_figure, use_container_width=True, key="cad_analysis_results")
+            except Exception as result_exc:  # noqa: BLE001
+                st.error(f"Could not render the result contour: {result_exc}")
+
+            deck_path = summary.deck_path
+            if deck_path.is_file():
+                st.download_button(
+                    "Download CalculiX input deck",
+                    deck_path.read_bytes(),
+                    "component.inp",
+                    mime="text/plain",
+                    key="download_calculix_deck",
+                )
+            report_path = Path(last_analysis["report_path"])
+            if report_path.is_file():
+                st.download_button(
+                    "Download analysis report (PDF)",
+                    report_path.read_bytes(),
+                    "cad_by_shiv_analysis_report.pdf",
+                    mime="application/pdf",
+                    key="download_analysis_report",
+                )
+            st.warning(
+                "Force equilibrium passed the numerical acceptance check for this load case. "
+                "Inspect contours and mesh convergence before interpreting stress or making design decisions."
+            )
+
 else:
     st.info("Upload a STEP model to inspect geometry and generate its mesh.")
 
