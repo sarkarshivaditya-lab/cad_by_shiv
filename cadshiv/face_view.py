@@ -139,7 +139,12 @@ def build_face_figure(
             surface_points = np.asarray(arrow_origins)
             outward = np.asarray(arrow_directions)
             model_span = float(np.linalg.norm(np.ptp(xyz, axis=0)))
-            shaft_length = max(model_span * 0.05, 1e-6)
+            # Scale display geometry against a documented 100 MPa reference.
+            # A small nonzero floor keeps low-pressure arrows visible, while
+            # 0.1 MPa is still visibly shorter than 100 MPa. This affects only
+            # the visualization; the solver receives pressure_mpa unchanged.
+            pressure_scale = float(np.clip(float(pressure_mpa) / 100.0, 0.08, 1.0))
+            shaft_length = max(model_span * 0.05 * pressure_scale, 1e-6)
             # Keep the indicator outside the solid: the arrowhead terminates
             # at the selected surface and the shaft extends outward. This
             # avoids depth-occlusion when an inward arrow is drawn inside mesh.
@@ -154,7 +159,7 @@ def build_face_figure(
             ))
             # Explicit triangular arrowheads are more reliable than Plotly Cone
             # at CAD viewport scale and remain visible just outside the surface.
-            head_length = max(model_span * 0.028, 1e-5)
+            head_length = max(model_span * 0.028 * pressure_scale, 1e-5)
             head_radius = head_length * 0.5
             head_vertices: list[np.ndarray] = []
             head_i: list[int] = []
