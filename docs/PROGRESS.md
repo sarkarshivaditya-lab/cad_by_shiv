@@ -65,7 +65,7 @@ The recent work has focused on the solver pipeline, benchmark automation, and nu
 
 ## Next work session
 
-1. Run `PYTHONPATH=. python scripts/run_pressure_convergence.py` locally and review all five mesh cases plus the mirrored pressure-direction case. P2 is implemented but remains pending solver execution.
+1. P2 pressure mesh-convergence and direction validation is complete and passed locally; preserve the run output with the project validation record.
 2. Make the package importable in the active virtual environment so plain `pytest -q` works without a temporary `PYTHONPATH` override.
 3. Add mesh-quality and element-distortion checks with explicit thresholds and tests.
 4. Review benchmark assumptions and validation evidence before broadening accuracy claims.
@@ -111,9 +111,8 @@ A second solver-backed validation case is available at
 solid block, meshes it with 3 mm target C3D4 elements, fixes the bottom face,
 and applies 1 MPa inward pressure to the top face. The analytical references
 are 0.0004 mm axial shortening and −1 MPa axial stress in the interior. The
-runner checks mean top-face displacement, mean interior SZZ, and bottom
-reaction equilibrium. It has been committed but **has not yet been executed
-locally**; its numerical tolerances are provisional until the first solver run.
+local CalculiX run passed: 0.989% axial-displacement error, 0.084% interior
+axial-stress error, and zero displayed vertical reaction imbalance.
 
 
 ## P2: pressure mesh convergence and direction validation
@@ -133,8 +132,27 @@ target mesh sizes. Each case checks:
 
 A mirrored 1 mm case applies the same positive pressure to the z-min face
 and verifies that inward pressure reverses the free-end displacement sign.
-The runner and its tolerances are implemented but **have not yet been run
-locally**. Do not treat P2 as passed until its CalculiX output is reviewed.
+The runner was executed locally against CalculiX and **P2 passed**. Results:
+
+| Target mesh (mm) | Nodes | Tetrahedra | Mean free-end Uz (mm) | Error vs. beam theory |
+|---:|---:|---:|---:|---:|
+| 3.00 | 695 | 2,106 | −5.90042742e−05 | 21.328% |
+| 2.00 | 1,688 | 6,070 | −6.59318795e−05 | 12.091% |
+| 1.00 | 9,570 | 43,398 | −7.24265434e−05 | 3.431% |
+| 0.75 | 20,605 | 99,889 | −7.35486136e−05 | 1.935% |
+| 0.50 | 61,832 | 325,099 | −7.44119035e−05 | 0.784% |
+
+The analytical displacement magnitude is 7.5e−05 mm. Error decreases monotonically
+with refinement; the change between the two finest meshes is 1.160%, below the
+10% threshold. All five meshes selected exactly 1,000 mm² and integrated to
+−0.1 N. Reconciled force-imbalance magnitudes were between 2.10e−10 N and
+2.28e−09 N (all below the 1e−6 N limit).
+
+The mirrored 1 mm z-min case produced +0.1 N applied Fz and +7.2426549e−05 mm
+mean free-end Uz, confirming the expected direction reversal; force imbalance
+was 5.182e−10 N. The finest-mesh analytical error was 0.784%, below the
+provisional 5% limit. **P2 passed all scripted checks.** These results validate
+this benchmark setup only, not arbitrary geometry or loading.
 
 Reproduction:
 
