@@ -116,10 +116,10 @@ def build_face_figure(
             if triangles is None:
                 continue
             face_triangles = np.asarray(triangles, dtype=int)
-            # Two arrows per face are enough to communicate direction without
-            # obscuring the selected surface.
+            # Distribute enough arrows across each selected face to make the
+            # pressure direction legible without covering the surface.
             sample_indices = np.unique(np.linspace(
-                0, len(face_triangles) - 1, min(2, len(face_triangles)), dtype=int
+                0, len(face_triangles) - 1, min(10, len(face_triangles)), dtype=int
             ))
             for triangle in face_triangles[sample_indices]:
                 p0, p1, p2 = xyz[triangle]
@@ -139,7 +139,7 @@ def build_face_figure(
             surface_points = np.asarray(arrow_origins)
             outward = np.asarray(arrow_directions)
             model_span = float(np.linalg.norm(np.ptp(xyz, axis=0)))
-            shaft_length = max(model_span * 0.035, 1e-6)
+            shaft_length = max(model_span * 0.05, 1e-6)
             # Keep the indicator outside the solid: the arrowhead terminates
             # at the selected surface and the shaft extends outward. This
             # avoids depth-occlusion when an inward arrow is drawn inside mesh.
@@ -154,8 +154,8 @@ def build_face_figure(
             ))
             # Explicit triangular arrowheads are more reliable than Plotly Cone
             # at CAD viewport scale and remain visible just outside the surface.
-            head_length = max(model_span * 0.018, 1e-5)
-            head_radius = head_length * 0.42
+            head_length = max(model_span * 0.028, 1e-5)
+            head_radius = head_length * 0.5
             head_vertices: list[np.ndarray] = []
             head_i: list[int] = []
             head_j: list[int] = []
