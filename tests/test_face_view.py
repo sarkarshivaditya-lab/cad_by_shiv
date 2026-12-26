@@ -133,7 +133,9 @@ def test_build_face_figure_adds_inward_pressure_cones_for_selected_faces():
     )
     cones = [trace for trace in figure.data if trace.type == "cone"]
     assert len(cones) == 1
-    assert cones[0].name == "Inward pressure · 12.5 MPa"
+    assert cones[0].name == "Pressure arrowheads"
+    assert "12.5 MPa" in cones[0].hovertemplate
+    assert any(trace.type == "scatter3d" and trace.name == "Inward pressure · 12.5 MPa" for trace in figure.data)
     # The triangle is on the lower Z exterior; inward points toward +Z.
     assert cones[0].w[0] > 0
 
