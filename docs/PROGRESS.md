@@ -312,9 +312,10 @@ Changes on `feat/multi-face-pressure-validation`:
   displacement directions, and reconciles the 3D support reaction including
   pressure loads on constrained support nodes.
 
-The multi-face solver benchmark has not yet been run locally. GitHub Actions
-covers the Python regression suite, but does not install or execute CalculiX.
-Do not mark solver validation complete until the local CalculiX 2.23 run passes.
+At the time this implementation was first recorded, the multi-face solver
+benchmark had not yet been run locally. The validation result is now recorded
+below. GitHub Actions covers the Python regression suite, but does not install
+or execute CalculiX.
 
 Reproduction:
 
@@ -336,4 +337,40 @@ This avoids double-counting shared edge/corner nodes in reaction totals. The
 reported support-node count is also unique. A regression test covers intersecting
 support faces.
 
-The corrected multi-face solver benchmark still requires a fresh local run.
+### Multi-face solver validation — locally passed
+
+The corrected multi-face benchmark was executed locally with CalculiX 2.23
+after the merged-support reaction-output fix and load-scaled equilibrium
+tolerance update. The intersecting-support regression test also passed.
+
+Benchmark setup and results:
+- Geometry: 20 × 20 × 80 mm rectangular block.
+- Mesh: 1,429 nodes and 5,477 C3D4 tetrahedra at 3 mm target size.
+- Mesh quality: pass; minimum mean-ratio quality 0.39188 and mean 0.80638.
+- Selected CAD faces: top (400 mm²) and +X (1,600 mm²).
+- Applied pressure: 1 MPa inward on both selected faces.
+- Exported surface facets: 558.
+- Integrated pressure resultant: (−1,600, 0, −400) N.
+- Constrained-node pressure contribution: (−23.015101986, 0,
+  −24.013525861) N.
+- Reconciled support reaction: (+1,600.000101986, 0,
+  +400.000025861) N.
+- Force residual: (+1.020e−04, +2.483e−13, +2.586e−05) N.
+- Mean top-face displacement Uz: −6.66866081e−05 mm.
+- Mean +X-face displacement Ux: −7.43067125e−05 mm.
+
+The residual-force norm is approximately 1.05e−04 N and is within the
+benchmark's load-scaled equilibrium tolerance. The runner passed its CAD-face
+selection, per-face area, pressure-resultant, displacement-direction, and
+3D force-equilibrium checks.
+
+Reproduction:
+
+```bash
+python -m pytest -q tests/test_inp.py::test_intersecting_support_faces_use_one_unique_reaction_set
+PYTHONPATH=. python scripts/run_multi_face_pressure_benchmark.py
+```
+
+This is diagnostic validation of this benchmark configuration only; it is
+not engineering certification or evidence of general accuracy for arbitrary
+geometry, meshes, materials, or boundary conditions.
