@@ -106,10 +106,10 @@ imbalance was −6.306 × 10⁻¹⁰ N; maximum displacement was
 ## Uniaxial-compression benchmark runner added
 
 A second solver-backed validation case is available at
-`scripts/run_compression_benchmark.py`. It generates a 20 × 20 × 40 mm
+`scripts/run_compression_benchmark.py`. It generates a 20 × 20 × 80 mm
 solid block, meshes it with 3 mm target C3D4 elements, fixes the bottom face,
 and applies 1 MPa inward pressure to the top face. The analytical references
-are 0.0002 mm axial shortening and −1 MPa axial stress in the interior. The
+are 0.0004 mm axial shortening and −1 MPa axial stress in the interior. The
 runner checks mean top-face displacement, mean interior SZZ, and bottom
 reaction equilibrium. It has been committed but **has not yet been executed
 locally**; its numerical tolerances are provisional until the first solver run.
