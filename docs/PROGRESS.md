@@ -65,7 +65,7 @@ The recent work has focused on the solver pipeline, benchmark automation, and nu
 
 ## Next work session
 
-1. P2 pressure mesh-convergence and direction validation is complete and passed locally; preserve the run output with the project validation record.
+1. Run the mesh-quality unit tests and regenerate the benchmark meshes through the new quality gate; investigate any warnings or failures before accepting the thresholds.
 2. Make the package importable in the active virtual environment so plain `pytest -q` works without a temporary `PYTHONPATH` override.
 3. Add mesh-quality and element-distortion checks with explicit thresholds and tests.
 4. Review benchmark assumptions and validation evidence before broadening accuracy claims.
@@ -160,3 +160,38 @@ Reproduction:
 PYTHONPATH=. python scripts/run_pressure_convergence.py
 ```
 
+
+
+## Mesh-quality validation gate — implemented, awaiting local verification
+
+Added `cadshiv/mesh_quality.py` and integrated the assessment into
+`mesh_step`. Generated C3D4 meshes are now checked before being accepted
+by the meshing pipeline.
+
+The assessment reports:
+- Near-zero-volume (degenerate) tetrahedra, using a scale-relative volume
+  tolerance of 1e-14 times the mesh bounding-box diagonal cubed.
+- Negative signed-volume tetrahedra, interpreted as inverted connectivity
+  under the Gmsh/meshio C3D4 node-order convention.
+- Per-element mean-ratio quality, where 1 is an ideal regular tetrahedron
+  and values approach 0 for degenerate or highly distorted elements.
+- Minimum and mean quality, plus counts below warning and failure thresholds.
+
+Current policy:
+- Mean-ratio quality below 0.05: warning.
+- Mean-ratio quality below 0.01: fail.
+- Any degenerate or inverted element: fail.
+- Invalid coordinates or connectivity: fail immediately.
+
+The thresholds are explicit initial engineering guardrails, not universal
+acceptance criteria. The helper has focused unit tests for regular and
+scaled tetrahedra, inverted orientation, zero volume, severe distortion,
+and malformed inputs. The existing Gmsh mesh test now checks that generated
+meshes return quality metrics.
+
+**This gate has been committed but has not yet been executed locally.**
+The existing benchmark meshes must be rerun through the updated
+`mesh_step`; any warning/failure should be investigated before changing
+thresholds. The gate supports first-order C3D4 tetrahedra only and does not
+assess curvature approximation, mesh density, element size transitions,
+or solution accuracy.
