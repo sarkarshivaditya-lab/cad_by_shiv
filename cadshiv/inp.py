@@ -11,6 +11,12 @@ import meshio
 import numpy as np
 
 from cadshiv.config import Material
+from cadshiv.faces import (
+    face_manifest_path,
+    load_face_manifest,
+    selected_surface_tags,
+    sha256_file,
+)
 
 
 @dataclass(frozen=True)
@@ -35,15 +41,20 @@ class NodalForce:
 
 @dataclass(frozen=True)
 class SurfacePressure:
-    """Apply uniform inward pressure to boundary facets on a coordinate-extreme face.
-
-    Pressure uses the material stress unit (MPa when geometry is in mm).
-    """
+    """Apply inward pressure to a coordinate-extreme planar boundary patch."""
 
     axis: str
     position: str
     pressure_mpa: float
     tolerance: float | None = None
+
+
+@dataclass(frozen=True)
+class NamedSurfacePressure:
+    """Apply inward pressure to one or more persistent CAD face IDs."""
+
+    face_ids: tuple[str, ...]
+    pressure_mpa: float
 
 
 def _material_name(name: str) -> str:
@@ -123,6 +134,60 @@ def _boundary_pressure_faces(
     return selected
 
 
+
+def _cad_face_pressure_faces(
+    mesh_path: Path,
+    mesh: meshio.Mesh,
+    tetrahedra: np.ndarray,
+    face_ids: tuple[str, ...],
+) -> list[tuple[int, int]]:
+    """Resolve CAD face IDs through Gmsh geometric tags to exterior C3D4 facets."""
+    manifest = load_face_manifest(face_manifest_path(mesh_path))
+    if manifest.get("mesh_sha256") != sha256_file(mesh_path):
+        raise ValueError("CAD face manifest is stale: its mesh hash does not match.")
+    selected_tags = selected_surface_tags(manifest, face_ids)
+
+    geometrical = mesh.cell_data.get("gmsh:geometrical")
+    if geometrical is None or len(geometrical) != len(mesh.cells):
+        raise ValueError("Mesh has no Gmsh geometric tags; CAD face selection is unavailable.")
+
+    selected_triangles: set[tuple[int, int, int]] = set()
+    found_tags: set[int] = set()
+    for cell, tags in zip(mesh.cells, geometrical):
+        if cell.type != "triangle":
+            continue
+        for triangle, tag in zip(cell.data, tags):
+            tag = int(tag)
+            if tag in selected_tags:
+                found_tags.add(tag)
+                selected_triangles.add(tuple(sorted(int(node) for node in triangle)))
+    if found_tags != selected_tags:
+        missing = sorted(selected_tags - found_tags)
+        raise ValueError(
+            "Selected CAD face has no surface triangles for tag(s): "
+            + ", ".join(map(str, missing))
+        )
+
+    local_faces = ((0, 1, 2), (0, 3, 1), (1, 3, 2), (2, 3, 0))
+    owners: dict[tuple[int, int, int], list[tuple[int, int]]] = {}
+    for element_index, tetra in enumerate(tetrahedra, start=1):
+        for face_number, local in enumerate(local_faces, start=1):
+            key = tuple(sorted(int(tetra[index]) for index in local))
+            owners.setdefault(key, []).append((element_index, face_number))
+
+    selected: list[tuple[int, int]] = []
+    for triangle in selected_triangles:
+        adjacent = owners.get(triangle, [])
+        if len(adjacent) != 1:
+            raise ValueError(
+                "Selected CAD face contains a triangle that is not an exterior C3D4 boundary facet."
+            )
+        selected.append(adjacent[0])
+    if not selected:
+        raise ValueError("Selected CAD face contains no exterior C3D4 facets.")
+    return sorted(set(selected))
+
+
 def export_calculix_inp(
     mesh_path: str | Path,
     output_path: str | Path,
@@ -131,7 +196,7 @@ def export_calculix_inp(
     *,
     supports: Sequence[FixedSupport] | None = None,
     loads: Sequence[NodalForce] | None = None,
-    pressures: Sequence[SurfacePressure] | None = None,
+    pressures: Sequence[SurfacePressure | NamedSurfacePressure] | None = None,
 ) -> dict[str, int]:
     """Export linear tetrahedra and optional static boundary conditions.
 
@@ -139,8 +204,8 @@ def export_calculix_inp(
     units match the material stress unit (for example, mm and MPa). Generic
     supports fully constrain translations. Nodal forces are shared equally
     across selected nodes. Positive C3D4 surface pressure acts inward on the
-    selected exterior faces. Only linear tetrahedra and global XYZ selection
-    are supported; pressure faces must lie on a coordinate-extreme plane.
+    selected exterior faces. Coordinate pressures use global XYZ extrema;
+    NamedSurfacePressure resolves CAD face IDs through the mesh sidecar manifest.
     """
     source = Path(mesh_path)
     destination = Path(output_path)
@@ -255,9 +320,14 @@ def export_calculix_inp(
         for index, pressure in enumerate(pressures or (), start=1):
             if not math.isfinite(pressure.pressure_mpa) or pressure.pressure_mpa <= 0:
                 raise ValueError("Surface pressure must be finite and positive in MPa.")
-            faces = _boundary_pressure_faces(
-                points, tetrahedra, pressure.axis, pressure.position, pressure.tolerance
-            )
+            if isinstance(pressure, NamedSurfacePressure):
+                faces = _cad_face_pressure_faces(source, mesh, tetrahedra, pressure.face_ids)
+            elif isinstance(pressure, SurfacePressure):
+                faces = _boundary_pressure_faces(
+                    points, tetrahedra, pressure.axis, pressure.position, pressure.tolerance
+                )
+            else:
+                raise TypeError("Pressure entries must be SurfacePressure or NamedSurfacePressure.")
             pressure_sets.append((f"PRESSURE_{index}", faces, pressure.pressure_mpa))
 
     for support_name, support_nodes in support_sets:
