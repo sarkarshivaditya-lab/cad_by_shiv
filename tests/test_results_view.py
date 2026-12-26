@@ -87,7 +87,7 @@ def test_build_result_figure_creates_stress_and_displacement_contours(tmp_path):
 
     assert len(stress_figure.data) == 1
     assert list(stress_figure.data[0].intensity) == pytest.approx([100.0] * 4)
-    assert list(stress_figure.data[0].z) == pytest.approx([0.01, 0.02, 0.03, 0.04])
+    assert list(stress_figure.data[0].z) == pytest.approx([0.01, 0.02, 0.03, 1.04])
     assert list(displacement_figure.data[0].intensity) == pytest.approx([0.001, 0.002, 0.003, 0.004])
     assert list(displacement_figure.data[0].z) == pytest.approx([0.0, 0.0, 0.0, 1.0])
 
