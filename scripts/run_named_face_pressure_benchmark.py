@@ -65,7 +65,7 @@ def reported_reaction(dat_path: Path) -> np.ndarray:
     text = dat_path.read_text(errors="replace")
     match = re.search(
         r"total force \(fx,fy,fz\).*?\n\s*"
-        r"([-+0-9.Ee]+)\\s+([-+0-9.Ee]+)\\s+([-+0-9.Ee]+)",
+        r"([-+0-9.Ee]+)\s+([-+0-9.Ee]+)\s+([-+0-9.Ee]+)",
         text,
         flags=re.IGNORECASE | re.DOTALL,
     )
