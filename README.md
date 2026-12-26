@@ -272,3 +272,25 @@ The default exclusion radius is 1 model unit and can be changed with
 `--exclude-radius`. These are nodal-field diagnostics; the exclusion radius
 is a user-selected comparison aid, not a standardized stress acceptance
 criterion.
+
+
+### CAD-feature proximity and local stress neighbourhood
+
+Map the highest-stress nodes from completed convergence cases back to the
+original STEP topology:
+
+```bash
+python scripts/analyze_cad_feature_proximity.py \
+  "$HOME/Desktop/result/New 3D_Bracket_Design_V1.STEP" \
+  runs/bracket-convergence-075
+```
+
+The STEP file must be the exact source used to create the meshes; the tool
+checks its SHA-256 against each face manifest and stops on a mismatch. It
+writes `cad_feature_proximity.csv` with each hotspot's nearest CAD face
+(identity, surface type and distance), edge and vertex, and
+`stress_neighbourhoods.csv` with stress statistics in concentric distance
+shells around each mesh's own peak. CAD edge and vertex tags are meaningful
+within this exact STEP import; they are not persistent identifiers across
+arbitrary CAD edits. The stress values remain nodal FRD values, and the
+distance shells use model units.
