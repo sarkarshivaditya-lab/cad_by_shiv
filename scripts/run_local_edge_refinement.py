@@ -48,7 +48,7 @@ def main() -> None:
     parser.add_argument("--support-face", action="append", required=True)
     parser.add_argument("--pressure-face", action="append", required=True)
     parser.add_argument("--pressure-mpa", type=float, required=True)
-    parser.add_argument("--edge", type=int, action="append", default=[63],
+    parser.add_argument("--edge", type=int, action="append", default=None,
                         help="CAD edge tag to refine; repeat for multiple edges (default: 63)")
     parser.add_argument("--global-size", type=float, default=2.0,
                         help="Background element size away from selected edge (default: 2)")
@@ -68,6 +68,7 @@ def main() -> None:
         parser.error("Global size, radius and solver timeout must be positive.")
     if any(size >= args.global_size for size in args.local_sizes):
         parser.error("Every local size must be smaller than --global-size.")
+    args.edge = args.edge or [63]
     if len(set(args.edge)) != len(args.edge):
         parser.error("CAD edge tags must be unique.")
     material = load_materials(args.materials)[args.material]
