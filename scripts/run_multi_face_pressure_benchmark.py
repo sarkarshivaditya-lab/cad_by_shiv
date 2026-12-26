@@ -158,7 +158,10 @@ def main() -> None:
         MESH,
         INPUT,
         material,
-        supports=[FixedSupport(axis="z", position="min")],
+        supports=[
+            FixedSupport(axis="x", position="min"),
+            FixedSupport(axis="z", position="min"),
+        ],
         pressures=[NamedSurfacePressure(selected, PRESSURE_MPA)],
     )
     print(f"Selected top CAD face: {selected[0]} (entity {face_tags[selected[0]]})")
@@ -167,22 +170,34 @@ def main() -> None:
 
     mesh = meshio.read(MESH)
     points = np.asarray(mesh.points[:, :3], dtype=float)
+    x_tolerance = max(LENGTH_X_MM * 1e-9, 1e-8)
     z_tolerance = max(HEIGHT_MM * 1e-9, 1e-8)
     support_nodes = set(
-        np.flatnonzero(np.abs(points[:, 2]) <= z_tolerance).tolist()
+        np.flatnonzero(
+            (np.abs(points[:, 0]) <= x_tolerance)
+            | (np.abs(points[:, 2]) <= z_tolerance)
+        ).tolist()
     )
     areas, applied_resultant, constrained_load, triangle_count = integrate_named_faces(
         MESH, face_tags, points, support_nodes
     )
-    expected_area = LENGTH_X_MM * LENGTH_Y_MM
+    expected_areas = {
+        selected[0]: LENGTH_X_MM * LENGTH_Y_MM,
+        selected[1]: LENGTH_Y_MM * HEIGHT_MM,
+    }
     for face_id, area in areas.items():
+        expected_area = expected_areas[face_id]
         if not np.isclose(area, expected_area, rtol=1e-8, atol=1e-8):
             raise AssertionError(
                 f"Selected face {face_id} area {area:.9g} mm^2 "
                 f"does not match {expected_area:.9g} mm^2."
             )
     expected_resultant = np.array(
-        [-PRESSURE_MPA * expected_area, 0.0, -PRESSURE_MPA * expected_area],
+        [
+            -PRESSURE_MPA * expected_areas[selected[1]],
+            0.0,
+            -PRESSURE_MPA * expected_areas[selected[0]],
+        ],
         dtype=float,
     )
     if not np.allclose(
