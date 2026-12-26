@@ -59,23 +59,47 @@ def build_face_figure(
     surfaces: dict[str, np.ndarray],
     manifest: dict[str, Any],
     selected_face_ids: list[str] | tuple[str, ...] = (),
+    *,
+    show_face_ids: bool = False,
+    show_mesh_edges: bool = False,
+    surface_opacity: float = 0.82,
+    camera_revision: int = 0,
 ) -> go.Figure:
-    """Build a 3D surface view with selectable face-centre markers."""
+    """Build a selectable CAD-face view with optional labels and mesh edges."""
     face_by_id = {str(face["face_id"]): face for face in manifest["faces"]}
     selected = set(selected_face_ids)
+    xyz = np.asarray(points, dtype=float)[:, :3]
     figure = go.Figure()
+    all_triangles: list[np.ndarray] = []
 
     for face_id, triangles in surfaces.items():
         if face_id not in face_by_id:
             continue
-        xyz = np.asarray(points, dtype=float)[:, :3]
         face_triangles = np.asarray(triangles, dtype=int)
+        all_triangles.append(face_triangles)
         colour = "#f28e2b" if face_id in selected else "#8aa6c1"
         figure.add_trace(go.Mesh3d(
             x=xyz[:, 0], y=xyz[:, 1], z=xyz[:, 2],
             i=face_triangles[:, 0], j=face_triangles[:, 1], k=face_triangles[:, 2],
-            color=colour, opacity=0.78, flatshading=True,
+            color=colour, opacity=float(surface_opacity), flatshading=True,
             name=f"Face {face_id[:8]}", hoverinfo="skip", showscale=False,
+        ))
+
+    if show_mesh_edges and all_triangles:
+        triangles = np.vstack(all_triangles)
+        edges = np.vstack((triangles[:, [0, 1]], triangles[:, [1, 2]], triangles[:, [2, 0]]))
+        edges = np.unique(np.sort(edges, axis=1), axis=0)
+        line_x: list[float | None] = []
+        line_y: list[float | None] = []
+        line_z: list[float | None] = []
+        for first, second in edges:
+            line_x.extend((float(xyz[first, 0]), float(xyz[second, 0]), None))
+            line_y.extend((float(xyz[first, 1]), float(xyz[second, 1]), None))
+            line_z.extend((float(xyz[first, 2]), float(xyz[second, 2]), None))
+        figure.add_trace(go.Scatter3d(
+            x=line_x, y=line_y, z=line_z, mode="lines",
+            line={"color": "#34495e", "width": 1},
+            name="Surface mesh edges", hoverinfo="skip", showlegend=True,
         ))
 
     face_ids = [face_id for face_id in surfaces if face_id in face_by_id]
@@ -88,7 +112,8 @@ def build_face_figure(
         x=[centre[0] for centre in centres],
         y=[centre[1] for centre in centres],
         z=[centre[2] for centre in centres],
-        mode="markers+text", text=[face_id[:8] for face_id in face_ids],
+        mode="markers+text" if show_face_ids else "markers",
+        text=[face_id[:8] for face_id in face_ids] if show_face_ids else None,
         textposition="top center", name="Selectable CAD faces",
         marker={
             "size": [11 if face_id in selected else 8 for face_id in face_ids],
@@ -109,10 +134,10 @@ def build_face_figure(
             "yaxis_title": "Y",
             "zaxis_title": "Z",
         },
-        height=620,
+        height=680,
         margin={"l": 0, "r": 0, "t": 25, "b": 0},
         legend={"orientation": "h"},
-        uirevision="cad-face-view",
+        uirevision=f"cad-face-view-{camera_revision}",
         clickmode="event+select",
         dragmode="lasso",
     )
