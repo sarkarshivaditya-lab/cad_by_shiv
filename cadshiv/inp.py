@@ -357,6 +357,13 @@ def export_calculix_inp(
                         f"Pressure face in {pressure_name} is fully constrained by {support_name}."
                     )
 
+    # A single union support set prevents duplicate reaction totals when
+    # coordinate-extreme supports intersect along edges or corners.
+    deck_support_sets = support_sets
+    if len(support_sets) > 1:
+        union_nodes = np.unique(np.concatenate([nodes for _, nodes in support_sets]))
+        deck_support_sets = [("SUPPORT_ALL", union_nodes)]
+
     destination.parent.mkdir(parents=True, exist_ok=True)
     mat_name = _material_name(material.name)
     has_step = bool(support_sets or load_sets or pressure_sets)
@@ -371,7 +378,7 @@ def export_calculix_inp(
         handle.write(f"{material.youngs_modulus_mpa:.16g}, {material.poisson_ratio:.16g}\n")
         handle.write(f"*SOLID SECTION, ELSET=EALL, MATERIAL={mat_name}\n")
 
-        for set_name, nodes in support_sets + [
+        for set_name, nodes in deck_support_sets + [
             (name, nodes) for name, nodes, _, _ in load_sets
         ]:
             handle.write(f"*NSET, NSET={set_name}\n")
