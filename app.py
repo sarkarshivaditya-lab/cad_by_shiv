@@ -50,14 +50,14 @@ def generate_mesh_isolated(step_path: Path, mesh_path: Path, element_size: float
     if result.returncode != 0:
         details = result.stderr.strip() or result.stdout.strip() or "No diagnostic output."
         raise RuntimeError(
-            f"Isolated mesh worker exited with code {result.returncode}:\\n{details}"
+            f"Isolated mesh worker exited with code {result.returncode}:\n{details}"
         )
     try:
         return json.loads(result.stdout.strip().splitlines()[-1])
     except (json.JSONDecodeError, IndexError) as exc:
         raise RuntimeError(
-            "Mesh worker returned an invalid result.\\n"
-            f"stdout: {result.stdout}\\nstderr: {result.stderr}"
+            "Mesh worker returned an invalid result.\n"
+            f"stdout: {result.stdout}\nstderr: {result.stderr}"
         ) from exc
 st.set_page_config(page_title="CAD by Shiv | Structural FEA", layout="wide")
 st.title("CAD by Shiv")
