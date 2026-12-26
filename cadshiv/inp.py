@@ -50,6 +50,13 @@ class SurfacePressure:
 
 
 @dataclass(frozen=True)
+class NamedFixedSupport:
+    """Fully constrain translations on one or more persistent CAD face IDs."""
+
+    face_ids: tuple[str, ...]
+
+
+@dataclass(frozen=True)
 class NamedSurfacePressure:
     """Apply inward pressure to one or more persistent CAD face IDs."""
 
@@ -187,13 +194,32 @@ def _cad_face_pressure_faces(
     return sorted(set(selected))
 
 
+def _cad_face_support_nodes(
+    mesh_path: Path,
+    mesh: meshio.Mesh,
+    tetrahedra: np.ndarray,
+    face_ids: tuple[str, ...],
+) -> np.ndarray:
+    """Resolve CAD face IDs to the unique mesh nodes on their exterior facets."""
+    faces = _cad_face_pressure_faces(mesh_path, mesh, tetrahedra, face_ids)
+    local_faces = ((0, 1, 2), (0, 3, 1), (1, 3, 2), (2, 3, 0))
+    node_ids = {
+        int(node) + 1
+        for element, face_number in faces
+        for node in tetrahedra[element - 1][list(local_faces[face_number - 1])]
+    }
+    if not node_ids:
+        raise ValueError("Selected CAD support faces contain no mesh nodes.")
+    return np.asarray(sorted(node_ids), dtype=int)
+
+
 def export_calculix_inp(
     mesh_path: str | Path,
     output_path: str | Path,
     material: Material,
     cantilever_load_n: float | None = None,
     *,
-    supports: Sequence[FixedSupport] | None = None,
+    supports: Sequence[FixedSupport | NamedFixedSupport] | None = None,
     loads: Sequence[NodalForce] | None = None,
     pressures: Sequence[SurfacePressure | NamedSurfacePressure] | None = None,
 ) -> dict[str, int]:
@@ -204,7 +230,9 @@ def export_calculix_inp(
     supports fully constrain translations. Nodal forces are shared equally
     across selected nodes. Positive C3D4 surface pressure acts inward on the
     selected exterior faces. Coordinate pressures use global XYZ extrema;
-    NamedSurfacePressure resolves CAD face IDs through the mesh sidecar manifest.
+    NamedSurfacePressure and NamedFixedSupport resolve CAD face IDs through
+    the mesh sidecar manifest. Named supports constrain every node on the
+    selected exterior CAD faces.
     """
     source = Path(mesh_path)
     destination = Path(output_path)
@@ -302,7 +330,18 @@ def export_calculix_inp(
         ))
     elif supports is not None:
         for index, support in enumerate(supports, start=1):
-            nodes = _face_nodes(points, support.axis, support.position, support.tolerance)
+            if isinstance(support, NamedFixedSupport):
+                nodes = _cad_face_support_nodes(
+                    source, mesh, tetrahedra, support.face_ids
+                )
+            elif isinstance(support, FixedSupport):
+                nodes = _face_nodes(
+                    points, support.axis, support.position, support.tolerance
+                )
+            else:
+                raise TypeError(
+                    "Support entries must be FixedSupport or NamedFixedSupport."
+                )
             support_sets.append((f"SUPPORT_{index}", nodes))
         for index, load in enumerate(loads or (), start=1):
             if not math.isfinite(load.total_force_n) or load.total_force_n <= 0:

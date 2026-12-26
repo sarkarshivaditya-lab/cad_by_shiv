@@ -186,3 +186,32 @@ tags retained in the mesh and the face manifest; it does not infer topology
 from display geometry. Interactive support selection, complete load-case setup,
 solver execution and result visualization in this workflow remain future work.
 History-aware topological naming also remains future work.
+
+## Named CAD-face fixed supports
+
+The CalculiX exporter accepts `NamedFixedSupport` alongside the existing
+coordinate-extreme `FixedSupport`. It resolves persistent CAD face IDs through
+the mesh `.faces.json` sidecar and constrains every node belonging to the
+selected exterior C3D4 surface facets:
+
+```python
+from cadshiv.inp import NamedFixedSupport, NamedSurfacePressure, export_calculix_inp
+
+supports = [NamedFixedSupport(face_ids=("paste-support-face-id",))]
+pressures = [NamedSurfacePressure(face_ids=("paste-pressure-face-id",), pressure_mpa=0.1)]
+export_calculix_inp(
+    "component.msh",
+    "component.inp",
+    material,
+    supports=supports,
+    pressures=pressures,
+)
+```
+
+Named supports reject missing, stale, unknown, duplicate or non-exterior face
+references. Existing checks reject support/load node overlap and pressure faces
+that are fully constrained by a support. Multiple intersecting supports are
+combined into one union node set for unambiguous total reaction output. The
+Streamlit face workflow exposes a separate CAD-face selector for fixed
+supports. The interface currently previews the support definition; solver
+deck generation and result visualization remain separate workflow steps.
