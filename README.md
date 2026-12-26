@@ -69,3 +69,20 @@ No third-party model is included. Record title, source, author, license/version,
 Initial target is linear static, small-displacement, isotropic elasticity. No contact, bolt preload, plasticity, fatigue, fracture, crash, thermal or vibration analysis. Fixed constraints and sharp corners can create stress singularities. A yield-strength/peak-stress ratio is not design approval. Never use this prototype to certify safety-critical automotive components.
 
 Source code MIT licensed; third-party assets and dependencies retain their own licenses.
+
+
+## Surface-pressure solver benchmark
+
+After the cantilever mesh has been generated, run the pressure-load benchmark:
+
+```bash
+python scripts/run_pressure_benchmark.py
+```
+
+This reuses `runs/benchmark_075mm.msh`, applies 0.0001 MPa inward pressure
+to the top z-max surface, and checks the integrated 0.1 N resultant, finite
+nonzero displacement output, constrained-node reaction accounting, and
+reconciled force equilibrium. The runner retains its CalculiX input and output
+files under `runs/`. It is a diagnostic check for this specific model and
+must be executed locally with a compatible `ccx` binary before its results
+are treated as verified.
