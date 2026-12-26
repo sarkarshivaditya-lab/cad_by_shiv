@@ -193,3 +193,17 @@ def test_pressure_arrow_geometry_scales_with_pressure_magnitude():
     assert low_length < high_length
     assert np.isclose(low_length / high_length, 0.08)
 
+    medium = build_face_figure(
+        points, surfaces, manifest, ["face-a"], pressure_mpa=1000.0
+    )
+    extreme = build_face_figure(
+        points, surfaces, manifest, ["face-a"], pressure_mpa=10000.0
+    )
+    medium_head = next(trace for trace in medium.data if trace.name == "Pressure arrowheads")
+    extreme_head = next(trace for trace in extreme.data if trace.name == "Pressure arrowheads")
+    medium_length = abs(float(medium_head.z[1] - medium_head.z[0]))
+    extreme_length = abs(float(extreme_head.z[1] - extreme_head.z[0]))
+
+    assert medium_length > high_length
+    assert extreme_length > medium_length
+
