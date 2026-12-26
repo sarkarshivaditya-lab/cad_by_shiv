@@ -154,7 +154,10 @@ def build_face_figure(
             ))
             figure.add_trace(go.Cone(
                 x=surface_points[:, 0], y=surface_points[:, 1], z=surface_points[:, 2],
-                u=outward[:, 0], v=outward[:, 1], w=outward[:, 2],
+                # With anchor="tip", Plotly's vector points from the
+                # cone tail toward its tip. The tail is outside the solid,
+                # so the vector must point inward (opposite the outward normal).
+                u=-outward[:, 0], v=-outward[:, 1], w=-outward[:, 2],
                 anchor="tip", sizemode="absolute",
                 sizeref=max(model_span * 0.004, 1e-6),
                 colorscale=[[0, "#d62728"], [1, "#d62728"]],
