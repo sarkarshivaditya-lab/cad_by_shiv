@@ -329,6 +329,16 @@ def export_calculix_inp(
                 raise TypeError("Pressure entries must be SurfacePressure or NamedSurfacePressure.")
             pressure_sets.append((f"PRESSURE_{index}", faces, pressure.pressure_mpa))
 
+    assigned_pressure_faces: set[tuple[int, int]] = set()
+    for pressure_name, faces, _ in pressure_sets:
+        overlap = assigned_pressure_faces.intersection(faces)
+        if overlap:
+            raise ValueError(
+                f"Pressure set {pressure_name} duplicates {len(overlap)} "
+                "already assigned element face(s)."
+            )
+        assigned_pressure_faces.update(faces)
+
     for support_name, support_nodes in support_sets:
         for load_name, load_nodes, _, _ in load_sets:
             if np.intersect1d(support_nodes, load_nodes).size:
