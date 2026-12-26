@@ -188,39 +188,7 @@ def main() -> None:
             f"quality={mesh_info['quality_status']}"
         )
 
-    comparisons = []
-    for coarse, fine in zip(records, records[1:]):
-        def change(key):
-            a, b = coarse[key], fine[key]
-            if a is None or b is None or float(a) == 0:
-                return None
-            return abs(float(b) - float(a)) / abs(float(b)) * 100.0
-        comparisons.append({
-            "from_size": coarse["target_size"],
-            "to_size": fine["target_size"],
-            "displacement_change_percent": change("max_displacement_model_units"),
-            "max_stress_change_percent": change("max_von_mises_mpa"),
-            "p95_stress_change_percent": change("p95_von_mises_mpa"),
-            "p99_stress_change_percent": change("p99_von_mises_mpa"),
-            "node_count_ratio": fine["nodes"] / coarse["nodes"],
-        })
-
-    report = {
-        "step": str(step),
-        "material": args.material,
-        "pressure_mpa": args.pressure_mpa,
-        "support_face_ids": args.support_face,
-        "pressure_face_ids": args.pressure_face,
-        "mesh_sizes_coarse_to_fine": sizes,
-        "cases": records,
-        "successive_refinement_comparisons": comparisons,
-        "interpretation": (
-            "Numerical convergence only. Peak stress can be mesh-sensitive at sharp edges, "
-            "point constraints and load discontinuities. Confirm units, CAD topology, "
-            "boundary conditions and material properties independently."
-        ),
-    }
-    csv_path, json_path = _write_reports(args.output, records, args, step, sizes, report)
+    csv_path, json_path = _write_reports(args.output, records, args, step, sizes)
     print(f"\nWrote {csv_path}")
     print(f"Wrote {json_path}")
     print("Compare the last two or three refinements; do not infer safety from a converged peak alone.")
