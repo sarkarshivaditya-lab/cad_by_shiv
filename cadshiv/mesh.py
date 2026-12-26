@@ -23,7 +23,8 @@ def mesh_step(
     if not source.is_file():
         raise FileNotFoundError(source)
     destination.parent.mkdir(parents=True, exist_ok=True)
-    gmsh.initialize()
+    # Streamlit executes this in a script thread; Gmsh must not install SIGINT handlers.
+    gmsh.initialize(interruptible=False)
     try:
         gmsh.option.setNumber("General.Terminal", 0)
         gmsh.option.setNumber("Mesh.MeshSizeMin", element_size)
