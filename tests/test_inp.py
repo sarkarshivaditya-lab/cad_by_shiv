@@ -3,7 +3,15 @@ import numpy as np
 import pytest
 
 from cadshiv.config import Material
-from cadshiv.inp import FixedSupport, NodalForce, SurfacePressure, export_calculix_inp
+from cadshiv.inp import (
+    FixedSupport,
+    NamedSurfacePressure,
+    NodalForce,
+    SurfacePressure,
+    export_calculix_inp,
+)
+from cadshiv.faces import face_manifest_path, load_face_manifest
+from cadshiv.mesh import mesh_step
 
 
 @pytest.fixture
@@ -266,4 +274,65 @@ def test_surface_pressure_rejects_support_overlap(tmp_path, steel):
             mesh_path, tmp_path / "pressure.inp", steel,
             supports=[FixedSupport(axis="x", position="min")],
             pressures=[SurfacePressure(axis="x", position="min", pressure_mpa=1)],
+        )
+
+
+
+def test_export_pressure_by_persistent_cad_face_id(tmp_path, steel):
+    import gmsh
+
+    step_path = tmp_path / "cube.step"
+    mesh_path = tmp_path / "cube.msh"
+    output_path = tmp_path / "cube.inp"
+
+    gmsh.initialize()
+    try:
+        gmsh.option.setNumber("General.Terminal", 0)
+        gmsh.model.add("named_pressure_cube")
+        gmsh.model.occ.addBox(0, 0, 0, 10, 10, 10)
+        gmsh.model.occ.synchronize()
+        gmsh.write(str(step_path))
+    finally:
+        gmsh.finalize()
+
+    mesh_step(step_path, mesh_path, 3.0)
+    manifest = load_face_manifest(face_manifest_path(mesh_path))
+    xmax_face = max(manifest["faces"], key=lambda face: face["centre_of_mass"][0])
+    result = export_calculix_inp(
+        mesh_path,
+        output_path,
+        steel,
+        supports=[FixedSupport(axis="x", position="min")],
+        pressures=[NamedSurfacePressure((xmax_face["face_id"],), 1.25)],
+    )
+
+    deck = output_path.read_text()
+    assert result["pressured_faces"] > 0
+    assert "*DLOAD" in deck
+    assert any(", P" in line and line.endswith(", 1.25") for line in deck.splitlines())
+
+
+def test_named_surface_pressure_rejects_unknown_face_id(tmp_path, steel):
+    import gmsh
+
+    step_path = tmp_path / "cube.step"
+    mesh_path = tmp_path / "cube.msh"
+    gmsh.initialize()
+    try:
+        gmsh.option.setNumber("General.Terminal", 0)
+        gmsh.model.add("named_pressure_cube_invalid")
+        gmsh.model.occ.addBox(0, 0, 0, 10, 10, 10)
+        gmsh.model.occ.synchronize()
+        gmsh.write(str(step_path))
+    finally:
+        gmsh.finalize()
+    mesh_step(step_path, mesh_path, 3.0)
+
+    with pytest.raises(ValueError, match="Unknown or stale CAD face ID"):
+        export_calculix_inp(
+            mesh_path,
+            tmp_path / "invalid.inp",
+            steel,
+            supports=[FixedSupport(axis="x", position="min")],
+            pressures=[NamedSurfacePressure(("not-a-real-face",), 1.0)],
         )
