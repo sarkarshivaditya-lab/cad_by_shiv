@@ -39,7 +39,7 @@ WIDTH_MM = 10.0
 HEIGHT_MM = 10.0
 PRESSURE_MPA = 0.0001
 REACTION_TOLERANCE_N = 1e-6
-DISPLACEMENT_ERROR_TOLERANCE_PERCENT = 20.0
+FINE_MESH_ERROR_TOLERANCE_PERCENT = 5.0
 FINE_MESH_CHANGE_TOLERANCE_PERCENT = 10.0
 AXIS_TOLERANCE_FACTOR = 1e-9
 
@@ -235,10 +235,10 @@ def main() -> None:
 
     coarse_error = results[0][1]["displacement_error"]
     fine_error = results[-1][1]["displacement_error"]
-    if fine_error > DISPLACEMENT_ERROR_TOLERANCE_PERCENT:
+    if fine_error > FINE_MESH_ERROR_TOLERANCE_PERCENT:
         raise AssertionError(
             f"Finest-mesh displacement error {fine_error:.2f}% exceeds "
-            f"{DISPLACEMENT_ERROR_TOLERANCE_PERCENT:.1f}%."
+            f"{FINE_MESH_ERROR_TOLERANCE_PERCENT:.1f}%."
         )
     fine_change = (
         abs(results[-1][1]["tip_uz"] - results[-2][1]["tip_uz"])
