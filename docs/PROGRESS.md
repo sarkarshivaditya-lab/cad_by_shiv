@@ -81,3 +81,22 @@ python scripts/benchmark_report.py
 ```
 
 The geometry-generation command is included for reproducibility; it need not be rerun if the benchmark STEP file already exists and is correct.
+
+
+## Surface-pressure benchmark runner added
+
+A reproducible solver-backed benchmark runner is now available at
+`scripts/run_pressure_benchmark.py`. It reuses the 0.75 mm cantilever mesh,
+applies 0.0001 MPa inward pressure to the top z-max exterior facets, and checks:
+
+- The selected triangular surface area and integrated pressure resultant.
+- The expected 0.1 N downward global-Z load for the 100 × 10 × 10 mm beam.
+- Presence of finite, nonzero CalculiX nodal displacement results.
+- The reported support reaction after accounting for the independently
+  reconstructed pressure load on constrained support nodes.
+- Global force equilibrium within the script's numerical tolerance.
+
+The script has been committed to `feat/surface-pressure-loads`, but it has
+**not yet been executed against CalculiX**. The next validation action is to
+run it locally and inspect the full solver output. A successful deck export or
+script commit is not a solver-validation result.
