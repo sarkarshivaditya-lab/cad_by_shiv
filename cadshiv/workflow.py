@@ -56,8 +56,10 @@ def run_named_face_static_analysis(
     working_mesh = destination / "component.msh"
     working_manifest = destination / "component.faces.json"
     deck = destination / "component.inp"
-    shutil.copy2(mesh, working_mesh)
-    shutil.copy2(manifest, working_manifest)
+    if mesh != working_mesh.resolve():
+        shutil.copy2(mesh, working_mesh)
+    if manifest != working_manifest.resolve():
+        shutil.copy2(manifest, working_manifest)
 
     exported = export_calculix_inp(
         working_mesh,
