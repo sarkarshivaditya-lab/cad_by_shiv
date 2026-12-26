@@ -65,10 +65,11 @@ The recent work has focused on the solver pipeline, benchmark automation, and nu
 
 ## Next work session
 
-1. Add a second validation case: a 3D block under uniaxial compression, with analytical displacement and stress references.
-2. Add mesh-quality and element-distortion checks, with explicit thresholds and tests.
-3. Review benchmark assumptions and validation evidence before broadening claims about accuracy.
-4. Then plan application integration: STEP import, material selection, loads and constraints, mesh inspection, solver execution, displacement and von Mises stress visualisation, reaction reporting, and an analysis report.
+1. Run `PYTHONPATH=. python scripts/run_pressure_convergence.py` locally and review all five mesh cases plus the mirrored pressure-direction case. P2 is implemented but remains pending solver execution.
+2. Make the package importable in the active virtual environment so plain `pytest -q` works without a temporary `PYTHONPATH` override.
+3. Add mesh-quality and element-distortion checks with explicit thresholds and tests.
+4. Review benchmark assumptions and validation evidence before broadening accuracy claims.
+5. After solver and mesh validation, plan application integration: STEP import, material selection, loads and constraints, mesh inspection, solver execution, displacement and von Mises stress visualisation, reaction reporting, and an analysis report.
 
 ## Reproduction commands
 
