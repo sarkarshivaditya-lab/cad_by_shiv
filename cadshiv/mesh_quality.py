@@ -46,7 +46,7 @@ def assess_tetrahedral_mesh(
         raise ValueError("Require 0 < failure_quality < warning_quality <= 1.")
 
     element_points = xyz[tets]
-    edges = element_points[:, [1, 2, 3, 0, 0, 0]] - element_points[:, [0, 0, 0, 1, 2, 3]]
+    edges = element_points[:, [1, 2, 3, 2, 3, 3]] - element_points[:, [0, 0, 0, 1, 1, 2]]
     edge_length_squared_sum = np.einsum("ijk,ijk->i", edges, edges)
     vectors = element_points[:, 1:] - element_points[:, :1]
     determinants = np.linalg.det(vectors)
