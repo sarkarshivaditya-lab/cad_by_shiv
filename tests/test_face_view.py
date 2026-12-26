@@ -113,3 +113,42 @@ def test_selected_face_ids_from_event_uses_point_index_when_customdata_missing()
 def test_selected_face_ids_from_event_ignores_out_of_range_point_indices():
     event = {"selection": {"points": [{"point_index": 9}, {"point_index": -1}]}}
     assert selected_face_ids_from_event(event, ["face-a"]) == []
+
+def test_build_face_figure_adds_inward_pressure_cones_for_selected_faces():
+    from cadshiv.face_view import build_face_figure
+
+    points = np.array([
+        [0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1],
+    ], dtype=float)
+    surfaces = {"face-a": np.array([[0, 1, 2]])}
+    manifest = {"faces": [{
+        "face_id": "face-a",
+        "centre_of_mass": [1 / 3, 1 / 3, 0],
+        "surface_type": "Plane",
+        "area": 0.5,
+    }]}
+
+    figure = build_face_figure(
+        points, surfaces, manifest, ["face-a"], pressure_mpa=12.5
+    )
+    cones = [trace for trace in figure.data if trace.type == "cone"]
+    assert len(cones) == 1
+    assert cones[0].name == "Inward pressure · 12.5 MPa"
+    # The triangle is on the lower Z exterior; inward points toward +Z.
+    assert cones[0].w[0] > 0
+
+
+def test_build_face_figure_does_not_add_pressure_cones_without_selection():
+    from cadshiv.face_view import build_face_figure
+
+    points = np.array([[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1]])
+    surfaces = {"face-a": np.array([[0, 1, 2]])}
+    manifest = {"faces": [{
+        "face_id": "face-a",
+        "centre_of_mass": [1 / 3, 1 / 3, 0],
+        "surface_type": "Plane",
+        "area": 0.5,
+    }]}
+
+    figure = build_face_figure(points, surfaces, manifest, pressure_mpa=12.5)
+    assert not any(trace.type == "cone" for trace in figure.data)
