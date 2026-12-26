@@ -89,12 +89,23 @@ def main() -> None:
     if args.top <= 0:
         parser.error("--top must be positive")
     cases = sorted(
-        (p for p in args.runs.glob("mesh_*") if p.is_dir()),
-        key=lambda p: float(p.name.removeprefix("mesh_")),
-        reverse=True,
+        (
+            p for p in args.runs.iterdir()
+            if p.is_dir() and (
+                p.name.startswith("mesh_")
+                or (p.name.startswith("edge_") and "_local_" in p.name)
+            )
+            and (p / "component.msh").is_file()
+            and (p / "component.frd").is_file()
+        ),
+        key=lambda p: (
+            0 if p.name.startswith("mesh_") else 1,
+            -float(p.name.removeprefix("mesh_")) if p.name.startswith("mesh_")
+            else -float(p.name.rsplit("_local_", 1)[1]),
+        ),
     )
     if not cases:
-        parser.error(f"No mesh_* case directories found in {args.runs}")
+        parser.error(f"No mesh_* or edge_*_local_* case directories with component.msh/component.frd found in {args.runs}")
     records = [analyze_case(case, args.exclude_radius, args.top) for case in cases]
     finest_peak = np.array([records[-1][key] for key in ("peak_x", "peak_y", "peak_z")])
     for record in records:
