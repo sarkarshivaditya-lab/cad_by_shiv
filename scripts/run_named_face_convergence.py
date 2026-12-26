@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+from itertools import pairwise
 from pathlib import Path
 import sys
 
@@ -25,6 +26,14 @@ import numpy as np
 from cadshiv.config import load_materials
 from cadshiv.mesh import mesh_step
 from cadshiv.workflow import run_named_face_static_analysis
+
+
+def _relative_change(coarse: dict, fine: dict, key: str):
+    """Return the percentage change from coarse to fine, if defined."""
+    a, b = coarse[key], fine[key]
+    if a is None or b is None or float(b) == 0:
+        return None
+    return abs(float(b) - float(a)) / abs(float(b)) * 100.0
 
 
 def _csv_values(value: str, cast):
@@ -45,12 +54,7 @@ def _write_reports(output: Path, records: list[dict], args, step: Path, sizes: l
             writer.writerows(records)
     if report is None:
         comparisons = []
-        for coarse, fine in zip(records, records[1:]):
-            def change(key):
-                a, b = coarse[key], fine[key]
-                if a is None or b is None or float(b) == 0:
-                    return None
-                return abs(float(b) - float(a)) / abs(float(b)) * 100.0
+        for coarse, fine in pairwise(records):
             coords = ("peak_stress_x", "peak_stress_y", "peak_stress_z")
             shift = None
             if all(coarse.get(k) is not None and fine.get(k) is not None for k in coords):
@@ -61,10 +65,10 @@ def _write_reports(output: Path, records: list[dict], args, step: Path, sizes: l
             comparisons.append({
                 "from_size": coarse["target_size"],
                 "to_size": fine["target_size"],
-                "displacement_change_percent": change("max_displacement_model_units"),
-                "max_stress_change_percent": change("max_von_mises_mpa"),
-                "p95_stress_change_percent": change("p95_von_mises_mpa"),
-                "p99_stress_change_percent": change("p99_von_mises_mpa"),
+                "displacement_change_percent": _relative_change(coarse, fine, "max_displacement_model_units"),
+                "max_stress_change_percent": _relative_change(coarse, fine, "max_von_mises_mpa"),
+                "p95_stress_change_percent": _relative_change(coarse, fine, "p95_von_mises_mpa"),
+                "p99_stress_change_percent": _relative_change(coarse, fine, "p99_von_mises_mpa"),
                 "peak_location_shift_model_units": shift,
                 "node_count_ratio": fine["nodes"] / coarse["nodes"],
             })
