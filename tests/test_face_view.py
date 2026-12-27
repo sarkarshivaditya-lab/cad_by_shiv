@@ -247,3 +247,12 @@ def test_build_face_figure_distinguishes_pressure_support_and_unassigned_faces()
     assert list(marker.marker.color) == ["#e58a2b", "#2a9d78", "#8aa6c1"]
     legend_names = {trace.name for trace in figure.data if trace.showlegend}
     assert {"Pressure faces", "Fixed supports", "Unassigned faces"} <= legend_names
+
+    mesh_view = build_face_figure(
+        points,
+        surfaces,
+        manifest,
+        show_assignment_legend=False,
+    )
+    mesh_legend_names = {trace.name for trace in mesh_view.data if trace.showlegend}
+    assert not {"Pressure faces", "Fixed supports", "Unassigned faces"} & mesh_legend_names
