@@ -205,6 +205,32 @@ if upload:
                 )
                 st.rerun()
 
+            st.divider()
+            st.markdown("#### Pressure load")
+            pressure_mpa = st.number_input(
+                "Pressure (MPa)",
+                min_value=0.000001,
+                value=0.1,
+                format="%.6g",
+                key="cad_pressure_mpa",
+                help="Positive pressure acts inward on the selected exterior CAD faces.",
+            )
+            show_pressure_arrows = st.checkbox(
+                "Show pressure direction",
+                value=True,
+                disabled=not bool(selected_ids),
+                key="show_pressure_arrows",
+            )
+            if selected_ids:
+                NamedSurfacePressure(tuple(selected_ids), float(pressure_mpa))
+                st.caption(
+                    "Pressure is applied inward, normal to the selected exterior faces. "
+                    "Arrow length is illustrative, not a force scale."
+                )
+            else:
+                st.info("Select CAD faces to define the pressure load.")
+
+
         with viewport:
             figure = build_face_figure(
                 st.session_state["cad_points"],
@@ -274,31 +300,6 @@ st.divider()
             if st.button("Clear selection", key="clear_cad_face_selection"):
                 st.session_state["cad_selected_face_ids"] = []
                 st.rerun()
-
-            st.divider()
-            st.markdown("#### Pressure load")
-            pressure_mpa = st.number_input(
-                "Pressure (MPa)",
-                min_value=0.000001,
-                value=0.1,
-                format="%.6g",
-                key="cad_pressure_mpa",
-                help="Positive pressure acts inward on the selected exterior CAD faces.",
-            )
-            show_pressure_arrows = st.checkbox(
-                "Show pressure direction",
-                value=True,
-                disabled=not bool(selected_ids),
-                key="show_pressure_arrows",
-            )
-            if selected_ids:
-                NamedSurfacePressure(tuple(selected_ids), float(pressure_mpa))
-                st.caption(
-                    "Pressure is applied inward, normal to the selected exterior faces. "
-                    "Arrow length is illustrative, not a force scale."
-                )
-            else:
-                st.info("Select CAD faces to define the pressure load.")
 
             st.divider()
             st.markdown("#### Fixed supports")
