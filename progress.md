@@ -35,9 +35,9 @@ The application does not establish engineering certification. STEP units require
 - [x] Identify the unused vendored FreeCAD TopoOpt snapshot and its separate license files.
 - [x] Confirm no existing panic-rollback file or workflow is present in the repository tree.
 - [ ] Complete the full source and UI audit.
-- [ ] Update README, GOALS, and this progress record to match the current code.
-- [ ] Remove the unused vendored snapshot as a single coherent unit, not just its license files.
-- [ ] Add a guarded manual rollback workflow pointing to the V1 baseline.
+- [x] Update README, GOALS, and this progress record to match the current code.
+- [x] Remove the unused vendored snapshot as a single coherent unit, not just its license files.
+- [x] Add a guarded manual rollback workflow pointing to the V1 baseline.
 - [ ] Run tests and review the resulting branch diff before proposing a merge.
 
 ## Technical audit findings to track
@@ -60,3 +60,16 @@ The application does not establish engineering certification. STEP units require
 ## Verification record
 
 No tests, browser checks, or CalculiX runs have been executed by the assistant during this remote repository audit. The historical user-reported test and solver results above remain attributed as such.
+
+
+## Completed repository changes on the audit branch
+
+- Rewrote `README.md` to document the current V1 workflow, setup, capabilities, and limitations.
+- Replaced `GOALS.md` with a product-focused V1 goal hierarchy.
+- Added `AUDIT.md` with source-level findings and release verification requirements.
+- Repointed `docs/PROGRESS.md` and `docs/ROADMAP.md` to the root canonical records to prevent contradictory status.
+- Removed all 65 files under the unused `vendor/topoopt` snapshot. The branch tree has no remaining `vendor/topoopt` paths.
+- Added `.github/workflows/panic-rollback.yml`. It requires an exact manual confirmation, backs up current main to a uniquely named branch, and restores the fixed baseline SHA using a force-with-lease check.
+- Kept the root MIT license unchanged because it already identifies the project license correctly.
+
+The rollback workflow is only available for normal manual dispatch after this branch is merged into the default branch. It has not been executed. Tests and browser/solver checks remain outstanding for this branch.
