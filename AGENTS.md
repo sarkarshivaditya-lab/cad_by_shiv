@@ -17,11 +17,13 @@ Use Ponytail's principles for this repository: make the smallest complete change
 Before changing code, inspect the relevant code path, tests, and callers. Prefer a small diff over speculative generality. End coding-task summaries with what was not checked and any material risk.
 
 
-## UI design and implementation
+## Project skill instructions
 
-For any UI audit, design, or redesign task, read these repository skills before editing:
+Read the root `SKILL.md` before any coding task. It consolidates the Ponytail development principles, CAD/CAE UI design guidance, and Streamlit implementation/verification rules.
+
+The specialized references remain available for deeper UI work:
 
 - `.agents/skills/cadshiv-ui-design/SKILL.md`
 - `.agents/skills/streamlit-ui/SKILL.md`
 
-Treat the supplied application screenshots and existing engineering workflow as requirements. Preserve CAD face identity, Plotly selection behavior, mesh generation, CalculiX execution, result persistence, and report exports. UI work must not silently alter engineering calculations, units, solver settings, material data, or safety limitations.
+Treat supplied application screenshots and the existing engineering workflow as requirements. Preserve CAD face identity, Plotly selection behavior, mesh generation, CalculiX execution, result persistence, and report exports. UI work must not silently alter engineering calculations, units, solver settings, material data, or safety limitations.
