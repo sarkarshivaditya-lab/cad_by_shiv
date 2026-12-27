@@ -141,6 +141,7 @@ if upload:
             "cad_mesh_bytes",
             "cad_manifest_bytes",
             "cad_last_solver_dir",
+            "cad_last_summary",
         ):
             st.session_state.pop(key, None)
         st.session_state["cad_upload_hash"] = upload_hash
@@ -326,6 +327,7 @@ if upload:
         if run_clicked:
             solve_folder = tempfile.mkdtemp(prefix="cadshiv-static-")
             work = Path(solve_folder)
+            st.session_state.pop("cad_last_summary", None)
             st.session_state["cad_last_solver_dir"] = str(work)
             try:
                 mesh_file = work / "component.msh"
