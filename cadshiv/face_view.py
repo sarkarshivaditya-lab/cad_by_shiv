@@ -87,6 +87,7 @@ def build_face_figure(
     camera_revision: int = 0,
     pressure_mpa: float | None = None,
     show_pressure_arrows: bool = True,
+    show_assignment_legend: bool = True,
 ) -> go.Figure:
     """Build a selectable CAD-face view with optional pressure-direction arrows."""
     face_by_id = {str(face["face_id"]): face for face in manifest["faces"]}
@@ -225,16 +226,18 @@ def build_face_figure(
         f"{face_by_id[face_id]['surface_type']} · {face_by_id[face_id]['area']:.4g} area"
         for face_id in face_ids
     ]
-    for label, colour in (
-        ("Pressure faces", "#e58a2b"),
-        ("Fixed supports", "#2a9d78"),
-        ("Unassigned faces", "#8aa6c1"),
-    ):
-        figure.add_trace(go.Scatter3d(
-            x=[None], y=[None], z=[None], mode="markers",
-            marker={"size": 9, "color": colour},
-            name=label, hoverinfo="skip", showlegend=True,
-        ))
+    if show_assignment_legend:
+        for label, colour in (
+            ("Pressure faces", "#e58a2b"),
+            ("Fixed supports", "#2a9d78"),
+            ("Unassigned faces", "#8aa6c1"),
+        ):
+            figure.add_trace(go.Scatter3d(
+                x=[None], y=[None], z=[None], mode="markers",
+                marker={"size": 9, "color": colour},
+                name=label, hoverinfo="skip", showlegend=True,
+            ))
+    
     figure.add_trace(go.Scatter3d(
         x=[centre[0] for centre in centres],
         y=[centre[1] for centre in centres],
