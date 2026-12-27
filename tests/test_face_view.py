@@ -241,8 +241,8 @@ def test_build_face_figure_distinguishes_pressure_support_and_unassigned_faces()
 
     surfaces_by_name = {trace.name: trace for trace in figure.data if trace.type == "mesh3d"}
     assert surfaces_by_name["Face pressure"].color == "#e58a2b"
-    assert surfaces_by_name["Face support"].color == "#2a9d78"
-    assert surfaces_by_name["Face free"].color == "#8aa6c1"
+    assert surfaces_by_name["Face support-"].color == "#2a9d78"
+    assert surfaces_by_name["Face free-fac"].color == "#8aa6c1"
     marker = figure.data[-1]
     assert list(marker.marker.color) == ["#e58a2b", "#2a9d78", "#4f789d"]
     legend_names = {trace.name for trace in figure.data if trace.showlegend}
