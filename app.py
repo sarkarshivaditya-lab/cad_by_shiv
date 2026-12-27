@@ -295,7 +295,7 @@ if workflow_stage != "Results" and st.session_state.get("cad_upload_bytes"):
     upload_hash = st.session_state["cad_upload_hash"]
     upload_name = st.session_state["cad_upload_name"]
 
-    if workflow_stage == "Geometry" or "cad_manifest" not in st.session_state:
+    if workflow_stage == "Geometry":
         with tempfile.TemporaryDirectory(prefix="cadshiv-") as folder:
             step = Path(folder) / Path(upload_name).name
             step.write_bytes(upload_bytes)
@@ -330,6 +330,12 @@ if workflow_stage != "Results" and st.session_state.get("cad_upload_bytes"):
                     st.session_state.pop("cad_last_solver_dir", None)
             except Exception as exc:  # noqa: BLE001
                 st.error(f"CAD processing failed: {exc}")
+
+    if workflow_stage != "Geometry" and "cad_manifest" not in st.session_state:
+        st.info(
+            "This workspace needs a generated mesh. Open Geometry to inspect the STEP model "
+            "and generate its tetrahedral mesh."
+        )
 
     if workflow_stage in ("Mesh", "Setup", "Solve", "Results"):
         if st.session_state.get("cad_upload_hash") == upload_hash and "cad_manifest" in st.session_state:
