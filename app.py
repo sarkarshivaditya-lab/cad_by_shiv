@@ -351,14 +351,14 @@ if upload:
                 results[1].metric("Mesh nodes", f"{summary.node_count:,}")
                 results[2].metric("Tetrahedra", f"{summary.element_count:,}")
                 forces = st.columns(2)
-                forces[0].write(
-                    "**Applied resultant (N)**  \\n"
+                forces[0].markdown(
+                    "**Applied resultant (N)**\n\n"
                     f"({summary.applied_force_n[0]:+.6g}, "
                     f"{summary.applied_force_n[1]:+.6g}, "
                     f"{summary.applied_force_n[2]:+.6g})"
                 )
-                forces[1].write(
-                    "**Support reaction (N)**  \\n"
+                forces[1].markdown(
+                    "**Support reaction (N)**\n\n"
                     f"({summary.support_reaction_n[0]:+.6g}, "
                     f"{summary.support_reaction_n[1]:+.6g}, "
                     f"{summary.support_reaction_n[2]:+.6g})"
