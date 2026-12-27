@@ -265,7 +265,7 @@ if upload is not None:
 elif st.session_state.get("cad_upload_hash"):
     st.caption("A STEP model is already loaded in this project.")
 
-if workflow_stage != "Geometry" and not st.session_state.get("cad_upload_bytes"):
+if workflow_stage in ("Mesh", "Setup", "Solve") and not st.session_state.get("cad_upload_bytes"):
     st.info("No STEP model is loaded. Open the Geometry workspace to import a CAD model.")
 
 if workflow_stage == "Results":
@@ -334,7 +334,7 @@ if workflow_stage != "Results" and st.session_state.get("cad_upload_bytes"):
             except Exception as exc:  # noqa: BLE001
                 st.error(f"CAD processing failed: {exc}")
 
-    if workflow_stage != "Geometry" and "cad_manifest" not in st.session_state:
+    if workflow_stage in ("Mesh", "Setup", "Solve") and "cad_manifest" not in st.session_state:
         st.info(
             "This workspace needs a generated mesh. Open Geometry to inspect the STEP model "
             "and generate its tetrahedral mesh."
