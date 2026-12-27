@@ -355,3 +355,13 @@ The stage selector is functional, but some downstream UI remains shared. In part
 - Added regression coverage asserting the assignment legend is absent when disabled.
 - Commits: `d487ee1` (renderer), `131c32a` (app context), `05b30ee` (test).
 - CI for the current increment and browser verification remain pending.
+
+
+## Follow-up increment — Geometry-only prerequisites
+
+- Confirmed stage-specific viewport increment passed GitHub Actions run `52083435742`: both pull-request and push checks succeeded.
+- Corrected downstream stage behavior: STEP inspection and mesh generation now run only in Geometry. Mesh, Setup, and Solve no longer fall back to the Geometry import/mesh-generation UI when a mesh is missing.
+- Added explicit prerequisite guidance when a downstream workspace is opened without an imported STEP model or generated mesh.
+- Results remains independent and retains its own no-results empty state.
+- Commits: `8e23b66`, `6de3409`, `2b68084`.
+- CI for the prerequisite-flow change is pending. Browser verification remains outstanding.
