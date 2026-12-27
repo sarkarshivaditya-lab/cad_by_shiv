@@ -327,3 +327,11 @@ The stage selector is functional, but some downstream UI remains shared. In part
 - Corrected the test expectations to use the existing truncated trace-name contract. No production viewport code was changed in this correction.
 - Commit: `2ec6aa0`.
 - CI for the correction has not yet appeared in the workflow-run listing. Browser verification remains pending.
+
+
+## CI correction — Explicit assignment legend visibility
+
+- Follow-up run `52082613590` confirmed the trace-name test correction, but the same new test then failed because Plotly legend traces had `showlegend=None` rather than an explicit true value.
+- Updated the three assignment-state legend traces to set `showlegend=True` explicitly. This makes the intended legend behavior deterministic instead of relying on Plotly defaults.
+- Production fix: `6a299ab`.
+- CI for this fix is pending. No browser verification has been performed yet.
