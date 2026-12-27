@@ -345,7 +345,18 @@ if workflow_stage != "Results" and st.session_state.get("cad_upload_bytes"):
             show_pressure_arrows = workflow_stage == "Setup" and bool(selected_ids)
 
             st.divider()
-            st.subheader("Model workspace")
+            workspace_titles = {
+                "Mesh": "Mesh inspection",
+                "Setup": "Simulation setup",
+                "Solve": "Analysis review",
+            }
+            workspace_guidance = {
+                "Mesh": "Inspect mesh density and surface discretisation. Load and support assignments are hidden in this stage.",
+                "Setup": "Assign pressure loads and fixed supports to CAD faces. Amber indicates pressure; green indicates fixed support.",
+                "Solve": "Review the configured analysis and execute the solver. Face assignments are read-only in this stage.",
+            }
+            st.subheader(workspace_titles.get(workflow_stage, "Model workspace"))
+            st.caption(workspace_guidance.get(workflow_stage, ""))
             st.caption(
                 f"Mesh ready · {counts['nodes']:,} nodes · "
                 f"{counts['tetrahedra']:,} tetrahedral elements · {len(faces)} CAD faces"
@@ -397,6 +408,7 @@ if workflow_stage != "Results" and st.session_state.get("cad_upload_bytes"):
                     camera_revision=st.session_state.get("cad_camera_revision", 0),
                     pressure_mpa=float(pressure_mpa),
                     show_pressure_arrows=show_pressure_arrows,
+                    show_assignment_legend=workflow_stage in ("Setup", "Solve"),
                 )
                 event = st.plotly_chart(
                     figure,
