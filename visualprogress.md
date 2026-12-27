@@ -314,8 +314,8 @@ Update this section as work is completed. Keep completed, in-progress, and not-y
 
 ### Stage-specific polish
 - [x] Geometry: import/empty/overview presentation and loaded STEP browser verification (pre-mesh viewport remains outside the existing workflow).
-- [ ] Mesh: visual refinement and populated-mesh browser verification.
-- [ ] Setup: visual refinement and actual load/support state verification.
+- [ ] Mesh: metrics and quality presentation implemented; actual WebGL viewport interaction still needs local-browser verification.
+- [ ] Setup: control grouping implemented and empty/assigned/overlap states verified with AppTest; real-browser visual inspection remains pending.
 - [ ] Solve: readiness, running, success, and failure state verification.
 - [ ] Results: contour, legend, metrics, and export presentation verification.
 - [ ] Cross-stage consistency pass.
@@ -361,3 +361,15 @@ When choosing between a more decorative design and a clearer engineering interfa
 - **Preserved:** mesh generation inputs and worker, quality assessment calculations and thresholds, mesh counts, face identities, viewport traces and selection data, stage order, and all state keys. Only presentation and the surfacing of existing quality fields changed.
 - **Verification:** full test suite passed (123 tests); Ruff `--select F,I` passed. AppTest with a generated STEP block and real mesh state verified four summary metrics, the pass state, and a Plotly viewport. A separate AppTest verified the quality-warning presentation. Browser viewport checks at 1440px and 768px found no horizontal overflow. Plotly layout background values were verified as graphite. The sandbox's visible Chromium displayed a WebGL fallback message, so actual interactive 3D rendering/camera behaviour remains unverified in that environment.
 - **Next:** inspect the Mesh viewport in a WebGL-capable local browser if possible, then continue to Setup presentation. Keep this renderer limitation recorded rather than treating it as a CAD rendering defect.
+
+
+### 2026-12-27 — Setup control grouping pass
+
+- **Commit:** `297ebc9` — Organise Setup workspace controls into panels.
+- **Area:** Setup and shared viewport display controls.
+- **Changes:** Grouped display controls, pressure input, pressure-face selection, fixed supports, and assignment review into separate named graphite panels. Placed selected-face count and selected area side by side to reduce vertical height. Added compact panel typography, metric styling, and neutral dark multiselect surfaces.
+- **Preserved:** Existing pressure and support widget keys, callbacks, face IDs, face-selection logic, pressure values/units, fixed-support semantics, overlap validation, assignment review messages, and Plotly selection events.
+- **AppTest verification:** Empty assignment state shows the existing incomplete-assignment warning; distinct pressure/support faces show the existing success state; overlapping faces show the existing error state. No exceptions in any state.
+- **Regression verification:** Full suite remains at 123 passed; Ruff `--select F,I` and `git diff --check` passed.
+- **Known gap:** The Setup stage has not yet been visually inspected in a real browser after panel grouping. Verify panel spacing and multiselect dropdown clipping before marking Setup visually complete.
+- **Next:** Inspect Setup at desktop and 768px in a WebGL-capable browser if possible; then refine Solve readiness and Results presentation.
