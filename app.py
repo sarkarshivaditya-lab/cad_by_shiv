@@ -92,11 +92,38 @@ st.set_page_config(
 
 materials = load_materials(ROOT / "config" / "materials.json")
 
+def workflow_state() -> tuple[str, list[tuple[str, str]]]:
+    """Return a user-facing workflow stage and compact stage statuses."""
+    has_model = bool(st.session_state.get("cad_upload_hash"))
+    has_mesh = "cad_manifest" in st.session_state
+    has_load = bool(st.session_state.get("cad_selected_face_ids"))
+    has_support = bool(st.session_state.get("cad_support_face_ids"))
+    has_results = st.session_state.get("cad_last_summary") is not None
+    stages = [
+        ("Geometry", "Ready" if has_model else "Awaiting STEP"),
+        ("Mesh", "Ready" if has_mesh else ("Pending" if has_model else "Blocked")),
+        ("Setup", "Ready" if has_load and has_support else ("In progress" if has_mesh else "Blocked")),
+        ("Solve", "Completed" if has_results else ("Ready" if has_load and has_support else "Blocked")),
+        ("Results", "Available" if has_results else "Pending"),
+    ]
+    if has_results:
+        current = "Results"
+    elif has_load or has_support:
+        current = "Setup"
+    elif has_mesh:
+        current = "Mesh"
+    elif has_model:
+        current = "Geometry"
+    else:
+        current = "Geometry"
+    return current, stages
+
+
 with st.sidebar:
     st.title("CAD by Shiv")
     st.caption("STRUCTURAL ANALYSIS")
     st.divider()
-    st.subheader("Model setup")
+    st.subheader("Project settings")
     element_size = st.number_input(
         "Target element size",
         min_value=0.1,
@@ -108,14 +135,24 @@ with st.sidebar:
     material = st.selectbox("Material", list(materials))
     st.caption(materials[material].description)
     st.divider()
-    st.caption("WORKFLOW")
-    st.markdown("1. Import geometry")
-    st.markdown("2. Generate mesh")
-    st.markdown("3. Assign loads and supports")
-    st.markdown("4. Run static analysis")
+    active_stage, stage_status = workflow_state()
+    st.caption("WORKFLOW STATUS")
+    for stage_name, status in stage_status:
+        marker = "●" if status in ("Ready", "Completed", "Available") else "○"
+        if stage_name == active_stage:
+            st.markdown(f"**{marker} {stage_name}** · {status}")
+        else:
+            st.markdown(f"{marker} {stage_name} · {status}")
+    st.divider()
+    st.caption("Model units are taken from the imported STEP file only after user verification.")
 
-st.title("Structural analysis workspace")
-st.caption("CAD inspection  /  Mesh generation  /  Static structural analysis")
+
+header_left, header_right = st.columns([3.2, 1])
+with header_left:
+    st.title("Structural analysis")
+    st.caption("ENGINEERING WORKSPACE  /  STATIC FEA")
+with header_right:
+    st.metric("Current stage", active_stage)
 st.warning(
     "Prototype software. Verify model units, material data, loads, supports and mesh convergence. "
     "Results are not an engineering safety certification."
@@ -175,6 +212,9 @@ if upload:
                 st.session_state["cad_manifest_bytes"] = face_manifest_path(mesh_path).read_bytes()
                 st.session_state["cad_selected_face_ids"] = []
                 st.session_state["cad_support_face_ids"] = []
+                # A newly generated mesh invalidates any result from the prior mesh.
+                st.session_state.pop("cad_last_summary", None)
+                st.session_state.pop("cad_last_solver_dir", None)
         except Exception as exc:  # noqa: BLE001
             st.error(f"CAD processing failed: {exc}")
 
