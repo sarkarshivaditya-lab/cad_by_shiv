@@ -236,6 +236,10 @@ if upload:
             faces = manifest["faces"]
             face_by_id = {str(face["face_id"]): face for face in faces}
             selected_ids = st.session_state.get("cad_selected_face_ids", [])
+            if workflow_stage == "Mesh":
+                selected_ids = []
+            pressure_mpa = float(st.session_state.get("cad_pressure_mpa", 0.1))
+            show_pressure_arrows = False
 
             st.divider()
             st.subheader("Model workspace")
@@ -259,22 +263,23 @@ if upload:
                     )
                     st.rerun()
 
-                st.divider()
-                st.markdown("#### Pressure load")
-                pressure_mpa = st.number_input(
-                    "Pressure (MPa)",
-                    min_value=0.000001,
-                    value=0.1,
-                    format="%.6g",
-                    key="cad_pressure_mpa",
-                    help="Positive pressure acts inward on the selected exterior CAD faces.",
-                )
-                show_pressure_arrows = st.checkbox(
-                    "Show pressure direction",
-                    value=True,
-                    disabled=not bool(selected_ids),
-                    key="show_pressure_arrows",
-                )
+                if workflow_stage in ("Setup", "Solve"):
+                    st.divider()
+                    st.markdown("#### Pressure load")
+                    pressure_mpa = st.number_input(
+                        "Pressure (MPa)",
+                        min_value=0.000001,
+                        value=0.1,
+                        format="%.6g",
+                        key="cad_pressure_mpa",
+                        help="Positive pressure acts inward on the selected exterior CAD faces.",
+                    )
+                    show_pressure_arrows = st.checkbox(
+                        "Show pressure direction",
+                        value=True,
+                        disabled=not bool(selected_ids),
+                        key="show_pressure_arrows",
+                    )
 
             with viewport:
                 figure = build_face_figure(
@@ -308,51 +313,52 @@ if upload:
                 )
 
             with controls:
-                st.markdown("#### Face selection")
-                options = [str(face["face_id"]) for face in faces]
-                labels = {
-                    str(face["face_id"]): (
-                        f"{face['surface_type']} · {face['area']:.4g} area · "
-                        f"{str(face['face_id'])[:8]}"
+                if workflow_stage in ("Setup", "Solve"):
+                    st.markdown("#### Face selection")
+                    options = [str(face["face_id"]) for face in faces]
+                    labels = {
+                        str(face["face_id"]): (
+                            f"{face['surface_type']} · {face['area']:.4g} area · "
+                            f"{str(face['face_id'])[:8]}"
+                        )
+                        for face in faces
+                    }
+                    selected_ids = st.multiselect(
+                        "Selected faces",
+                        options=options,
+                        format_func=lambda face_id: labels[face_id],
+                        key="cad_selected_face_ids",
+                        help="Select markers in the viewport or choose faces from this list.",
                     )
-                    for face in faces
-                }
-                selected_ids = st.multiselect(
-                    "Selected faces",
-                    options=options,
-                    format_func=lambda face_id: labels[face_id],
-                    key="cad_selected_face_ids",
-                    help="Select markers in the viewport or choose faces from this list.",
-                )
-                selected_area = sum(float(face_by_id[face_id]["area"]) for face_id in selected_ids)
-                st.metric("Selected faces", len(selected_ids))
-                st.metric("Selected area", f"{selected_area:,.4g} model units²")
-                if st.button("Clear selection", key="clear_cad_face_selection"):
-                    st.session_state["cad_selected_face_ids"] = []
-                    st.rerun()
+                    selected_area = sum(float(face_by_id[face_id]["area"]) for face_id in selected_ids)
+                    st.metric("Selected faces", len(selected_ids))
+                    st.metric("Selected area", f"{selected_area:,.4g} model units²")
+                    if st.button("Clear selection", key="clear_cad_face_selection"):
+                        st.session_state["cad_selected_face_ids"] = []
+                        st.rerun()
 
-                if selected_ids:
-                    NamedSurfacePressure(tuple(selected_ids), float(pressure_mpa))
-                    st.caption(
-                        "Pressure acts inward, normal to the selected exterior faces. "
-                        "Arrow length is illustrative, not a force scale."
+                    if selected_ids:
+                        NamedSurfacePressure(tuple(selected_ids), float(pressure_mpa))
+                        st.caption(
+                            "Pressure acts inward, normal to the selected exterior faces. "
+                            "Arrow length is illustrative, not a force scale."
+                        )
+                    else:
+                        st.info("Select CAD faces to define the pressure load.")
+
+                    st.divider()
+                    st.markdown("#### Fixed supports")
+                    st.caption("Fully constrains UX, UY and UZ on the selected faces.")
+                    support_ids = st.multiselect(
+                        "Supported faces",
+                        options=options,
+                        format_func=lambda face_id: labels[face_id],
+                        key="cad_support_face_ids",
                     )
-                else:
-                    st.info("Select CAD faces to define the pressure load.")
-
-                st.divider()
-                st.markdown("#### Fixed supports")
-                st.caption("Fully constrains UX, UY and UZ on the selected faces.")
-                support_ids = st.multiselect(
-                    "Supported faces",
-                    options=options,
-                    format_func=lambda face_id: labels[face_id],
-                    key="cad_support_face_ids",
-                )
-                if support_ids:
-                    NamedFixedSupport(tuple(support_ids))
-                else:
-                    st.info("Select faces to define fixed supports.")
+                    if support_ids:
+                        NamedFixedSupport(tuple(support_ids))
+                    else:
+                        st.info("Select faces to define fixed supports.")
 
             st.divider()
             if workflow_stage == "Solve":
