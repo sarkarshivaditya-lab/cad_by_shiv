@@ -84,10 +84,12 @@ def render_geometry_summary(info: dict) -> None:
 
 
 def render_results_workspace() -> None:
-    if workflow_stage == "Results":
-        last_summary = st.session_state.get("cad_last_summary")
-        last_solver_dir = st.session_state.get("cad_last_solver_dir")
-        if last_summary is not None and last_solver_dir:
+    last_summary = st.session_state.get("cad_last_summary")
+    last_solver_dir = st.session_state.get("cad_last_solver_dir")
+    if last_summary is None or not last_solver_dir:
+        st.info("No completed analysis is available. Complete a static solve before opening Results.")
+        return
+    if last_summary is not None and last_solver_dir:
             solver_folder = Path(last_solver_dir)
             result_mesh_path = solver_folder / "component.msh"
             result_frd_path = solver_folder / "component.frd"
@@ -163,13 +165,21 @@ def workflow_state() -> tuple[str, list[tuple[str, str]]]:
     has_model = bool(st.session_state.get("cad_upload_hash"))
     has_mesh = "cad_manifest" in st.session_state
     has_load = bool(st.session_state.get("cad_selected_face_ids"))
-    has_support = bool(st.session_state.get("cad_support_face_ids"))
+    support_ids = st.session_state.get("cad_support_face_ids", [])
+    has_support = bool(support_ids)
     has_results = st.session_state.get("cad_last_summary") is not None
+    assignments_overlap = bool(set(st.session_state.get("cad_selected_face_ids", [])) & set(support_ids))
+    setup_ready = has_load and has_support and not assignments_overlap
     stages = [
-        ("Geometry", "Ready" if has_model else "Awaiting STEP"),
+        ("Geometry", "Imported" if has_model else "Awaiting STEP"),
         ("Mesh", "Ready" if has_mesh else ("Pending" if has_model else "Blocked")),
-        ("Setup", "Ready" if has_load and has_support else ("In progress" if has_mesh else "Blocked")),
-        ("Solve", "Completed" if has_results else ("Ready" if has_load and has_support else "Blocked")),
+        (
+            "Setup",
+            "Ready" if setup_ready else (
+                "Review overlap" if assignments_overlap else ("In progress" if has_mesh else "Blocked")
+            ),
+        ),
+        ("Solve", "Completed" if has_results else ("Ready" if setup_ready else "Blocked")),
         ("Results", "Available" if has_results else "Pending"),
     ]
     if has_results:
@@ -214,7 +224,7 @@ with st.sidebar:
     active_stage = workflow_stage
     st.caption("STAGE STATUS")
     for stage_name, status in stage_status:
-        marker = "●" if status in ("Ready", "Completed", "Available") else "○"
+        marker = "●" if status in ("Ready", "Completed", "Available", "Imported") else "○"
         if stage_name == active_stage:
             st.markdown(f"**{marker} {stage_name}** · {status}")
         else:
