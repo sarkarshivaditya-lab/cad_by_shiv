@@ -80,16 +80,19 @@ def build_face_figure(
     manifest: dict[str, Any],
     selected_face_ids: list[str] | tuple[str, ...] = (),
     *,
+    support_face_ids: list[str] | tuple[str, ...] = (),
     show_face_ids: bool = False,
     show_mesh_edges: bool = False,
     surface_opacity: float = 0.82,
     camera_revision: int = 0,
     pressure_mpa: float | None = None,
     show_pressure_arrows: bool = True,
+    show_assignment_legend: bool = True,
 ) -> go.Figure:
     """Build a selectable CAD-face view with optional pressure-direction arrows."""
     face_by_id = {str(face["face_id"]): face for face in manifest["faces"]}
     selected = set(selected_face_ids)
+    supported = set(support_face_ids)
     xyz = np.asarray(points, dtype=float)[:, :3]
     figure = go.Figure()
     all_triangles: list[np.ndarray] = []
@@ -99,12 +102,17 @@ def build_face_figure(
             continue
         face_triangles = np.asarray(triangles, dtype=int)
         all_triangles.append(face_triangles)
-        colour = "#f28e2b" if face_id in selected else "#8aa6c1"
+        if face_id in selected:
+            colour = "#e58a2b"
+        elif face_id in supported:
+            colour = "#2a9d78"
+        else:
+            colour = "#8aa6c1"
         figure.add_trace(go.Mesh3d(
             x=xyz[:, 0], y=xyz[:, 1], z=xyz[:, 2],
             i=face_triangles[:, 0], j=face_triangles[:, 1], k=face_triangles[:, 2],
             color=colour, opacity=float(surface_opacity), flatshading=True,
-            name=f"Face {face_id[:8]}", hoverinfo="skip", showscale=False,
+            name=f"Face {face_id[:8]}", hoverinfo="skip", showscale=False, showlegend=False,
         ))
 
     if selected and pressure_mpa is not None and pressure_mpa > 0 and show_pressure_arrows:
@@ -218,6 +226,18 @@ def build_face_figure(
         f"{face_by_id[face_id]['surface_type']} · {face_by_id[face_id]['area']:.4g} area"
         for face_id in face_ids
     ]
+    if show_assignment_legend:
+        for label, colour in (
+            ("Pressure faces", "#e58a2b"),
+            ("Fixed supports", "#2a9d78"),
+            ("Unassigned faces", "#8aa6c1"),
+        ):
+            figure.add_trace(go.Scatter3d(
+                x=[None], y=[None], z=[None], mode="markers",
+                marker={"size": 9, "color": colour},
+                name=label, hoverinfo="skip", showlegend=True,
+            ))
+    
     figure.add_trace(go.Scatter3d(
         x=[centre[0] for centre in centres],
         y=[centre[1] for centre in centres],
@@ -227,7 +247,12 @@ def build_face_figure(
         textposition="top center", name="Selectable CAD faces",
         marker={
             "size": [11 if face_id in selected else 8 for face_id in face_ids],
-            "color": ["#e4572e" if face_id in selected else "#1f77b4" for face_id in face_ids],
+            "color": [
+                "#e58a2b" if face_id in selected
+                else "#2a9d78" if face_id in supported
+                else "#8aa6c1"
+                for face_id in face_ids
+            ],
             "line": {"width": 1, "color": "#ffffff"},
         },
         customdata=face_ids,
@@ -236,6 +261,7 @@ def build_face_figure(
             for index, face_id in enumerate(face_ids)
         ],
         hovertemplate="%{hovertext}<extra></extra>",
+        showlegend=False,
     ))
     figure.update_layout(
         scene={

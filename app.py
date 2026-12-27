@@ -20,6 +20,7 @@ from cadshiv.face_view import (
 )
 from cadshiv.faces import face_manifest_path, load_face_manifest
 from cadshiv.inp import NamedFixedSupport, NamedSurfacePressure
+from cadshiv.results_view import build_result_figure
 from cadshiv.workflow import run_named_face_static_analysis
 
 ROOT = Path(__file__).parent
@@ -66,235 +67,604 @@ def inspect_step_isolated(step_path: Path) -> dict:
 def generate_mesh_isolated(step_path: Path, mesh_path: Path, element_size: float) -> dict:
     return run_gmsh_worker("mesh", str(step_path), str(mesh_path), str(element_size))
 
-st.set_page_config(page_title="CAD by Shiv | Structural FEA", layout="wide")
-st.title("CAD by Shiv")
-st.caption("Structural simulation prototype · STEP → mesh → FEA")
-st.warning("Prototype only. Confirm units, material data, loads, supports and mesh convergence. Not a safety certification tool.")
+
+def render_geometry_summary(info: dict) -> None:
+    bounds = info["bounds"]
+    x, y, z = st.columns(3)
+    x.metric("X extent", f"{bounds[3] - bounds[0]:,.4g}")
+    y.metric("Y extent", f"{bounds[4] - bounds[1]:,.4g}")
+    z.metric("Z extent", f"{bounds[5] - bounds[2]:,.4g}")
+    st.caption(
+        "Bounding box (model units): "
+        f"X [{bounds[0]:.4g}, {bounds[3]:.4g}] · "
+        f"Y [{bounds[1]:.4g}, {bounds[4]:.4g}] · "
+        f"Z [{bounds[2]:.4g}, {bounds[5]:.4g}]. "
+        "STEP units are not inferred; verify them before analysis."
+    )
+
+
+def render_results_workspace() -> None:
+    last_summary = st.session_state.get("cad_last_summary")
+    last_solver_dir = st.session_state.get("cad_last_solver_dir")
+    if last_summary is None or not last_solver_dir:
+        st.info("No completed analysis is available. Complete a static solve before opening Results.")
+        return
+    if last_summary is not None and last_solver_dir:
+            solver_folder = Path(last_solver_dir)
+            result_mesh_path = solver_folder / "component.msh"
+            result_frd_path = solver_folder / "component.frd"
+            if result_mesh_path.is_file() and result_frd_path.is_file():
+                st.divider()
+                st.subheader("Structural results")
+                st.caption(
+                    "Nodal contours are read from CalculiX FRD output. "
+                    "Deformation amplification is visual only."
+                )
+                result_field_col, scale_col = st.columns([1.4, 1])
+                result_field = result_field_col.selectbox(
+                    "Result field",
+                    ["Von Mises stress", "Displacement magnitude"],
+                    key="cad_result_field",
+                )
+                deformation_scale = scale_col.slider(
+                    "Deformation display scale",
+                    min_value=0.0,
+                    max_value=1000.0,
+                    value=100.0,
+                    step=10.0,
+                    key="cad_deformation_scale",
+                    help="Amplifies displayed displacement only; solver results remain unchanged.",
+                )
+                try:
+                    result_mesh = meshio.read(result_mesh_path)
+                    result_figure = build_result_figure(
+                        result_mesh,
+                        result_frd_path,
+                        result_field,
+                        deformation_scale,
+                    )
+                    st.plotly_chart(
+                        result_figure,
+                        use_container_width=True,
+                        config={"displaylogo": False, "scrollZoom": True},
+                        key="cad_structural_results",
+                    )
+                    if last_summary.peak_stress_node_id is not None:
+                        peak = st.columns(3)
+                        peak[0].metric(
+                            "Peak von Mises stress",
+                            f"{last_summary.max_von_mises_stress_mpa:.6g} MPa",
+                        )
+                        peak[1].metric("Peak stress node", last_summary.peak_stress_node_id)
+                        peak[2].markdown(
+                            "**Peak location (model units)**\n\n"
+                            f"({last_summary.peak_stress_xyz[0]:.6g}, "
+                            f"{last_summary.peak_stress_xyz[1]:.6g}, "
+                            f"{last_summary.peak_stress_xyz[2]:.6g})"
+                        )
+                    if last_summary.p99_von_mises_stress_mpa is not None:
+                        st.caption(
+                            f"95th percentile stress: {last_summary.p95_von_mises_stress_mpa:.6g} MPa · "
+                            f"99th percentile stress: {last_summary.p99_von_mises_stress_mpa:.6g} MPa"
+                        )
+                except Exception as exc:  # noqa: BLE001
+                    st.error(f"Could not render structural results: {exc}")
+
+
+st.set_page_config(
+    page_title="CAD by Shiv | Structural FEA",
+    page_icon="⬡",
+    layout="wide",
+    initial_sidebar_state="expanded",
+)
 
 materials = load_materials(ROOT / "config" / "materials.json")
+
+def workflow_state() -> tuple[str, list[tuple[str, str]]]:
+    """Return a user-facing workflow stage and compact stage statuses."""
+    has_model = bool(st.session_state.get("cad_upload_hash"))
+    has_mesh = "cad_manifest" in st.session_state
+    has_load = bool(st.session_state.get("cad_selected_face_ids"))
+    support_ids = st.session_state.get("cad_support_face_ids", [])
+    has_support = bool(support_ids)
+    has_results = st.session_state.get("cad_last_summary") is not None
+    assignments_overlap = bool(set(st.session_state.get("cad_selected_face_ids", [])) & set(support_ids))
+    setup_ready = has_load and has_support and not assignments_overlap
+    stages = [
+        ("Geometry", "Imported" if has_model else "Awaiting STEP"),
+        ("Mesh", "Ready" if has_mesh else ("Pending" if has_model else "Blocked")),
+        (
+            "Setup",
+            "Ready" if setup_ready else (
+                "Review overlap" if assignments_overlap else ("In progress" if has_mesh else "Blocked")
+            ),
+        ),
+        ("Solve", "Completed" if has_results else ("Ready" if setup_ready else "Blocked")),
+        ("Results", "Available" if has_results else "Pending"),
+    ]
+    if has_results:
+        current = "Results"
+    elif has_load or has_support:
+        current = "Setup"
+    elif has_mesh:
+        current = "Mesh"
+    elif has_model:
+        current = "Geometry"
+    else:
+        current = "Geometry"
+    return current, stages
+
+
 with st.sidebar:
-    st.header("Setup")
-    element_size = st.number_input("Target element size (STEP units)", 0.1, 100.0, 5.0, 0.5)
-    material = st.selectbox("Material reference", list(materials))
+    st.title("CAD by Shiv")
+    st.caption("STRUCTURAL ANALYSIS")
+    st.divider()
+    detected_stage, stage_status = workflow_state()
+    st.caption("WORKFLOW")
+    stage_names = ["Geometry", "Mesh", "Setup", "Solve", "Results"]
+    workflow_stage = st.radio(
+        "Workspace",
+        stage_names,
+        index=stage_names.index(detected_stage),
+        key="cad_workflow_stage",
+        label_visibility="collapsed",
+    )
+    st.caption("STAGE STATUS")
+    for stage_name, status in stage_status:
+        marker = "●" if status in ("Ready", "Completed", "Available", "Imported") else "○"
+        if stage_name == workflow_stage:
+            st.markdown(f"**{marker} {stage_name}** · {status}")
+        else:
+            st.markdown(f"{marker} {stage_name} · {status}")
+    st.divider()
+    st.subheader("Project settings")
+    if workflow_stage == "Geometry":
+        element_size = st.number_input(
+            "Target element size",
+            min_value=0.1,
+            max_value=100.0,
+            value=5.0,
+            step=0.5,
+            key="cad_element_size",
+            help="Specified in the imported STEP model's units.",
+        )
+    else:
+        element_size = float(st.session_state.get("cad_element_size", 5.0))
+        st.caption(f"Target element size: {element_size:g} model units")
+    if "cad_material" not in st.session_state:
+        st.session_state["cad_material"] = list(materials)[0]
+    if workflow_stage == "Setup":
+        material = st.selectbox("Material", list(materials), key="cad_material")
+    else:
+        material = st.session_state["cad_material"]
+        st.caption(f"Material: {material}")
     st.caption(materials[material].description)
+    st.divider()
+    st.caption("Model units are taken from the imported STEP file only after user verification.")
 
-upload = st.file_uploader("Upload a STEP file", type=["step", "stp"])
-if upload:
-    upload_bytes = upload.getvalue()
-    upload_hash = hashlib.sha256(upload_bytes).hexdigest()
-    if st.session_state.get("cad_upload_hash") != upload_hash:
-        for key in ("cad_points", "cad_surfaces", "cad_manifest", "cad_mesh_counts", "cad_selected_face_ids", "cad_camera_revision"):
+
+header_left, header_right = st.columns([3.2, 1])
+with header_left:
+    st.title("Structural analysis")
+    st.caption("ENGINEERING WORKSPACE  /  STATIC FEA")
+with header_right:
+    st.metric("Workspace", workflow_stage)
+st.warning(
+    "Prototype software. Verify model units, material data, loads, supports and mesh convergence. "
+    "Results are not an engineering safety certification."
+)
+
+upload = st.file_uploader(
+    "Import CAD geometry",
+    type=["step", "stp"],
+    disabled=workflow_stage != "Geometry",
+    help="Model replacement is available in the Geometry workspace.",
+)
+if upload is not None:
+    st.caption(f"Active STEP model: {upload.name}")
+elif st.session_state.get("cad_upload_hash"):
+    st.caption("A STEP model is already loaded in this project.")
+
+if workflow_stage in ("Mesh", "Setup", "Solve") and not st.session_state.get("cad_upload_bytes"):
+    st.info("No STEP model is loaded. Open the Geometry workspace to import a CAD model.")
+
+if workflow_stage == "Results":
+    render_results_workspace()
+
+if upload is not None and workflow_stage == "Geometry":
+    incoming_bytes = upload.getvalue()
+    incoming_hash = hashlib.sha256(incoming_bytes).hexdigest()
+    if st.session_state.get("cad_upload_hash") != incoming_hash:
+        for key in (
+            "cad_points",
+            "cad_surfaces",
+            "cad_manifest",
+            "cad_mesh_counts",
+            "cad_selected_face_ids",
+            "cad_support_face_ids",
+            "cad_camera_revision",
+            "cad_mesh_bytes",
+            "cad_manifest_bytes",
+            "cad_last_solver_dir",
+            "cad_last_summary",
+        ):
             st.session_state.pop(key, None)
-        st.session_state["cad_upload_hash"] = upload_hash
+        st.session_state["cad_upload_hash"] = incoming_hash
+    st.session_state["cad_upload_bytes"] = incoming_bytes
+    st.session_state["cad_upload_name"] = upload.name
 
-    with tempfile.TemporaryDirectory(prefix="cadshiv-") as folder:
-        step = Path(folder) / Path(upload.name).name
-        step.write_bytes(upload_bytes)
-        try:
-            info = inspect_step_isolated(step)
-            a, b, c = st.columns(3)
-            a.metric("Solid volumes", info["solid_count"])
-            b.metric("Surfaces", info["surface_count"])
-            c.metric("CAD volume (model units³)", f"{info['volume']:,.2f}")
-            st.json({
-                "bounding_box": info["bounds"],
-                "volume": info["volume"],
-                "note": "Units follow the imported STEP file; verify before analysis.",
-            })
+if workflow_stage != "Results" and st.session_state.get("cad_upload_bytes"):
+    upload_bytes = st.session_state["cad_upload_bytes"]
+    upload_hash = st.session_state["cad_upload_hash"]
+    upload_name = st.session_state["cad_upload_name"]
 
-            if st.button("Generate 3D tetrahedral mesh", type="primary"):
-                mesh_path = Path(folder) / "component.msh"
-                counts = generate_mesh_isolated(step, mesh_path, float(element_size))
-                manifest = load_face_manifest(face_manifest_path(mesh_path))
-                mesh = meshio.read(mesh_path)
-                st.session_state["cad_points"] = np.asarray(mesh.points[:, :3], dtype=float)
-                st.session_state["cad_surfaces"] = extract_face_surfaces(mesh, manifest)
-                st.session_state["cad_manifest"] = manifest
-                st.session_state["cad_mesh_counts"] = counts
-                st.session_state["cad_mesh_bytes"] = mesh_path.read_bytes()
-                st.session_state["cad_manifest_bytes"] = face_manifest_path(mesh_path).read_bytes()
-                st.session_state["cad_selected_face_ids"] = []
-                st.session_state["cad_support_face_ids"] = []
-
-        except Exception as exc:  # noqa: BLE001
-            st.error(f"CAD processing failed: {exc}")
-
-    if st.session_state.get("cad_upload_hash") == upload_hash and "cad_manifest" in st.session_state:
-        counts = st.session_state["cad_mesh_counts"]
-        manifest = st.session_state["cad_manifest"]
-        faces = manifest["faces"]
-        face_by_id = {face["face_id"]: face for face in faces}
-        st.success(
-            f"Mesh generated: {counts['nodes']:,} nodes, "
-            f"{counts['tetrahedra']:,} tetrahedra and {len(faces)} identified CAD faces."
-        )
-        st.subheader("Interactive CAD-face selection")
-        st.caption(
-            "Drag a lasso around face-centre markers in the 3D view to select faces. "
-            "Use the list below to refine the selection. Selected faces are highlighted."
-        )
-
-        st.markdown("**View controls**")
-        view_a, view_b, view_c, view_d = st.columns([1, 1, 1, 1])
-        show_face_ids = view_a.checkbox("Show face IDs", value=False)
-        show_mesh_edges = view_b.checkbox("Show mesh edges", value=False)
-        surface_opacity = view_c.slider("Surface opacity", 0.2, 1.0, 0.82, 0.05)
-        if view_d.button("Reset camera"):
-            st.session_state["cad_camera_revision"] = st.session_state.get("cad_camera_revision", 0) + 1
-            st.rerun()
-
-        selected_ids = st.session_state.get("cad_selected_face_ids", [])
-        pressure_mpa = st.number_input(
-            "Inward pressure (MPa)",
-            min_value=0.000001,
-            value=0.1,
-            format="%.6g",
-            help="Positive pressure acts inward on the selected exterior CAD faces. Arrows show direction, not force magnitude.",
-        )
-        show_pressure_arrows = st.checkbox(
-            "Show inward pressure arrows", value=True, disabled=not bool(selected_ids)
-        )
-        figure = build_face_figure(
-            st.session_state["cad_points"],
-            st.session_state["cad_surfaces"],
-            manifest,
-            selected_ids,
-            show_face_ids=show_face_ids,
-            show_mesh_edges=show_mesh_edges,
-            surface_opacity=surface_opacity,
-            camera_revision=st.session_state.get("cad_camera_revision", 0),
-            pressure_mpa=float(pressure_mpa),
-            show_pressure_arrows=show_pressure_arrows,
-        )
-        event = st.plotly_chart(
-            figure,
-            use_container_width=True,
-            key="cad_face_picker",
-            on_select="rerun",
-            selection_mode=("points",),
-        )
-        marker_face_ids = list(st.session_state["cad_surfaces"])
-        picked = selected_face_ids_from_event(event, marker_face_ids)
-        if picked:
-            valid_picked = [face_id for face_id in picked if face_id in face_by_id]
-            st.session_state["cad_selected_face_ids"] = list(dict.fromkeys(valid_picked))
-
-        options = [str(face["face_id"]) for face in faces]
-        labels = {
-            str(face["face_id"]): (
-                f"{face['surface_type']} · {face['area']:.4g} area · "
-                f"{str(face['face_id'])[:8]}"
-            )
-            for face in faces
-        }
-        if st.button("Clear face selection"):
-            st.session_state["cad_selected_face_ids"] = []
-            st.rerun()
-
-        selected_ids = st.multiselect(
-            "Selected CAD faces",
-            options=options,
-            format_func=lambda face_id: labels[face_id],
-            key="cad_selected_face_ids",
-        )
-        col_a, col_b = st.columns(2)
-        col_a.metric("Selected faces", len(selected_ids))
-        col_a.metric(
-            "Selected CAD area",
-            f"{sum(float(face_by_id[face_id]['area']) for face_id in selected_ids):,.4g}",
-        )
-
-        st.subheader("Named pressure assignment")
-        if selected_ids:
-            pressure = NamedSurfacePressure(tuple(selected_ids), float(pressure_mpa))
-            st.code(
-                "NamedSurfacePressure(\n"
-                f"    face_ids={pressure.face_ids!r},\n"
-                f"    pressure_mpa={pressure.pressure_mpa!r},\n"
-                ")",
-                language="python",
-            )
-            st.caption(
-                "Red arrows indicate the inward pressure direction on selected faces. "
-                "Arrow size is a visualization aid and does not encode pressure magnitude. "
-                "This remains a load preview; no solver has been run."
-            )
-        else:
-            st.info("Select one or more CAD faces to configure a named pressure load.")
-
-        st.subheader("Named fixed supports")
-        st.caption(
-            "Select exterior CAD faces to fully constrain translations (UX, UY and UZ). "
-            "Avoid fixing the same face that carries a pressure or nodal load."
-        )
-        support_ids = st.multiselect(
-            "Supported CAD faces",
-            options=options,
-            format_func=lambda face_id: labels[face_id],
-            key="cad_support_face_ids",
-        )
-        if support_ids:
-            support = NamedFixedSupport(tuple(support_ids))
-            st.code(
-                "NamedFixedSupport(\\n"
-                f"    face_ids={support.face_ids!r},\\n"
-                ")",
-                language="python",
-            )
-            st.caption(
-                f"{len(support_ids)} CAD face(s) selected. The CalculiX exporter "
-                "will constrain every mesh node on these faces and combine "
-                "intersecting supports into one reaction-output set."
-            )
-        else:
-            st.info("Select one or more CAD faces to define fixed supports.")
-
-        st.divider()
-        st.subheader("Solver-backed static analysis")
-        st.caption("Exports the selected named-face pressure and fixed supports to CalculiX. Verify STEP units, material properties and mesh convergence before interpreting results.")
-        if st.button("Run CalculiX static analysis", type="primary", disabled=not bool(selected_ids and support_ids), key="run_named_face_static_analysis"):
-            solve_folder = tempfile.mkdtemp(prefix="cadshiv-static-")
-            work = Path(solve_folder)
-            st.session_state["cad_last_solver_dir"] = str(work)
+    if workflow_stage == "Geometry":
+        with tempfile.TemporaryDirectory(prefix="cadshiv-") as folder:
+            step = Path(folder) / Path(upload_name).name
+            step.write_bytes(upload_bytes)
             try:
-                mesh_file = work / "component.msh"
-                mesh_file.write_bytes(st.session_state["cad_mesh_bytes"])
-                manifest_file = face_manifest_path(mesh_file)
-                manifest_file.write_bytes(st.session_state["cad_manifest_bytes"])
-                summary = run_named_face_static_analysis(mesh_file, manifest_file, work, materials[material], support_ids, selected_ids, float(pressure_mpa))
-                st.success("CalculiX static solve completed.")
-                a, b, c = st.columns(3)
-                a.metric("Maximum displacement", f"{summary.max_displacement:.6g} model units")
-                b.metric("Mesh nodes", f"{summary.node_count:,}")
-                c.metric("Tetrahedra", f"{summary.element_count:,}")
-                st.write(f"Support nodes: {summary.support_node_count:,} · Pressure facets: {summary.pressure_facet_count:,} · Pressure area: {summary.pressure_area:.6g} model units²")
-                st.write(f"Applied resultant: ({summary.applied_force_n[0]:+.6g}, {summary.applied_force_n[1]:+.6g}, {summary.applied_force_n[2]:+.6g}) N")
-                st.write(f"Reconciled support reaction: ({summary.support_reaction_n[0]:+.6g}, {summary.support_reaction_n[1]:+.6g}, {summary.support_reaction_n[2]:+.6g}) N")
-                st.metric("Force-equilibrium residual", f"{summary.force_imbalance_norm_n:.3e} N")
-                if summary.max_von_mises_stress_mpa is not None:
-                    st.metric("Maximum parsed von Mises stress", f"{summary.max_von_mises_stress_mpa:.6g} MPa")
-                st.download_button("Download CalculiX input deck", summary.deck_path.read_bytes(), "component.inp", mime="text/plain")
-                st.warning("Force equilibrium passed the numerical acceptance check for this load case. Stress is a scalar summary only; mesh convergence, yield margin and engineering safety are not certified by this prototype.")
-            except Exception as exc:  # noqa: BLE001
-                st.error(f"Static analysis failed: {exc}")
-                st.caption(f"Diagnostic files retained in: {work}")
-                for filename, label, mime in (
-                    ("component.inp", "Download failed-run CalculiX input deck", "text/plain"),
-                    ("component.dat", "Download CalculiX DAT diagnostics", "text/plain"),
-                    ("component.frd", "Download CalculiX FRD results", "application/octet-stream"),
-                    ("component.sta", "Download CalculiX status file", "text/plain"),
-                ):
-                    artifact = work / filename
-                    if artifact.is_file():
-                        st.download_button(label, artifact.read_bytes(), filename, mime=mime, key=f"failed_run_{filename}")
-else:
-    st.info("Upload a STEP model to inspect geometry and generate its mesh.")
+                info = inspect_step_isolated(step)
+                st.subheader("Geometry overview")
+                metrics = st.columns(3)
+                metrics[0].metric("Solid bodies", info["solid_count"])
+                metrics[1].metric("CAD surfaces", info["surface_count"])
+                metrics[2].metric("Volume", f"{info['volume']:,.4g} model units³")
+                render_geometry_summary(info)
 
-st.subheader("Implementation status")
-st.markdown("""
-- Implemented: STEP inspection, tetrahedral meshing, interactive named CAD-face pressure and fixed-support selection.
-- Solver API: named CAD-face pressure and fixed-support export to CalculiX, with support/load overlap checks and unique reaction accounting.
-- Implemented: named-face pressure/support selection, CalculiX deck export, static solver execution and displacement/stress summaries.
-- Implemented: integrated named-face pressure resultant, constrained-node load accounting and solver-reaction equilibrium acceptance.\n- Pending: spatial stress contours, multi-loadcase management and automated mesh-convergence studies.
-- Future: topology optimization, fatigue, nonlinear analysis and manufacturing constraints.
-""")
+                if st.button(
+                    "Generate tetrahedral mesh",
+                    type="primary",
+                    key="generate_cad_mesh",
+                ):
+                    mesh_path = Path(folder) / "component.msh"
+                    counts = generate_mesh_isolated(step, mesh_path, float(element_size))
+                    manifest = load_face_manifest(face_manifest_path(mesh_path))
+                    mesh = meshio.read(mesh_path)
+                    st.session_state["cad_points"] = np.asarray(mesh.points[:, :3], dtype=float)
+                    st.session_state["cad_surfaces"] = extract_face_surfaces(mesh, manifest)
+                    st.session_state["cad_manifest"] = manifest
+                    st.session_state["cad_mesh_counts"] = counts
+                    st.session_state["cad_mesh_bytes"] = mesh_path.read_bytes()
+                    st.session_state["cad_manifest_bytes"] = face_manifest_path(mesh_path).read_bytes()
+                    st.session_state["cad_selected_face_ids"] = []
+                    st.session_state["cad_support_face_ids"] = []
+                    # A newly generated mesh invalidates any result from the prior mesh.
+                    st.session_state.pop("cad_last_summary", None)
+                    st.session_state.pop("cad_last_solver_dir", None)
+            except Exception as exc:  # noqa: BLE001
+                st.error(f"CAD processing failed: {exc}")
+
+    if workflow_stage in ("Mesh", "Setup", "Solve") and "cad_manifest" not in st.session_state:
+        st.info(
+            "This workspace needs a generated mesh. Open Geometry to inspect the STEP model "
+            "and generate its tetrahedral mesh."
+        )
+
+    if workflow_stage in ("Mesh", "Setup", "Solve", "Results"):
+        if st.session_state.get("cad_upload_hash") == upload_hash and "cad_manifest" in st.session_state:
+            counts = st.session_state["cad_mesh_counts"]
+            manifest = st.session_state["cad_manifest"]
+            faces = manifest["faces"]
+            face_by_id = {str(face["face_id"]): face for face in faces}
+            selected_ids = st.session_state.get("cad_selected_face_ids", [])
+            support_ids = st.session_state.get("cad_support_face_ids", [])
+            if workflow_stage == "Mesh":
+                selected_ids = []
+            pressure_mpa = float(st.session_state.get("cad_pressure_mpa", 0.1))
+            show_pressure_arrows = workflow_stage == "Setup" and bool(selected_ids)
+
+            st.divider()
+            workspace_titles = {
+                "Mesh": "Mesh inspection",
+                "Setup": "Simulation setup",
+                "Solve": "Analysis review",
+            }
+            workspace_guidance = {
+                "Mesh": "Inspect mesh density and surface discretisation. Load and support assignments are hidden in this stage.",
+                "Setup": "Assign pressure loads and fixed supports to CAD faces. Amber indicates pressure; green indicates fixed support.",
+                "Solve": "Review the configured analysis and execute the solver. Face assignments are read-only in this stage.",
+            }
+            st.subheader(workspace_titles.get(workflow_stage, "Model workspace"))
+            st.caption(workspace_guidance.get(workflow_stage, ""))
+            st.caption(
+                f"Mesh ready · {counts['nodes']:,} nodes · "
+                f"{counts['tetrahedra']:,} tetrahedral elements · {len(faces)} CAD faces"
+            )
+            viewport, controls = st.columns([2.35, 1])
+
+            with controls:
+                st.markdown("#### Display")
+                view_a, view_b = st.columns(2)
+                show_face_ids = view_a.checkbox("Face IDs", value=False, key="show_face_ids")
+                show_mesh_edges = view_b.checkbox("Mesh edges", value=False, key="show_mesh_edges")
+                surface_opacity = st.slider(
+                    "Surface opacity", 0.2, 1.0, 0.82, 0.05, key="surface_opacity"
+                )
+                if st.button("Reset view", key="reset_cad_camera", use_container_width=True):
+                    st.session_state["cad_camera_revision"] = (
+                        st.session_state.get("cad_camera_revision", 0) + 1
+                    )
+                    st.rerun()
+
+                if workflow_stage == "Setup":
+                    st.divider()
+                    st.markdown("#### Pressure load")
+                    pressure_mpa = st.number_input(
+                        "Pressure (MPa)",
+                        min_value=0.000001,
+                        value=0.1,
+                        format="%.6g",
+                        key="cad_pressure_mpa",
+                        help="Positive pressure acts inward on the selected exterior CAD faces.",
+                    )
+                    show_pressure_arrows = st.checkbox(
+                        "Show pressure direction",
+                        value=True,
+                        disabled=not bool(selected_ids),
+                        key="show_pressure_arrows",
+                    )
+
+            with viewport:
+                figure = build_face_figure(
+                    st.session_state["cad_points"],
+                    st.session_state["cad_surfaces"],
+                    manifest,
+                    selected_ids if workflow_stage in ("Setup", "Solve") else [],
+                    support_face_ids=support_ids if workflow_stage in ("Setup", "Solve") else [],
+                    show_face_ids=show_face_ids,
+                    show_mesh_edges=show_mesh_edges,
+                    surface_opacity=surface_opacity,
+                    camera_revision=st.session_state.get("cad_camera_revision", 0),
+                    pressure_mpa=float(pressure_mpa),
+                    show_pressure_arrows=show_pressure_arrows,
+                    show_assignment_legend=workflow_stage in ("Setup", "Solve"),
+                )
+                event = st.plotly_chart(
+                    figure,
+                    use_container_width=True,
+                    key="cad_face_picker",
+                    on_select="rerun",
+                    selection_mode=("points",),
+                    config={"displaylogo": False, "scrollZoom": True},
+                )
+                marker_face_ids = list(st.session_state["cad_surfaces"])
+                picked = selected_face_ids_from_event(event, marker_face_ids)
+                if workflow_stage == "Setup" and picked:
+                    valid_picked = [face_id for face_id in picked if face_id in face_by_id]
+                    st.session_state["cad_selected_face_ids"] = list(dict.fromkeys(valid_picked))
+                st.caption(
+                    "Drag to orbit · Scroll to zoom · Right-drag to pan · "
+                    "Lasso or box-select face markers"
+                )
+
+            with controls:
+                if workflow_stage == "Setup":
+                    st.markdown("#### Face selection")
+                    options = [str(face["face_id"]) for face in faces]
+                    labels = {
+                        str(face["face_id"]): (
+                            f"{face['surface_type']} · {face['area']:.4g} area · "
+                            f"{str(face['face_id'])[:8]}"
+                        )
+                        for face in faces
+                    }
+                    selected_ids = st.multiselect(
+                        "Selected faces",
+                        options=options,
+                        format_func=lambda face_id: labels[face_id],
+                        key="cad_selected_face_ids",
+                        help="Select markers in the viewport or choose faces from this list.",
+                    )
+                    selected_area = sum(float(face_by_id[face_id]["area"]) for face_id in selected_ids)
+                    st.metric("Selected faces", len(selected_ids))
+                    st.metric("Selected area", f"{selected_area:,.4g} model units²")
+                    if st.button("Clear selection", key="clear_cad_face_selection"):
+                        st.session_state["cad_selected_face_ids"] = []
+                        st.rerun()
+
+                    if selected_ids:
+                        NamedSurfacePressure(tuple(selected_ids), float(pressure_mpa))
+                        st.caption(
+                            "Pressure acts inward, normal to the selected exterior faces. "
+                            "Arrow length is illustrative, not a force scale."
+                        )
+                    else:
+                        st.info("Select CAD faces to define the pressure load.")
+
+                    st.divider()
+                    st.markdown("#### Fixed supports")
+                    st.caption("Fully constrains UX, UY and UZ on the selected faces.")
+                    support_ids = st.multiselect(
+                        "Supported faces",
+                        options=options,
+                        format_func=lambda face_id: labels[face_id],
+                        key="cad_support_face_ids",
+                    )
+                    if support_ids:
+                        NamedFixedSupport(tuple(support_ids))
+                    else:
+                        st.info("Select faces to define fixed supports.")
+
+                    st.divider()
+                    st.markdown("#### Assignment review")
+                    overlap_ids = sorted(set(selected_ids) & set(support_ids))
+                    review_cols = st.columns(3)
+                    review_cols[0].metric("Pressure faces", len(selected_ids))
+                    review_cols[1].metric("Support faces", len(support_ids))
+                    review_cols[2].metric("Overlapping faces", len(overlap_ids))
+                    if overlap_ids:
+                        st.error("Pressure and fixed supports cannot be assigned to the same face. Remove the overlap before solving.")
+                    elif not selected_ids or not support_ids:
+                        st.warning("Assign at least one pressure face and one fixed-support face to continue.")
+                    else:
+                        st.success("Face assignments are complete and do not overlap.")
+                    if selected_ids:
+                        st.caption(
+                            "Pressure assignment: " + ", ".join(
+                                f"{face_by_id[face_id]['surface_type']} {face_id[:8]}"
+                                for face_id in selected_ids
+                            )
+                        )
+                    if support_ids:
+                        st.caption(
+                            "Fixed support assignment: " + ", ".join(
+                                f"{face_by_id[face_id]['surface_type']} {face_id[:8]}"
+                                for face_id in support_ids
+                            )
+                        )
+
+            st.divider()
+            if workflow_stage == "Solve":
+                st.subheader("Static analysis")
+                ready = bool(selected_ids and support_ids)
+                st.markdown("#### Analysis definition")
+                review = st.columns(4)
+                review[0].metric("Material", material)
+                review[1].metric("Pressure", f"{pressure_mpa:g} MPa")
+                review[2].metric("Loaded faces", len(selected_ids))
+                review[3].metric("Supported faces", len(support_ids))
+                st.caption("Setup is read-only in this stage. Return to Setup to change loads, supports, or material.")
+                if not selected_ids:
+                    st.info("Assign a pressure load by selecting at least one CAD face.")
+                elif not support_ids:
+                    st.info("Assign fixed supports by selecting at least one supported face.")
+                elif set(selected_ids) & set(support_ids):
+                    st.warning("Pressure and fixed support faces overlap. Review the face assignments.")
+                else:
+                    st.caption(
+                        f"Ready to solve · Material: {material} · "
+                        f"Pressure: {pressure_mpa:g} MPa · "
+                        f"Loaded faces: {len(selected_ids)} · Supported faces: {len(support_ids)}"
+                    )
+
+                run_clicked = st.button(
+                    "Run static analysis",
+                    type="primary",
+                    disabled=not ready or bool(set(selected_ids) & set(support_ids)),
+                    key="run_named_face_static_analysis",
+                )
+                if run_clicked:
+                    solve_folder = tempfile.mkdtemp(prefix="cadshiv-static-")
+                    work = Path(solve_folder)
+                    st.session_state.pop("cad_last_summary", None)
+                    st.session_state["cad_last_solver_dir"] = str(work)
+                    try:
+                        mesh_file = work / "component.msh"
+                        mesh_file.write_bytes(st.session_state["cad_mesh_bytes"])
+                        manifest_file = face_manifest_path(mesh_file)
+                        manifest_file.write_bytes(st.session_state["cad_manifest_bytes"])
+                        with st.spinner("Running CalculiX static analysis…"):
+                            summary = run_named_face_static_analysis(
+                                mesh_file,
+                                manifest_file,
+                                work,
+                                materials[material],
+                                support_ids,
+                                selected_ids,
+                                float(pressure_mpa),
+                            )
+                        st.session_state["cad_last_summary"] = summary
+                        st.success("CalculiX solve completed.")
+                        results = st.columns(3)
+                        results[0].metric(
+                            "Maximum displacement", f"{summary.max_displacement:.6g} model units"
+                        )
+                        results[1].metric("Mesh nodes", f"{summary.node_count:,}")
+                        results[2].metric("Tetrahedra", f"{summary.element_count:,}")
+                        forces = st.columns(2)
+                        forces[0].markdown(
+                            "**Applied resultant (N)**\n\n"
+                            f"({summary.applied_force_n[0]:+.6g}, "
+                            f"{summary.applied_force_n[1]:+.6g}, "
+                            f"{summary.applied_force_n[2]:+.6g})"
+                        )
+                        forces[1].markdown(
+                            "**Support reaction (N)**\n\n"
+                            f"({summary.support_reaction_n[0]:+.6g}, "
+                            f"{summary.support_reaction_n[1]:+.6g}, "
+                            f"{summary.support_reaction_n[2]:+.6g})"
+                        )
+                        diagnostics = st.columns(2)
+                        diagnostics[0].metric(
+                            "Equilibrium residual", f"{summary.force_imbalance_norm_n:.3e} N"
+                        )
+                        if summary.max_von_mises_stress_mpa is not None:
+                            diagnostics[1].metric(
+                                "Maximum von Mises stress",
+                                f"{summary.max_von_mises_stress_mpa:.6g} MPa",
+                            )
+                        st.markdown("#### Download analysis files")
+                        download_columns = st.columns(4)
+                        download_columns[0].download_button(
+                            "Input deck (.inp)",
+                            summary.deck_path.read_bytes(),
+                            "component.inp",
+                            mime="text/plain",
+                            key="download_success_inp",
+                            use_container_width=True,
+                        )
+                        download_columns[1].download_button(
+                            "Results (.frd)",
+                            summary.frd_path.read_bytes(),
+                            "component.frd",
+                            mime="application/octet-stream",
+                            key="download_success_frd",
+                            use_container_width=True,
+                        )
+                        dat_path = work / "component.dat"
+                        if dat_path.is_file():
+                            download_columns[2].download_button(
+                                "Diagnostics (.dat)",
+                                dat_path.read_bytes(),
+                                "component.dat",
+                                mime="text/plain",
+                                key="download_success_dat",
+                                use_container_width=True,
+                            )
+                        sta_path = work / "component.sta"
+                        if sta_path.is_file():
+                            download_columns[3].download_button(
+                                "Solver status (.sta)",
+                                sta_path.read_bytes(),
+                                "component.sta",
+                                mime="text/plain",
+                                key="download_success_sta",
+                                use_container_width=True,
+                            )
+                        st.warning(
+                            "A successful solve and force-equilibrium check do not establish design safety. "
+                            "Review mesh convergence, stress concentrations, material limits and boundary conditions."
+                        )
+                    except Exception as exc:  # noqa: BLE001
+                        st.error(f"Static analysis failed: {exc}")
+                        st.caption(f"Diagnostic files retained in: {work}")
+                        for filename, label, mime in (
+                            ("component.inp", "Download failed-run input deck", "text/plain"),
+                            ("component.dat", "Download DAT diagnostics", "text/plain"),
+                            ("component.frd", "Download FRD results", "application/octet-stream"),
+                            ("component.sta", "Download solver status", "text/plain"),
+                        ):
+                            artifact = work / filename
+                            if artifact.is_file():
+                                st.download_button(
+                                    label,
+                                    artifact.read_bytes(),
+                                    filename,
+                                    mime=mime,
+                                    key=f"failed_run_{filename}",
+                                )
+
+
+
+elif workflow_stage != "Results":
+    if workflow_stage == "Geometry":
+        st.info("Import a STEP model to begin. Geometry inspection will appear here.")
+    elif workflow_stage == "Mesh":
+        st.info("Import a STEP model, then generate a tetrahedral mesh in the Geometry workspace.")
+    elif workflow_stage == "Setup":
+        st.info("Complete geometry import and mesh generation before assigning pressure and fixed supports.")
+    elif workflow_stage == "Solve":
+        st.info("Complete simulation setup before running the static analysis.")
+    else:
+        st.info("Run a successful static analysis to inspect stress and displacement results.")
+

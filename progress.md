@@ -203,3 +203,174 @@ Do not promise certified structural optimization. Clearly distinguish explorator
 **Latest test status:** 104 passed in 0.44s.
 **Latest app status:** user reports successful launch and working app via `streamlit run app.py`.
 **Next priority:** professional UI/UX redesign, followed by research and architecture planning for material reduction.
+
+
+---
+
+# UI redesign handover — 2026-12-27
+
+## Branch and pull request
+
+- Active branch: `feat/professional-ui-redesign`
+- Draft PR: [#13 — Professional CAE workspace redesign](https://github.com/sarkarshivaditya-lab/cad_by_shiv/pull/13)
+- Base: `main`
+- The PR remains a draft and has not been merged.
+- Preserve the `backup/pre-ui-redesign` rollback branch.
+
+## Implemented on this branch
+
+- Added a restrained Streamlit theme and reorganized the original long page into an engineering workspace.
+- Added a compact application header, project settings, and workflow stage/status navigation for Geometry, Mesh, Setup, Solve, and Results.
+- Added selectable stage navigation and stage-aware empty-state guidance.
+- Isolated STEP inspection and mesh generation behind the Geometry stage (or until a mesh has been generated).
+- Gated the downstream model workspace to Mesh, Setup, Solve, and Results.
+- Gated the explicit static-analysis action to Solve and the structural post-processing view to Results. Stage switching does not itself execute CalculiX.
+- Preserved the existing Gmsh worker, mesh/session state, Plotly viewport, face-selection event handling, load/support constructors, CalculiX workflow, and result parsing.
+- Invalidated previous solver results when a new mesh is generated.
+- Added `UI_AUDIT.md` and maintained `GOALS.md` as the redesign tracker.
+
+## CI evidence
+
+The user supplied a screenshot of PR #13 showing:
+
+- **All checks have passed**.
+- Python tests / test (pull_request): successful.
+- Python tests / test (push): successful.
+- No conflicts with the base branch.
+
+This confirms GitHub Actions passed for the PR state shown in the screenshot. It does not replace manual browser verification of each UI state or an end-to-end local solver run after the redesign.
+
+## Current UI architecture and remaining work
+
+The stage selector is functional, but some downstream UI remains shared. In particular, Mesh, Setup, and Solve currently render the same viewport/control region; Results is separately gated but still sits in the same enclosing model block. The next incremental change should make Mesh an inspection-only workspace and reserve pressure, face assignment, and support controls for Setup/Solve. Keep the Plotly selection event ordering intact and avoid changing solver inputs or calculations.
+
+## Verification status
+
+- GitHub Actions: passed for the PR state shown in the user's screenshot (two successful checks).
+- Local test execution after the latest UI edits: not independently run in this session.
+- Browser visual verification of empty, imported, meshed, setup, solve, and results states: pending.
+- Full local STEP-to-CalculiX workflow after the UI edits: pending.
+
+## Immediate next steps
+
+1. Separate Mesh inspection from Setup/Solve assignment controls without changing face IDs or solver data.
+2. Make Results a clean post-processing workspace with no setup controls.
+3. Review stage status logic for incomplete or overlapping load/support assignments.
+4. Run CI and ask the user to inspect the app in a browser with representative screenshots.
+5. Do not merge PR #13 until visual and workflow verification is complete.
+6. Once the UI is satisfactory, begin the separate material-reduction research phase; do not implement an optimizer before documenting and reviewing the technical decision.
+
+
+## Follow-up increment — Mesh and Setup separation
+
+- Mesh stage now presents the model/mesh inspection viewport and display controls without pressure, face-assignment, or fixed-support controls.
+- Setup and Solve stages retain pressure, face selection, and support assignment controls.
+- Plotly face-selection events are ignored while Mesh is active, so browsing the mesh does not mutate load-face assignments.
+- Existing session-state values are retained when switching stages; no setup selections are deleted by navigation.
+- CI should be checked for the latest code commits. Local runtime and browser verification remain outstanding.
+
+
+## Follow-up increment — Independent Results workspace
+
+- Extracted the structural post-processing view into render_results_workspace().
+- Results now renders independently of the STEP upload and shared model/setup viewport block, using the persisted solver summary and solver output directory.
+- Added a clear empty state when no completed solve is available.
+- Workflow status now distinguishes imported geometry and flags overlapping pressure/support face assignments rather than marking setup as ready.
+- Preserved FRD parsing, contour plotting, deformation display scale, peak-stress reporting, and percentile summaries.
+- GitHub Actions for the preceding Mesh/Setup increment was shown as passing in the user's PR screenshot. CI for these latest Results changes still needs confirmation.
+- Browser verification and a fresh end-to-end local solve remain pending.
+
+
+## Follow-up increment — Setup editing and Solve review
+
+- Setup is now the only stage that renders pressure input, load-face selection, and fixed-support selection.
+- Solve reads the persisted setup values and presents a read-only summary of material, pressure, loaded-face count, and supported-face count before the explicit CalculiX run button.
+- Plotly face-selection events are accepted only in Setup, preventing edits while reviewing/running the solve.
+- No solver inputs, engineering calculations, units, or material definitions were changed.
+- GitHub Actions for the Results workspace increment was shown passing in the user's screenshot. CI for this Setup/Solve change is pending.
+- Browser verification and a fresh end-to-end local solve remain pending.
+
+
+## Follow-up increment — Contextual project settings and assignment review
+
+- Project settings are now stage-specific: target element size is editable in Geometry and material is editable in Setup; the chosen values are displayed read-only in other stages.
+- Added a Setup assignment review with pressure-face count, support-face count, overlap count, and concise face labels.
+- Setup now communicates whether assignments are complete, incomplete, or invalid because of overlap.
+- Confirmed source no longer renders the face-assignment multiselects in Solve; face picking remains enabled only in Setup.
+- GitHub Actions for the prior Setup/Solve increment was shown passing in the user's screenshot. CI for these latest changes remains to be checked.
+- Browser walkthrough and end-to-end local solver verification remain pending.
+
+
+## Follow-up increment — Geometry-only model replacement
+
+- Disabled STEP replacement outside Geometry to prevent accidental model changes while setting up or solving.
+- Persisted the uploaded STEP bytes and filename in Streamlit session state so Mesh, Setup, and Solve can continue using the same imported model when the uploader is disabled.
+- A new model upload clears mesh, face assignments, and prior solver outputs before the new model is processed.
+- CI for these latest commits is pending; browser testing is still required to confirm uploader persistence and stage transitions in the deployed Streamlit runtime.
+
+
+## Follow-up increment — Viewport assignment-state palette
+
+- Extended `build_face_figure()` with optional fixed-support face IDs while preserving existing callers.
+- Surface geometry and selectable face markers now use a consistent assignment palette: amber for pressure-loaded faces, green for fixed supports, and blue-grey for unassigned faces.
+- Added explicit legend entries for all three assignment states; individual CAD surface traces no longer clutter the legend.
+- Setup and Solve pass the current pressure/support assignments to the viewport. Mesh remains neutral and does not display setup assignments.
+- Added regression coverage for the three face states and updated existing selected-face colour assertions.
+- The preceding model-persistence CI run `52082058970` completed successfully, including the regression suite. CI for the new viewport palette commits is still pending.
+- Browser verification remains outstanding.
+
+
+## CI correction — Viewport palette test
+
+- GitHub Actions run `52082272758` failed in the new viewport test only; 99 other tests passed.
+- Failure cause: the test looked up mesh trace names using untruncated face IDs, while `build_face_figure()` intentionally names face traces using the first eight characters of each ID.
+- Corrected the test expectations to use the existing truncated trace-name contract. No production viewport code was changed in this correction.
+- Commit: `2ec6aa0`.
+- CI for the correction has not yet appeared in the workflow-run listing. Browser verification remains pending.
+
+
+## CI correction — Explicit assignment legend visibility
+
+- Follow-up run `52082613590` confirmed the trace-name test correction, but the same new test then failed because Plotly legend traces had `showlegend=None` rather than an explicit true value.
+- Updated the three assignment-state legend traces to set `showlegend=True` explicitly. This makes the intended legend behavior deterministic instead of relying on Plotly defaults.
+- Production fix: `6a299ab`.
+- CI for this fix is pending. No browser verification has been performed yet.
+
+
+## CI result and viewport colour consistency
+
+- GitHub Actions run `52082835434` completed successfully: both pull-request and push checks passed for the explicit legend fix (`6a299ab`).
+- Follow-up visual consistency fix aligns unassigned face marker colour (`#8aa6c1`) with unassigned CAD surface and legend colour. Previously markers used a darker blue-grey (`#4f789d`).
+- Updated the viewport regression test to assert the unified palette.
+- Commits: `f31c733` (renderer) and `74193fe` (test).
+- CI for this final colour-consistency increment is pending. Browser verification remains outstanding.
+
+
+## Follow-up increment — Stage-specific viewport context
+
+- Confirmed the renderer-only colour commit failed because its test still expected the previous marker colour; the immediately following test update corrected the expectation and both checks passed in run `52083098129`.
+- Added `show_assignment_legend` to `build_face_figure()`, defaulting to true to preserve existing callers.
+- App now shows the assignment legend only in Setup and Solve. Mesh remains neutral and no longer displays a legend for assignments that are hidden in that stage.
+- Added stage-specific workspace headings and short guidance for Mesh inspection, Simulation setup, and Analysis review.
+- Added regression coverage asserting the assignment legend is absent when disabled.
+- Commits: `d487ee1` (renderer), `131c32a` (app context), `05b30ee` (test).
+- CI for the current increment and browser verification remain pending.
+
+
+## Follow-up increment — Geometry-only prerequisites
+
+- Confirmed stage-specific viewport increment passed GitHub Actions run `52083435742`: both pull-request and push checks succeeded.
+- Corrected downstream stage behavior: STEP inspection and mesh generation now run only in Geometry. Mesh, Setup, and Solve no longer fall back to the Geometry import/mesh-generation UI when a mesh is missing.
+- Added explicit prerequisite guidance when a downstream workspace is opened without an imported STEP model or generated mesh.
+- Results remains independent and retains its own no-results empty state.
+- Commits: `8e23b66`, `6de3409`, `2b68084`.
+- CI for the prerequisite-flow change is pending. Browser verification remains outstanding.
+
+
+## Verification update — Geometry-only prerequisites
+
+- User supplied a PR #13 screenshot showing **All checks have passed**, with successful pull-request and push test jobs and no conflicts with `main`.
+- Confirmed the corresponding GitHub Actions run `52083723691` completed with conclusion `success`.
+- The Geometry-only prerequisite change is therefore CI-verified. The preceding stage-specific viewport change was also CI-verified by run `52083435742`.
+- Updated `GOALS.md`: marked the application hierarchy, five-stage navigation, interactive stage navigation, and empty-state guidance as implemented; moved the current focus from Phase 2 to Phase 3 (Geometry and mesh workspace).
+- Still outstanding: real-browser walkthrough and local end-to-end STEP-to-CalculiX verification. CI success does not establish visual correctness or runtime workflow behaviour.

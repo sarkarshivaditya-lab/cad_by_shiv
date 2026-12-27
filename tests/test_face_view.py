@@ -89,10 +89,10 @@ def test_build_face_figure_highlights_selected_face_and_can_add_mesh_edges():
         points, surfaces, manifest, ["face-a"],
         show_mesh_edges=True, surface_opacity=0.5,
     )
-    assert figure.data[0].color == "#f28e2b"
+    assert figure.data[0].color == "#e58a2b"
     assert figure.data[0].opacity == 0.5
     assert figure.data[1].name == "Surface mesh edges"
-    assert figure.data[-1].marker.color[0] == "#e4572e"
+    assert figure.data[-1].marker.color[0] == "#e58a2b"
 
 def test_selected_face_ids_from_event_uses_point_index_when_customdata_missing():
     event = {
@@ -207,3 +207,52 @@ def test_pressure_arrow_geometry_scales_with_pressure_magnitude():
     assert medium_length > high_length
     assert extreme_length > medium_length
 
+
+
+def test_build_face_figure_distinguishes_pressure_support_and_unassigned_faces():
+    from cadshiv.face_view import build_face_figure
+
+    points = np.array([
+        [0, 0, 0], [1, 0, 0], [0, 1, 0],
+        [0, 0, 1], [1, 0, 1], [0, 1, 1],
+        [0, 0, 2], [1, 0, 2], [0, 1, 2],
+    ], dtype=float)
+    surfaces = {
+        "pressure-face": np.array([[0, 1, 2]]),
+        "support-face": np.array([[3, 4, 5]]),
+        "free-face": np.array([[6, 7, 8]]),
+    }
+    manifest = {"faces": [
+        {"face_id": "pressure-face", "centre_of_mass": [1 / 3, 1 / 3, 0],
+         "surface_type": "Plane", "area": 0.5},
+        {"face_id": "support-face", "centre_of_mass": [1 / 3, 1 / 3, 1],
+         "surface_type": "Plane", "area": 0.5},
+        {"face_id": "free-face", "centre_of_mass": [1 / 3, 1 / 3, 2],
+         "surface_type": "Plane", "area": 0.5},
+    ]}
+
+    figure = build_face_figure(
+        points,
+        surfaces,
+        manifest,
+        ["pressure-face"],
+        support_face_ids=["support-face"],
+    )
+
+    surfaces_by_name = {trace.name: trace for trace in figure.data if trace.type == "mesh3d"}
+    assert surfaces_by_name["Face pressure"].color == "#e58a2b"
+    assert surfaces_by_name["Face support-"].color == "#2a9d78"
+    assert surfaces_by_name["Face free-fac"].color == "#8aa6c1"
+    marker = figure.data[-1]
+    assert list(marker.marker.color) == ["#e58a2b", "#2a9d78", "#8aa6c1"]
+    legend_names = {trace.name for trace in figure.data if trace.showlegend}
+    assert {"Pressure faces", "Fixed supports", "Unassigned faces"} <= legend_names
+
+    mesh_view = build_face_figure(
+        points,
+        surfaces,
+        manifest,
+        show_assignment_legend=False,
+    )
+    mesh_legend_names = {trace.name for trace in mesh_view.data if trace.showlegend}
+    assert not {"Pressure faces", "Fixed supports", "Unassigned faces"} & mesh_legend_names
