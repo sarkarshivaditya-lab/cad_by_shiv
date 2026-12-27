@@ -73,11 +73,11 @@ def test_runner_progressively_reduces_volume_and_returns_solved_final_state(
 
     assert solved == [
         {1, 2, 3, 4},
-        {1, 2, 3},
-        {1, 2},
+        {1, 2, 4},
+        {1, 4},
     ]
-    assert result.active_elements == frozenset({1, 2})
-    assert result.inactive_elements == frozenset({3, 4})
+    assert result.active_elements == frozenset({1, 4})
+    assert result.inactive_elements == frozenset({2, 3})
     assert result.final_volume_fraction == pytest.approx(0.5)
     assert result.converged is True
     assert result.final_frd_path.name == "i3.frd"
