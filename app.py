@@ -223,15 +223,43 @@ st.set_page_config(
 
 materials = load_materials(ROOT / "config" / "materials.json")
 
+# Durable project values must not share keys with widgets that disappear when
+# the user changes workspace. Streamlit cleans up state for unrendered widgets.
+if "cad_pressure_face_ids" not in st.session_state:
+    st.session_state["cad_pressure_face_ids"] = list(st.session_state.get("cad_selected_face_ids", []))
+if "cad_fixed_face_ids" not in st.session_state:
+    st.session_state["cad_fixed_face_ids"] = list(st.session_state.get("cad_support_face_ids", []))
+if "cad_material_value" not in st.session_state:
+    st.session_state["cad_material_value"] = st.session_state.get("cad_material", list(materials)[0])
+if "cad_pressure_value" not in st.session_state:
+    st.session_state["cad_pressure_value"] = float(st.session_state.get("cad_pressure_mpa", 0.1))
+
+def _save_pressure_faces() -> None:
+    st.session_state["cad_pressure_face_ids"] = list(
+        st.session_state.get("cad_pressure_face_widget", [])
+    )
+
+def _save_fixed_faces() -> None:
+    st.session_state["cad_fixed_face_ids"] = list(
+        st.session_state.get("cad_fixed_face_widget", [])
+    )
+
+def _save_material() -> None:
+    st.session_state["cad_material_value"] = st.session_state["cad_material_widget"]
+
+def _save_pressure() -> None:
+    st.session_state["cad_pressure_value"] = float(st.session_state["cad_pressure_widget"])
+
 def workflow_state() -> tuple[str, list[tuple[str, str]]]:
     """Return a user-facing workflow stage and compact stage statuses."""
     has_model = bool(st.session_state.get("cad_upload_hash"))
     has_mesh = "cad_manifest" in st.session_state
-    has_load = bool(st.session_state.get("cad_selected_face_ids"))
-    support_ids = st.session_state.get("cad_support_face_ids", [])
+    pressure_ids = st.session_state.get("cad_pressure_face_ids", [])
+    has_load = bool(pressure_ids)
+    support_ids = st.session_state.get("cad_fixed_face_ids", [])
     has_support = bool(support_ids)
     has_results = st.session_state.get("cad_last_summary") is not None
-    assignments_overlap = bool(set(st.session_state.get("cad_selected_face_ids", [])) & set(support_ids))
+    assignments_overlap = bool(set(pressure_ids) & set(support_ids))
     setup_ready = has_load and has_support and not assignments_overlap
     stages = [
         ("Geometry", "Imported" if has_model else "Awaiting STEP"),
@@ -294,12 +322,15 @@ with st.sidebar:
     else:
         element_size = float(st.session_state.get("cad_element_size", 5.0))
         st.caption(f"Target element size: {element_size:g} model units")
-    if "cad_material" not in st.session_state:
-        st.session_state["cad_material"] = list(materials)[0]
     if workflow_stage == "Setup":
-        material = st.selectbox("Material", list(materials), key="cad_material")
+        st.session_state["cad_material_widget"] = st.session_state["cad_material_value"]
+        material = st.selectbox(
+            "Material", list(materials), key="cad_material_widget",
+            on_change=_save_material,
+        )
+        st.session_state["cad_material_value"] = material
     else:
-        material = st.session_state["cad_material"]
+        material = st.session_state["cad_material_value"]
         st.caption(f"Material: {material}")
     st.caption(materials[material].description)
     st.divider()
@@ -345,6 +376,8 @@ if upload is not None and workflow_stage == "Geometry":
             "cad_mesh_counts",
             "cad_selected_face_ids",
             "cad_support_face_ids",
+            "cad_pressure_face_ids",
+            "cad_fixed_face_ids",
             "cad_camera_revision",
             "cad_mesh_bytes",
             "cad_manifest_bytes",
@@ -392,6 +425,9 @@ if workflow_stage != "Results" and st.session_state.get("cad_upload_bytes"):
                     st.session_state["cad_manifest_bytes"] = face_manifest_path(mesh_path).read_bytes()
                     st.session_state["cad_selected_face_ids"] = []
                     st.session_state["cad_support_face_ids"] = []
+                    st.session_state["cad_pressure_face_ids"] = []
+                    st.session_state["cad_fixed_face_ids"] = []
+                    st.session_state["cad_pressure_value"] = 0.1
                     # A newly generated mesh invalidates any result from the prior mesh.
                     st.session_state.pop("cad_last_summary", None)
                     st.session_state.pop("cad_last_solver_dir", None)
@@ -410,11 +446,11 @@ if workflow_stage != "Results" and st.session_state.get("cad_upload_bytes"):
             manifest = st.session_state["cad_manifest"]
             faces = manifest["faces"]
             face_by_id = {str(face["face_id"]): face for face in faces}
-            selected_ids = st.session_state.get("cad_selected_face_ids", [])
-            support_ids = st.session_state.get("cad_support_face_ids", [])
+            selected_ids = list(st.session_state.get("cad_pressure_face_ids", []))
+            support_ids = list(st.session_state.get("cad_fixed_face_ids", []))
             if workflow_stage == "Mesh":
                 selected_ids = []
-            pressure_mpa = float(st.session_state.get("cad_pressure_mpa", 0.1))
+            pressure_mpa = float(st.session_state.get("cad_pressure_value", 0.1))
             show_pressure_arrows = workflow_stage == "Setup" and bool(selected_ids)
 
             st.divider()
@@ -453,14 +489,16 @@ if workflow_stage != "Results" and st.session_state.get("cad_upload_bytes"):
                 if workflow_stage == "Setup":
                     st.divider()
                     st.markdown("#### Pressure load")
+                    st.session_state["cad_pressure_widget"] = pressure_mpa
                     pressure_mpa = st.number_input(
                         "Pressure (MPa)",
                         min_value=0.000001,
-                        value=0.1,
                         format="%.6g",
-                        key="cad_pressure_mpa",
+                        key="cad_pressure_widget",
+                        on_change=_save_pressure,
                         help="Positive pressure acts inward on the selected exterior CAD faces.",
                     )
+                    st.session_state["cad_pressure_value"] = float(pressure_mpa)
                     show_pressure_arrows = st.checkbox(
                         "Show pressure direction",
                         value=True,
@@ -495,7 +533,8 @@ if workflow_stage != "Results" and st.session_state.get("cad_upload_bytes"):
                 picked = selected_face_ids_from_event(event, marker_face_ids)
                 if workflow_stage == "Setup" and picked:
                     valid_picked = [face_id for face_id in picked if face_id in face_by_id]
-                    st.session_state["cad_selected_face_ids"] = list(dict.fromkeys(valid_picked))
+                    st.session_state["cad_pressure_face_ids"] = list(dict.fromkeys(valid_picked))
+                    st.session_state["cad_pressure_face_widget"] = list(st.session_state["cad_pressure_face_ids"])
                 st.caption(
                     "Drag to orbit · Scroll to zoom · Right-drag to pan · "
                     "Lasso or box-select face markers"
@@ -512,18 +551,22 @@ if workflow_stage != "Results" and st.session_state.get("cad_upload_bytes"):
                         )
                         for face in faces
                     }
+                    st.session_state["cad_pressure_face_widget"] = list(selected_ids)
                     selected_ids = st.multiselect(
                         "Selected faces",
                         options=options,
                         format_func=lambda face_id: labels[face_id],
-                        key="cad_selected_face_ids",
+                        key="cad_pressure_face_widget",
+                        on_change=_save_pressure_faces,
                         help="Select markers in the viewport or choose faces from this list.",
                     )
+                    st.session_state["cad_pressure_face_ids"] = list(selected_ids)
                     selected_area = sum(float(face_by_id[face_id]["area"]) for face_id in selected_ids)
                     st.metric("Selected faces", len(selected_ids))
                     st.metric("Selected area", f"{selected_area:,.4g} model units²")
                     if st.button("Clear selection", key="clear_cad_face_selection"):
-                        st.session_state["cad_selected_face_ids"] = []
+                        st.session_state["cad_pressure_face_ids"] = []
+                        st.session_state["cad_pressure_face_widget"] = []
                         st.rerun()
 
                     if selected_ids:
@@ -538,12 +581,15 @@ if workflow_stage != "Results" and st.session_state.get("cad_upload_bytes"):
                     st.divider()
                     st.markdown("#### Fixed supports")
                     st.caption("Fully constrains UX, UY and UZ on the selected faces.")
+                    st.session_state["cad_fixed_face_widget"] = list(support_ids)
                     support_ids = st.multiselect(
                         "Supported faces",
                         options=options,
                         format_func=lambda face_id: labels[face_id],
-                        key="cad_support_face_ids",
+                        key="cad_fixed_face_widget",
+                        on_change=_save_fixed_faces,
                     )
+                    st.session_state["cad_fixed_face_ids"] = list(support_ids)
                     if support_ids:
                         NamedFixedSupport(tuple(support_ids))
                     else:
