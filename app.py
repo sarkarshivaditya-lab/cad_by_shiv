@@ -404,16 +404,20 @@ st.warning(
     "Results are not an engineering safety certification."
 )
 
-upload = st.file_uploader(
-    "Import CAD geometry",
-    type=["step", "stp"],
-    disabled=workflow_stage != "Geometry",
-    help="Model replacement is available in the Geometry workspace.",
-)
-if upload is not None:
-    st.caption(f"Active STEP model: {upload.name}")
-elif st.session_state.get("cad_upload_hash"):
-    st.caption("A STEP model is already loaded in this project.")
+with st.container(key="geometry-import-panel"):
+    upload = st.file_uploader(
+        "Import CAD geometry",
+        type=["step", "stp"],
+        disabled=workflow_stage != "Geometry",
+        help="Model replacement is available in the Geometry workspace.",
+    )
+    if upload is not None:
+        st.caption(f"Active STEP model: {upload.name}")
+    elif st.session_state.get("cad_upload_hash"):
+        st.caption("A STEP model is already loaded in this project.")
+
+    elif workflow_stage == "Geometry":
+        st.info("Import a STEP model to begin. Geometry inspection will appear here.")
 
 if workflow_stage in ("Mesh", "Setup", "Solve") and not st.session_state.get("cad_upload_bytes"):
     st.info("No STEP model is loaded. Open the Geometry workspace to import a CAD model.")
@@ -456,37 +460,38 @@ if workflow_stage != "Results" and st.session_state.get("cad_upload_bytes"):
             step = Path(folder) / Path(upload_name).name
             step.write_bytes(upload_bytes)
             try:
-                info = inspect_step_isolated(step)
-                st.subheader("Geometry overview")
-                metrics = st.columns(3)
-                metrics[0].metric("Solid bodies", info["solid_count"])
-                metrics[1].metric("CAD surfaces", info["surface_count"])
-                metrics[2].metric("Volume", f"{info['volume']:,.4g} model units³")
-                render_geometry_summary(info)
+                with st.container(key="geometry-overview-panel"):
+                    info = inspect_step_isolated(step)
+                    st.subheader("Geometry overview")
+                    metrics = st.columns(3)
+                    metrics[0].metric("Solid bodies", info["solid_count"])
+                    metrics[1].metric("CAD surfaces", info["surface_count"])
+                    metrics[2].metric("Volume", f"{info['volume']:,.4g} model units³")
+                    render_geometry_summary(info)
 
-                if st.button(
-                    "Generate tetrahedral mesh",
-                    type="primary",
-                    key="generate_cad_mesh",
-                ):
-                    mesh_path = Path(folder) / "component.msh"
-                    counts = generate_mesh_isolated(step, mesh_path, float(element_size))
-                    manifest = load_face_manifest(face_manifest_path(mesh_path))
-                    mesh = meshio.read(mesh_path)
-                    st.session_state["cad_points"] = np.asarray(mesh.points[:, :3], dtype=float)
-                    st.session_state["cad_surfaces"] = extract_face_surfaces(mesh, manifest)
-                    st.session_state["cad_manifest"] = manifest
-                    st.session_state["cad_mesh_counts"] = counts
-                    st.session_state["cad_mesh_bytes"] = mesh_path.read_bytes()
-                    st.session_state["cad_manifest_bytes"] = face_manifest_path(mesh_path).read_bytes()
-                    st.session_state["cad_selected_face_ids"] = []
-                    st.session_state["cad_support_face_ids"] = []
-                    st.session_state["cad_pressure_face_ids"] = []
-                    st.session_state["cad_fixed_face_ids"] = []
-                    st.session_state["cad_pressure_value"] = 0.1
-                    # A newly generated mesh invalidates any result from the prior mesh.
-                    st.session_state.pop("cad_last_summary", None)
-                    st.session_state.pop("cad_last_solver_dir", None)
+                    if st.button(
+                        "Generate tetrahedral mesh",
+                        type="primary",
+                        key="generate_cad_mesh",
+                    ):
+                        mesh_path = Path(folder) / "component.msh"
+                        counts = generate_mesh_isolated(step, mesh_path, float(element_size))
+                        manifest = load_face_manifest(face_manifest_path(mesh_path))
+                        mesh = meshio.read(mesh_path)
+                        st.session_state["cad_points"] = np.asarray(mesh.points[:, :3], dtype=float)
+                        st.session_state["cad_surfaces"] = extract_face_surfaces(mesh, manifest)
+                        st.session_state["cad_manifest"] = manifest
+                        st.session_state["cad_mesh_counts"] = counts
+                        st.session_state["cad_mesh_bytes"] = mesh_path.read_bytes()
+                        st.session_state["cad_manifest_bytes"] = face_manifest_path(mesh_path).read_bytes()
+                        st.session_state["cad_selected_face_ids"] = []
+                        st.session_state["cad_support_face_ids"] = []
+                        st.session_state["cad_pressure_face_ids"] = []
+                        st.session_state["cad_fixed_face_ids"] = []
+                        st.session_state["cad_pressure_value"] = 0.1
+                        # A newly generated mesh invalidates any result from the prior mesh.
+                        st.session_state.pop("cad_last_summary", None)
+                        st.session_state.pop("cad_last_solver_dir", None)
             except Exception as exc:  # noqa: BLE001
                 st.error(f"CAD processing failed: {exc}")
 

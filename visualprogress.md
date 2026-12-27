@@ -313,7 +313,7 @@ Update this section as work is completed. Keep completed, in-progress, and not-y
 - [x] Navigation change documented in `HANDOVER_PRESENTATION_ONLY_UI.md`.
 
 ### Stage-specific polish
-- [ ] Geometry: visual refinement and loaded-model browser verification.
+- [x] Geometry: import/empty/overview presentation and loaded STEP browser verification (pre-mesh viewport remains outside the existing workflow).
 - [ ] Mesh: visual refinement and populated-mesh browser verification.
 - [ ] Setup: visual refinement and actual load/support state verification.
 - [ ] Solve: readiness, running, success, and failure state verification.
@@ -337,3 +337,15 @@ For each work session, append:
 ## 8. Decision rule
 
 When choosing between a more decorative design and a clearer engineering interface, choose clarity. When a visual improvement risks changing an interaction or numerical behaviour, preserve behaviour and find another presentation approach. When the real state has not been inspected, mark it unverified rather than assuming it works.
+
+
+### 2026-12-27 — Geometry presentation pass
+
+- **Commit:** pending at time of note; see the branch history for the published commit.
+- **Area:** Geometry import and geometry overview.
+- **Changes:** Added an explicit empty-state message inside a named import container; gave the STEP dropzone a neutral graphite treatment; grouped loaded-model geometry metrics in a named overview panel; applied restrained metric surfaces and compact metric typography; neutralised informational alert styling so it no longer reads as a blue dashboard callout.
+- **Preserved:** STEP/STP upload rules, file replacement behaviour, geometry inspection worker, geometry metrics, bounding-box calculations, element-size setting, mesh-generation button and all mesh-generation/state-reset operations. No FEA or geometry algorithms changed.
+- **Browser verification:** Uploaded a generated STEP box model (40 × 20 × 10 model units) in Chromium. The UI reported 1 solid body, 6 CAD surfaces, volume 8,000 model units³ and extents 40 × 20 × 10. The import and overview containers rendered; all six metric widgets were present. No horizontal overflow at 1440px or 768px.
+- **App/test verification:** Ruff `--select F,I` passed. Full suite: 123 passed, one existing PyVista future warning. Streamlit AppTest verified Geometry empty state and all five stage selectors without exceptions.
+- **Known limitation:** The current Geometry stage does not render a 3D preview before mesh generation. This pass intentionally did not add a new preview or alter the existing workflow; the existing mesh/face viewport remains in its current later-stage location.
+- **Next:** Start the Mesh stage visual pass. Inspect a generated mesh in the browser, then refine mesh statistics, quality diagnostics, and viewport/control hierarchy.

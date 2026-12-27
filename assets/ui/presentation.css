@@ -146,3 +146,59 @@
   outline: 2px solid rgba(220, 225, 230, 0.48);
   outline-offset: 2px;
 }
+
+
+/* Geometry workspace: restrained import and model-summary surfaces. */
+[data-testid="stMainBlockContainer"] [data-testid="stAlertContentInfo"] {
+  background: #252a2f;
+  border: 1px solid #3a4249;
+  border-left: 3px solid #858d95;
+  border-radius: 5px;
+  color: #d5d9dd;
+}
+[data-testid="stMainBlockContainer"] [data-testid="stAlertContentInfo"] p {
+  color: #d5d9dd;
+}
+[data-testid="stMainBlockContainer"] [data-testid="stAlertContentWarning"] {
+  border-radius: 5px;
+}
+[data-testid="stMainBlockContainer"] [data-testid="stAlertContentWarning"] p {
+  font-size: 0.88rem;
+}
+[data-testid="stMainBlockContainer"] .st-key-geometry-import-panel {
+  padding: 0.2rem 0 0.15rem;
+}
+[data-testid="stMainBlockContainer"] .st-key-geometry-import-panel [data-testid="stFileUploaderDropzone"] {
+  background: #191d21;
+  border: 1px dashed #59616a;
+  border-radius: 6px;
+  min-height: 4.25rem;
+}
+[data-testid="stMainBlockContainer"] .st-key-geometry-import-panel [data-testid="stFileUploaderDropzone"]:hover {
+  border-color: #aeb5bc;
+  background: #20252a;
+}
+[data-testid="stMainBlockContainer"] .st-key-geometry-overview-panel {
+  margin-top: 1rem;
+  padding: 1.15rem 1.25rem 1.25rem;
+  background: #191d21;
+  border: 1px solid #353c43;
+  border-radius: 7px;
+}
+[data-testid="stMainBlockContainer"] .st-key-geometry-overview-panel [data-testid="stMetric"] {
+  padding: 0.65rem 0.75rem;
+  background: #22272c;
+  border: 1px solid #343b42;
+  border-radius: 5px;
+}
+[data-testid="stMainBlockContainer"] .st-key-geometry-overview-panel [data-testid="stMetricLabel"] p {
+  color: #aeb5bc;
+  font-size: 0.76rem;
+}
+[data-testid="stMainBlockContainer"] .st-key-geometry-overview-panel [data-testid="stMetricValue"] {
+  font-size: 1.35rem;
+  font-weight: 620;
+}
+[data-testid="stMainBlockContainer"] .st-key-geometry-overview-panel button[kind="primary"] {
+  margin-top: 0.65rem;
+}
