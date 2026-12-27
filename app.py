@@ -199,29 +199,7 @@ with st.sidebar:
     st.title("CAD by Shiv")
     st.caption("STRUCTURAL ANALYSIS")
     st.divider()
-    st.subheader("Project settings")
     detected_stage, stage_status = workflow_state()
-    if detected_stage == "Geometry":
-        element_size = st.number_input(
-            "Target element size",
-            min_value=0.1,
-            max_value=100.0,
-            value=5.0,
-            step=0.5,
-            help="Specified in the imported STEP model's units.",
-        )
-    else:
-        element_size = float(st.session_state.get("cad_element_size", 5.0))
-        st.caption(f"Target element size: {element_size:g} model units")
-    if "cad_material" not in st.session_state:
-        st.session_state["cad_material"] = list(materials)[0]
-    if detected_stage == "Setup":
-        material = st.selectbox("Material", list(materials), key="cad_material")
-    else:
-        material = st.session_state["cad_material"]
-        st.caption(f"Material: {material}")
-    st.caption(materials[material].description)
-    st.divider()
     st.caption("WORKFLOW")
     stage_names = ["Geometry", "Mesh", "Setup", "Solve", "Results"]
     workflow_stage = st.radio(
@@ -231,14 +209,36 @@ with st.sidebar:
         key="cad_workflow_stage",
         label_visibility="collapsed",
     )
-    active_stage = workflow_stage
     st.caption("STAGE STATUS")
     for stage_name, status in stage_status:
         marker = "●" if status in ("Ready", "Completed", "Available", "Imported") else "○"
-        if stage_name == active_stage:
+        if stage_name == workflow_stage:
             st.markdown(f"**{marker} {stage_name}** · {status}")
         else:
             st.markdown(f"{marker} {stage_name} · {status}")
+    st.divider()
+    st.subheader("Project settings")
+    if workflow_stage == "Geometry":
+        element_size = st.number_input(
+            "Target element size",
+            min_value=0.1,
+            max_value=100.0,
+            value=5.0,
+            step=0.5,
+            key="cad_element_size",
+            help="Specified in the imported STEP model's units.",
+        )
+    else:
+        element_size = float(st.session_state.get("cad_element_size", 5.0))
+        st.caption(f"Target element size: {element_size:g} model units")
+    if "cad_material" not in st.session_state:
+        st.session_state["cad_material"] = list(materials)[0]
+    if workflow_stage == "Setup":
+        material = st.selectbox("Material", list(materials), key="cad_material")
+    else:
+        material = st.session_state["cad_material"]
+        st.caption(f"Material: {material}")
+    st.caption(materials[material].description)
     st.divider()
     st.caption("Model units are taken from the imported STEP file only after user verification.")
 
