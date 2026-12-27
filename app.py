@@ -534,7 +534,8 @@ if workflow_stage != "Results" and st.session_state.get("cad_upload_bytes"):
                 if workflow_stage == "Setup" and picked:
                     valid_picked = [face_id for face_id in picked if face_id in face_by_id]
                     st.session_state["cad_pressure_face_ids"] = list(dict.fromkeys(valid_picked))
-                    st.session_state["cad_pressure_face_widget"] = list(st.session_state["cad_pressure_face_ids"])
+                    selected_ids = list(st.session_state["cad_pressure_face_ids"])
+                    st.session_state["cad_pressure_face_widget"] = selected_ids
                 st.caption(
                     "Drag to orbit · Scroll to zoom · Right-drag to pan · "
                     "Lasso or box-select face markers"
