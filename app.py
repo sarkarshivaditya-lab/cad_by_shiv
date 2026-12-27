@@ -268,16 +268,17 @@ elif st.session_state.get("cad_upload_hash"):
 if workflow_stage == "Results":
     render_results_workspace()
 
-if upload and workflow_stage != "Results":
-    upload_bytes = upload.getvalue()
-    upload_hash = hashlib.sha256(upload_bytes).hexdigest()
-    if st.session_state.get("cad_upload_hash") != upload_hash:
+if upload is not None and workflow_stage == "Geometry":
+    incoming_bytes = upload.getvalue()
+    incoming_hash = hashlib.sha256(incoming_bytes).hexdigest()
+    if st.session_state.get("cad_upload_hash") != incoming_hash:
         for key in (
             "cad_points",
             "cad_surfaces",
             "cad_manifest",
             "cad_mesh_counts",
             "cad_selected_face_ids",
+            "cad_support_face_ids",
             "cad_camera_revision",
             "cad_mesh_bytes",
             "cad_manifest_bytes",
@@ -285,11 +286,18 @@ if upload and workflow_stage != "Results":
             "cad_last_summary",
         ):
             st.session_state.pop(key, None)
-        st.session_state["cad_upload_hash"] = upload_hash
+        st.session_state["cad_upload_hash"] = incoming_hash
+    st.session_state["cad_upload_bytes"] = incoming_bytes
+    st.session_state["cad_upload_name"] = upload.name
+
+if workflow_stage != "Results" and st.session_state.get("cad_upload_bytes"):
+    upload_bytes = st.session_state["cad_upload_bytes"]
+    upload_hash = st.session_state["cad_upload_hash"]
+    upload_name = st.session_state["cad_upload_name"]
 
     if workflow_stage == "Geometry" or "cad_manifest" not in st.session_state:
         with tempfile.TemporaryDirectory(prefix="cadshiv-") as folder:
-            step = Path(folder) / Path(upload.name).name
+            step = Path(folder) / Path(upload_name).name
             step.write_bytes(upload_bytes)
             try:
                 info = inspect_step_isolated(step)
