@@ -374,12 +374,44 @@ if upload:
                         "Maximum von Mises stress",
                         f"{summary.max_von_mises_stress_mpa:.6g} MPa",
                     )
-                st.download_button(
-                    "Download CalculiX input deck",
+                st.markdown("#### Download analysis files")
+                download_columns = st.columns(4)
+                download_columns[0].download_button(
+                    "Input deck (.inp)",
                     summary.deck_path.read_bytes(),
                     "component.inp",
                     mime="text/plain",
+                    key="download_success_inp",
+                    use_container_width=True,
                 )
+                download_columns[1].download_button(
+                    "Results (.frd)",
+                    summary.frd_path.read_bytes(),
+                    "component.frd",
+                    mime="application/octet-stream",
+                    key="download_success_frd",
+                    use_container_width=True,
+                )
+                dat_path = work / "component.dat"
+                if dat_path.is_file():
+                    download_columns[2].download_button(
+                        "Diagnostics (.dat)",
+                        dat_path.read_bytes(),
+                        "component.dat",
+                        mime="text/plain",
+                        key="download_success_dat",
+                        use_container_width=True,
+                    )
+                sta_path = work / "component.sta"
+                if sta_path.is_file():
+                    download_columns[3].download_button(
+                        "Solver status (.sta)",
+                        sta_path.read_bytes(),
+                        "component.sta",
+                        mime="text/plain",
+                        key="download_success_sta",
+                        use_container_width=True,
+                    )
                 st.warning(
                     "A successful solve and force-equilibrium check do not establish design safety. "
                     "Review mesh convergence, stress concentrations, material limits and boundary conditions."
