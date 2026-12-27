@@ -299,3 +299,11 @@ The stage selector is functional, but some downstream UI remains shared. In part
 - Confirmed source no longer renders the face-assignment multiselects in Solve; face picking remains enabled only in Setup.
 - GitHub Actions for the prior Setup/Solve increment was shown passing in the user's screenshot. CI for these latest changes remains to be checked.
 - Browser walkthrough and end-to-end local solver verification remain pending.
+
+
+## Follow-up increment — Geometry-only model replacement
+
+- Disabled STEP replacement outside Geometry to prevent accidental model changes while setting up or solving.
+- Persisted the uploaded STEP bytes and filename in Streamlit session state so Mesh, Setup, and Solve can continue using the same imported model when the uploader is disabled.
+- A new model upload clears mesh, face assignments, and prior solver outputs before the new model is processed.
+- CI for these latest commits is pending; browser testing is still required to confirm uploader persistence and stage transitions in the deployed Streamlit runtime.
