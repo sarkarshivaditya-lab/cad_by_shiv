@@ -21,8 +21,8 @@ from cadshiv.face_view import (
 from cadshiv.faces import face_manifest_path, load_face_manifest
 from cadshiv.inp import NamedFixedSupport, NamedSurfacePressure
 from cadshiv.optimization.runner import run_beso_optimization
-from cadshiv.results_view import build_result_figure
 from cadshiv.optimization.view import build_topology_figure
+from cadshiv.results_view import build_result_figure
 from cadshiv.workflow import run_named_face_static_analysis
 
 ROOT = Path(__file__).parent
@@ -264,7 +264,7 @@ st.set_page_config(
     page_title="CAD by Shiv | Structural FEA",
     page_icon="⬡",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="collapsed",
 )
 
 # Keep presentation styling separate from workflow, widget state, and solver code.
@@ -336,22 +336,24 @@ def workflow_state() -> tuple[str, list[tuple[str, str]]]:
     return current, stages
 
 
-with st.sidebar:
+detected_stage, stage_status = workflow_state()
+stage_names = ["Geometry", "Mesh", "Setup", "Solve", "Results"]
+current_stage = st.session_state.get("cad_workflow_stage", detected_stage)
+if current_stage not in stage_names:
+    current_stage = detected_stage
+
+brand_col, nav_col, settings_col, status_col = st.columns([1.45, 2.25, 1.0, 1.0])
+with brand_col:
     st.markdown("### CAD BY SHIV")
     st.caption("STRUCTURAL ANALYSIS")
-    st.divider()
-
-    detected_stage, stage_status = workflow_state()
-    st.caption("WORKFLOW")
-    stage_names = ["Geometry", "Mesh", "Setup", "Solve", "Results"]
-    workflow_stage = st.radio(
-        "Workspace",
+with nav_col:
+    workflow_stage = st.selectbox(
+        "WORKSPACE",
         stage_names,
-        index=stage_names.index(detected_stage),
+        index=stage_names.index(current_stage),
         key="cad_workflow_stage",
-        label_visibility="collapsed",
     )
-    st.divider()
+with settings_col, st.popover("Project settings"):
     st.caption("PROJECT SETTINGS")
     if workflow_stage == "Geometry":
         element_size = st.number_input(
@@ -378,8 +380,8 @@ with st.sidebar:
         material = st.session_state["cad_material_value"]
         st.caption(f"Material · {material}")
     st.caption(materials[material].description)
-
-    st.divider()
+    st.caption("Confirm STEP model units before assigning loads or interpreting results.")
+with status_col, st.popover("Stage status"):
     st.caption("STAGE STATUS")
     completed_statuses = {"Ready", "Completed", "Available", "Imported"}
     for stage_name, status in stage_status:
@@ -389,20 +391,13 @@ with st.sidebar:
             st.caption(status)
         else:
             st.caption(f"{marker} {stage_name} · {status}")
-    st.divider()
-    st.caption("Confirm STEP model units before assigning loads or interpreting results.")
 
-
-header_left, header_right = st.columns([3.4, 1])
-with header_left:
-    st.title("Structural analysis")
-    model_name = st.session_state.get("cad_upload_name")
-    if model_name:
-        st.caption(f"ACTIVE MODEL  /  {model_name}")
-    else:
-        st.caption("ENGINEERING WORKSPACE  /  STATIC FEA")
-with header_right:
-    st.markdown(f"**CURRENT STAGE**\n\n{workflow_stage.upper()}")
+st.title("Structural analysis")
+model_name = st.session_state.get("cad_upload_name")
+if model_name:
+    st.caption(f"ACTIVE MODEL  /  {model_name}")
+else:
+    st.caption("ENGINEERING WORKSPACE  /  STATIC FEA")
 st.divider()
 st.warning(
     "Engineering prototype. Confirm units, material data, loads, supports and mesh adequacy. "
