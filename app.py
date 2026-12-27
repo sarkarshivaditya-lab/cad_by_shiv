@@ -191,6 +191,20 @@ if upload:
         )
         viewport, controls = st.columns([2.35, 1], gap="large")
 
+        with controls:
+            st.markdown("#### Display")
+            view_a, view_b = st.columns(2)
+            show_face_ids = view_a.checkbox("Face IDs", value=False, key="show_face_ids")
+            show_mesh_edges = view_b.checkbox("Mesh edges", value=False, key="show_mesh_edges")
+            surface_opacity = st.slider(
+                "Surface opacity", 0.2, 1.0, 0.82, 0.05, key="surface_opacity"
+            )
+            if st.button("Reset view", key="reset_cad_camera", use_container_width=True):
+                st.session_state["cad_camera_revision"] = (
+                    st.session_state.get("cad_camera_revision", 0) + 1
+                )
+                st.rerun()
+
         with viewport:
             figure = build_face_figure(
                 st.session_state["cad_points"],
@@ -236,7 +250,8 @@ if upload:
                 )
                 st.rerun()
 
-            st.divider()
+        with controls:
+st.divider()
             st.markdown("#### Face selection")
             options = [str(face["face_id"]) for face in faces]
             labels = {
