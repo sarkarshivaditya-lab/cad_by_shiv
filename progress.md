@@ -344,3 +344,14 @@ The stage selector is functional, but some downstream UI remains shared. In part
 - Updated the viewport regression test to assert the unified palette.
 - Commits: `f31c733` (renderer) and `74193fe` (test).
 - CI for this final colour-consistency increment is pending. Browser verification remains outstanding.
+
+
+## Follow-up increment — Stage-specific viewport context
+
+- Confirmed the renderer-only colour commit failed because its test still expected the previous marker colour; the immediately following test update corrected the expectation and both checks passed in run `52083098129`.
+- Added `show_assignment_legend` to `build_face_figure()`, defaulting to true to preserve existing callers.
+- App now shows the assignment legend only in Setup and Solve. Mesh remains neutral and no longer displays a legend for assignments that are hidden in that stage.
+- Added stage-specific workspace headings and short guidance for Mesh inspection, Simulation setup, and Analysis review.
+- Added regression coverage asserting the assignment legend is absent when disabled.
+- Commits: `d487ee1` (renderer), `131c32a` (app context), `05b30ee` (test).
+- CI for the current increment and browser verification remain pending.
