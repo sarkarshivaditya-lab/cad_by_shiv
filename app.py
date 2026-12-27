@@ -304,7 +304,7 @@ if upload:
                 )
                 marker_face_ids = list(st.session_state["cad_surfaces"])
                 picked = selected_face_ids_from_event(event, marker_face_ids)
-                if picked:
+                if workflow_stage in ("Setup", "Solve") and picked:
                     valid_picked = [face_id for face_id in picked if face_id in face_by_id]
                     st.session_state["cad_selected_face_ids"] = list(dict.fromkeys(valid_picked))
                 st.caption(
