@@ -315,10 +315,11 @@ if upload and workflow_stage != "Results":
             faces = manifest["faces"]
             face_by_id = {str(face["face_id"]): face for face in faces}
             selected_ids = st.session_state.get("cad_selected_face_ids", [])
+            support_ids = st.session_state.get("cad_support_face_ids", [])
             if workflow_stage == "Mesh":
                 selected_ids = []
             pressure_mpa = float(st.session_state.get("cad_pressure_mpa", 0.1))
-            show_pressure_arrows = False
+            show_pressure_arrows = workflow_stage == "Setup" and bool(selected_ids)
 
             st.divider()
             st.subheader("Model workspace")
@@ -342,7 +343,7 @@ if upload and workflow_stage != "Results":
                     )
                     st.rerun()
 
-                if workflow_stage in ("Setup", "Solve"):
+                if workflow_stage == "Setup":
                     st.divider()
                     st.markdown("#### Pressure load")
                     pressure_mpa = st.number_input(
@@ -443,6 +444,13 @@ if upload and workflow_stage != "Results":
             if workflow_stage == "Solve":
                 st.subheader("Static analysis")
                 ready = bool(selected_ids and support_ids)
+                st.markdown("#### Analysis definition")
+                review = st.columns(4)
+                review[0].metric("Material", material)
+                review[1].metric("Pressure", f"{pressure_mpa:g} MPa")
+                review[2].metric("Loaded faces", len(selected_ids))
+                review[3].metric("Supported faces", len(support_ids))
+                st.caption("Setup is read-only in this stage. Return to Setup to change loads, supports, or material.")
                 if not selected_ids:
                     st.info("Assign a pressure load by selecting at least one CAD face.")
                 elif not support_ids:
