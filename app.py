@@ -265,6 +265,9 @@ if upload is not None:
 elif st.session_state.get("cad_upload_hash"):
     st.caption("A STEP model is already loaded in this project.")
 
+if workflow_stage != "Geometry" and not st.session_state.get("cad_upload_bytes"):
+    st.info("No STEP model is loaded. Open the Geometry workspace to import a CAD model.")
+
 if workflow_stage == "Results":
     render_results_workspace()
 
