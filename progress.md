@@ -259,3 +259,12 @@ The stage selector is functional, but some downstream UI remains shared. In part
 4. Run CI and ask the user to inspect the app in a browser with representative screenshots.
 5. Do not merge PR #13 until visual and workflow verification is complete.
 6. Once the UI is satisfactory, begin the separate material-reduction research phase; do not implement an optimizer before documenting and reviewing the technical decision.
+
+
+## Follow-up increment — Mesh and Setup separation
+
+- Mesh stage now presents the model/mesh inspection viewport and display controls without pressure, face-assignment, or fixed-support controls.
+- Setup and Solve stages retain pressure, face selection, and support assignment controls.
+- Plotly face-selection events are ignored while Mesh is active, so browsing the mesh does not mutate load-face assignments.
+- Existing session-state values are retained when switching stages; no setup selections are deleted by navigation.
+- CI should be checked for the latest code commits. Local runtime and browser verification remain outstanding.
