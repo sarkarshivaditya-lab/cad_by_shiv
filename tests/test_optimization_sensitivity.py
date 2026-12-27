@@ -32,7 +32,7 @@ def mesh():
 def test_adjacency_filter_averages_self_and_neighbors(mesh):
     neighborhoods = sensitivity_neighborhoods(mesh)
     values = filtered_sensitivities(
-        mesh, {1: 6.0, 2: 3.0, 3: 0.0}, {1, 2, 3}, neighborhoods=neighborhoods
+        mesh, {1: 1.0, 2: 0.5, 3: 0.0}, {1, 2, 3}, neighborhoods=neighborhoods
     )
     assert values[1] == pytest.approx(4.5)
     assert values[2] == pytest.approx(3.0)
@@ -41,7 +41,7 @@ def test_adjacency_filter_averages_self_and_neighbors(mesh):
 
 def test_temporal_filter_uses_equal_weight(mesh):
     values = filtered_sensitivities(
-        mesh, {1: 6.0, 2: 3.0, 3: 0.0}, {1, 2, 3},
+        mesh, {1: 1.0, 2: 0.5, 3: 0.0}, {1, 2, 3},
         previous={1: 2.0, 2: 2.0, 3: 2.0},
     )
     assert values[1] == pytest.approx(3.25)
