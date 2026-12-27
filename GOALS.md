@@ -110,7 +110,7 @@ The application must be reliable during a live demonstration, communicate its li
 - [x] Separate the solve action and solve status from unrelated setup controls.
 - [ ] Improve solving, success, and failure states.
 - [ ] Keep useful diagnostics available when a solve fails.
-- [ ] Present stress and displacement contours in a dedicated results workspace.
+- [x] Present stress and displacement contours in a dedicated results workspace.
 - [ ] Improve result-field selection and units.
 - [ ] Improve contour legend readability and range presentation.
 - [ ] Improve deformed-shape display and make amplification explicit as visual-only.
@@ -203,10 +203,10 @@ The application must be reliable during a live demonstration, communicate its li
 | 2026-12-27 | Initial V1 goals tracker created | UI/product polish prioritised; material-reduction work deferred until after core V1. |
 | 2026-12-27 | Source-level UI audit and redesign direction documented in `UI_AUDIT.md` | Supplied screenshots and source reviewed; real-browser state coverage remains pending. |
 | 2026-12-27 | First application-shell increment | Added workflow status, compact header, project-settings label, and stale-result invalidation after mesh regeneration. Runtime and browser verification pending. |
-| 2026-12-27 | Stage-based workspace rendering | Geometry import/inspection and mesh generation are gated to Geometry; Solve and Results content are stage-gated. |\n| 2026-12-27 | Mesh versus Setup separation | Mesh is now inspection-only: pressure, face assignment, and support controls appear only in Setup/Solve, and Plotly face picks are ignored in Mesh. Runtime and browser verification pending. |
+| 2026-12-27 | Stage-based workspace rendering | Geometry import/inspection and mesh generation are gated to Geometry; Solve and Results content are stage-gated. |\n| 2026-12-27 | Mesh versus Setup separation | Mesh is now inspection-only: pressure, face assignment, and support controls appear only in Setup/Solve, and Plotly face picks are ignored in Mesh. |\n| 2026-12-27 | Independent Results workspace | Extracted post-processing into a dedicated Results renderer, removed dependence on the uploaded-file/model workspace, and added an explicit empty state. Workflow readiness now flags overlapping load/support faces. Runtime and browser verification pending. |
 | 2026-12-27 | Selectable workflow navigation | Added a sidebar stage selector for Geometry, Mesh, Setup, Solve, and Results, with stage-aware empty-state guidance. |
 
 ---
 
 **Current focus:** Phase 2 — Professional application shell and navigation.  
-**Do next:** Make the Results stage fully independent of model/setup rendering, refine status logic, and verify each workspace in a browser.
+**Do next:** Review Setup/Solve viewport context, then run browser verification across all stages before considering PR #13 ready for review.
