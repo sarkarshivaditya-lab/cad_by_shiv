@@ -307,3 +307,14 @@ The stage selector is functional, but some downstream UI remains shared. In part
 - Persisted the uploaded STEP bytes and filename in Streamlit session state so Mesh, Setup, and Solve can continue using the same imported model when the uploader is disabled.
 - A new model upload clears mesh, face assignments, and prior solver outputs before the new model is processed.
 - CI for these latest commits is pending; browser testing is still required to confirm uploader persistence and stage transitions in the deployed Streamlit runtime.
+
+
+## Follow-up increment — Viewport assignment-state palette
+
+- Extended `build_face_figure()` with optional fixed-support face IDs while preserving existing callers.
+- Surface geometry and selectable face markers now use a consistent assignment palette: amber for pressure-loaded faces, green for fixed supports, and blue-grey for unassigned faces.
+- Added explicit legend entries for all three assignment states; individual CAD surface traces no longer clutter the legend.
+- Setup and Solve pass the current pressure/support assignments to the viewport. Mesh remains neutral and does not display setup assignments.
+- Added regression coverage for the three face states and updated existing selected-face colour assertions.
+- The preceding model-persistence CI run `52082058970` completed successfully, including the regression suite. CI for the new viewport palette commits is still pending.
+- Browser verification remains outstanding.
