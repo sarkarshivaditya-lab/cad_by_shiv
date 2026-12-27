@@ -247,7 +247,7 @@ def build_face_figure(
             "color": [
                 "#e58a2b" if face_id in selected
                 else "#2a9d78" if face_id in supported
-                else "#4f789d"
+                else "#8aa6c1"
                 for face_id in face_ids
             ],
             "line": {"width": 1, "color": "#ffffff"},
