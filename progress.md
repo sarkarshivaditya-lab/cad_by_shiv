@@ -365,3 +365,12 @@ The stage selector is functional, but some downstream UI remains shared. In part
 - Results remains independent and retains its own no-results empty state.
 - Commits: `8e23b66`, `6de3409`, `2b68084`.
 - CI for the prerequisite-flow change is pending. Browser verification remains outstanding.
+
+
+## Verification update — Geometry-only prerequisites
+
+- User supplied a PR #13 screenshot showing **All checks have passed**, with successful pull-request and push test jobs and no conflicts with `main`.
+- Confirmed the corresponding GitHub Actions run `52083723691` completed with conclusion `success`.
+- The Geometry-only prerequisite change is therefore CI-verified. The preceding stage-specific viewport change was also CI-verified by run `52083435742`.
+- Updated `GOALS.md`: marked the application hierarchy, five-stage navigation, interactive stage navigation, and empty-state guidance as implemented; moved the current focus from Phase 2 to Phase 3 (Geometry and mesh workspace).
+- Still outstanding: real-browser walkthrough and local end-to-end STEP-to-CalculiX verification. CI success does not establish visual correctness or runtime workflow behaviour.
