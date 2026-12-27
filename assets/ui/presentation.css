@@ -328,3 +328,56 @@
 [data-testid="stMainBlockContainer"] .st-key-solve-completion-panel [data-testid="stDownloadButton"] button {
   min-height: 2.45rem;
 }
+
+/* Geometry workspace: strengthen the import-to-inspection hierarchy. */
+[data-testid="stMainBlockContainer"] .st-key-geometry-import-panel {
+  margin: 0.35rem 0 1rem;
+  padding: 0.95rem 1.1rem 0.85rem;
+  background: #191d21;
+  border: 1px solid #353c43;
+  border-radius: 7px;
+}
+[data-testid="stMainBlockContainer"] .st-key-geometry-import-panel label p {
+  color: #e2e6e9;
+  font-size: 0.92rem;
+  font-weight: 620;
+}
+[data-testid="stMainBlockContainer"] .st-key-geometry-import-panel [data-testid="stFileUploaderDropzone"] {
+  min-height: 4.6rem;
+  background: #171b1f;
+  border-color: #515b64;
+}
+[data-testid="stMainBlockContainer"] .st-key-geometry-import-panel [data-testid="stFileUploaderDropzone"] small {
+  color: #aeb5bc;
+}
+[data-testid="stMainBlockContainer"] .st-key-geometry-import-panel [data-testid="stCaptionContainer"] {
+  margin-top: 0.45rem;
+}
+[data-testid="stMainBlockContainer"] .st-key-geometry-overview-panel {
+  margin-top: 0.8rem;
+  padding: 1.25rem 1.35rem 1.35rem;
+}
+[data-testid="stMainBlockContainer"] .st-key-geometry-overview-panel h3 {
+  margin-bottom: 0.9rem;
+  color: #e7e9eb;
+}
+[data-testid="stMainBlockContainer"] .st-key-geometry-overview-panel [data-testid="stMetric"] {
+  min-height: 5.2rem;
+  padding: 0.75rem 0.85rem;
+}
+[data-testid="stMainBlockContainer"] .st-key-geometry-overview-panel [data-testid="stMetricValue"] {
+  color: #edf0f2;
+  font-variant-numeric: tabular-nums;
+}
+[data-testid="stMainBlockContainer"] .st-key-geometry-overview-panel button[kind="primary"] {
+  width: 100%;
+  margin-top: 0.8rem;
+}
+@media (max-width: 900px) {
+  [data-testid="stMainBlockContainer"] .st-key-geometry-overview-panel {
+    padding: 1rem;
+  }
+  [data-testid="stMainBlockContainer"] .st-key-geometry-overview-panel [data-testid="stMetric"] {
+    min-height: 4.6rem;
+  }
+}
