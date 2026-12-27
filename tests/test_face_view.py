@@ -94,9 +94,10 @@ def test_build_face_figure_highlights_selected_face_and_can_add_mesh_edges():
     assert figure.data[0].opacity == 0.5
     assert figure.data[1].name == "Surface mesh edges"
     assert figure.data[-1].marker.color[0] == "#e58a2b"
-    assert figure.layout.paper_bgcolor == "#191d21"
-    assert figure.layout.scene.bgcolor == "#191d21"
+    assert figure.layout.paper_bgcolor == "#171b1f"
+    assert figure.layout.scene.bgcolor == "#171b1f"
     assert figure.layout.scene.xaxis.backgroundcolor == "#20252a"
+    assert figure.layout.scene.xaxis.gridcolor == "#303840"
 
 def test_selected_face_ids_from_event_uses_point_index_when_customdata_missing():
     event = {
