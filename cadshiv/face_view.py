@@ -107,11 +107,13 @@ def build_face_figure(
         elif face_id in supported:
             colour = "#2a9d78"
         else:
-            colour = "#aeb5bc"
+            colour = "#929ba4"
         figure.add_trace(go.Mesh3d(
             x=xyz[:, 0], y=xyz[:, 1], z=xyz[:, 2],
             i=face_triangles[:, 0], j=face_triangles[:, 1], k=face_triangles[:, 2],
             color=colour, opacity=float(surface_opacity), flatshading=True,
+            lighting={"ambient": 0.58, "diffuse": 0.72, "specular": 0.12, "roughness": 0.82, "fresnel": 0.04},
+            lightposition={"x": 1200, "y": 900, "z": 1800},
             name=f"Face {face_id[:8]}", hoverinfo="skip", showscale=False, showlegend=False,
         ))
 
@@ -216,7 +218,7 @@ def build_face_figure(
             line_z.extend((float(xyz[first, 2]), float(xyz[second, 2]), None))
         figure.add_trace(go.Scatter3d(
             x=line_x, y=line_y, z=line_z, mode="lines",
-            line={"color": "#68727c", "width": 1},
+            line={"color": "rgba(112, 123, 134, 0.48)", "width": 1},
             name="Surface mesh edges", hoverinfo="skip", showlegend=True,
         ))
 
@@ -230,7 +232,7 @@ def build_face_figure(
         for label, colour in (
             ("Pressure faces", "#e58a2b"),
             ("Fixed supports", "#2a9d78"),
-            ("Unassigned faces", "#aeb5bc"),
+            ("Unassigned faces", "#929ba4"),
         ):
             figure.add_trace(go.Scatter3d(
                 x=[None], y=[None], z=[None], mode="markers",
@@ -250,7 +252,7 @@ def build_face_figure(
             "color": [
                 "#e58a2b" if face_id in selected
                 else "#2a9d78" if face_id in supported
-                else "#aeb5bc"
+                else "#929ba4"
                 for face_id in face_ids
             ],
             "line": {"width": 1, "color": "#ffffff"},
@@ -266,17 +268,17 @@ def build_face_figure(
     axis_style = {
         "showbackground": True,
         "backgroundcolor": "#20252a",
-        "gridcolor": "#3c444c",
-        "zerolinecolor": "#59616a",
-        "color": "#aeb5bc",
+        "gridcolor": "#303840",
+        "zerolinecolor": "#46515b",
+        "color": "#929ba4",
     }
     figure.update_layout(
-        paper_bgcolor="#191d21",
-        plot_bgcolor="#191d21",
+        paper_bgcolor="#171b1f",
+        plot_bgcolor="#171b1f",
         font={"color": "#d5d9dd"},
         scene={
             "aspectmode": "data",
-            "bgcolor": "#191d21",
+            "bgcolor": "#171b1f",
             "xaxis": {**axis_style, "title": "X"},
             "yaxis": {**axis_style, "title": "Y"},
             "zaxis": {**axis_style, "title": "Z"},
