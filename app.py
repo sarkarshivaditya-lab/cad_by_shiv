@@ -135,8 +135,18 @@ with st.sidebar:
     material = st.selectbox("Material", list(materials))
     st.caption(materials[material].description)
     st.divider()
-    active_stage, stage_status = workflow_state()
-    st.caption("WORKFLOW STATUS")
+    detected_stage, stage_status = workflow_state()
+    st.caption("WORKFLOW")
+    stage_names = ["Geometry", "Mesh", "Setup", "Solve", "Results"]
+    workflow_stage = st.radio(
+        "Workspace",
+        stage_names,
+        index=stage_names.index(detected_stage),
+        key="cad_workflow_stage",
+        label_visibility="collapsed",
+    )
+    active_stage = workflow_stage
+    st.caption("STAGE STATUS")
     for stage_name, status in stage_status:
         marker = "●" if status in ("Ready", "Completed", "Available") else "○"
         if stage_name == active_stage:
@@ -152,7 +162,7 @@ with header_left:
     st.title("Structural analysis")
     st.caption("ENGINEERING WORKSPACE  /  STATIC FEA")
 with header_right:
-    st.metric("Current stage", active_stage)
+    st.metric("Workspace", workflow_stage)
 st.warning(
     "Prototype software. Verify model units, material data, loads, supports and mesh convergence. "
     "Results are not an engineering safety certification."
@@ -539,5 +549,14 @@ if upload:
                     st.error(f"Could not render structural results: {exc}")
 
 else:
-    st.info("Import a STEP model to begin. Geometry inspection and mesh controls will appear here.")
+    if workflow_stage == "Geometry":
+        st.info("Import a STEP model to begin. Geometry inspection will appear here.")
+    elif workflow_stage == "Mesh":
+        st.info("Import a STEP model, then generate a tetrahedral mesh in the Geometry workspace.")
+    elif workflow_stage == "Setup":
+        st.info("Complete geometry import and mesh generation before assigning pressure and fixed supports.")
+    elif workflow_stage == "Solve":
+        st.info("Complete simulation setup before running the static analysis.")
+    else:
+        st.info("Run a successful static analysis to inspect stress and displacement results.")
 
