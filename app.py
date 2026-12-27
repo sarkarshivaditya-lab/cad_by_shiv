@@ -143,6 +143,52 @@ def render_results_workspace() -> None:
             for item in result.iterations
         ]
         st.markdown("#### Optimisation history")
+        if history:
+            history_columns = st.columns(2)
+            volume_figure = {
+                "data": [{
+                    "type": "scatter",
+                    "mode": "lines+markers",
+                    "x": [item["Iteration"] for item in history],
+                    "y": [item["Volume fraction"] * 100.0 for item in history],
+                    "name": "Retained volume",
+                    "line": {"color": "#2496C7", "width": 3},
+                    "marker": {"size": 7},
+                }],
+                "layout": {
+                    "title": "Material volume retained",
+                    "xaxis": {"title": "Iteration", "dtick": 1},
+                    "yaxis": {"title": "Volume retained (%)", "rangemode": "tozero"},
+                    "height": 320,
+                    "margin": {"l": 48, "r": 16, "t": 48, "b": 42},
+                },
+            }
+            compliance_figure = {
+                "data": [{
+                    "type": "scatter",
+                    "mode": "lines+markers",
+                    "x": [item["Iteration"] for item in history],
+                    "y": [item["Compliance"] for item in history],
+                    "name": "Compliance",
+                    "line": {"color": "#D97745", "width": 3},
+                    "marker": {"size": 7},
+                }],
+                "layout": {
+                    "title": "Structural compliance",
+                    "xaxis": {"title": "Iteration", "dtick": 1},
+                    "yaxis": {"title": "Compliance"},
+                    "height": 320,
+                    "margin": {"l": 58, "r": 16, "t": 48, "b": 42},
+                },
+            }
+            history_columns[0].plotly_chart(
+                volume_figure, use_container_width=True, config={"displaylogo": False},
+                key="cad_topology_volume_history",
+            )
+            history_columns[1].plotly_chart(
+                compliance_figure, use_container_width=True, config={"displaylogo": False},
+                key="cad_topology_compliance_history",
+            )
         st.dataframe(history, use_container_width=True, hide_index=True)
         st.warning(
             "Topology optimisation is an exploratory design aid. This result has not been "
@@ -451,7 +497,9 @@ if workflow_stage != "Results" and st.session_state.get("cad_upload_bytes"):
             if workflow_stage == "Mesh":
                 selected_ids = []
             pressure_mpa = float(st.session_state.get("cad_pressure_value", 0.1))
-            show_pressure_arrows = workflow_stage == "Setup" and bool(selected_ids)
+            # Pressure direction is part of the load definition and remains visible
+            # in both Setup and the read-only Solve review.
+            show_pressure_arrows = bool(selected_ids) and workflow_stage in ("Setup", "Solve")
 
             st.divider()
             workspace_titles = {
