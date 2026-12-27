@@ -102,3 +102,104 @@ Do **not** start another mesh-convergence or solver-research campaign by default
 ## Handoff
 
 Resume from the local test-suite step. The user has installed the project and run the 1 mm bracket simulation successfully; the next session should focus on getting the application into a reliable, polished demonstration state for 29 December.
+
+
+---
+
+# Handover — 2026-12-27
+
+## Latest verified state
+
+The user has now completed the local test run on the current checkout:
+
+```text
+python -m pytest -v
+collected 104 items
+104 passed in 0.44s
+```
+
+The user also launched the application with:
+
+```bash
+streamlit run app.py
+```
+
+They report that the app loads and works perfectly. Treat this as a confirmed successful local launch, not as a formal usability review.
+
+Use `python -m pytest` rather than bare `pytest`: the latter previously caused import-path collection errors in this environment, while module invocation works.
+
+## Today's agenda and priority order
+
+The user has explicitly reset the immediate agenda. The next work session has two major phases, in this order:
+
+### Phase 1 — Make the application user-friendly and professionally presented
+
+The user's assessment is that the current UI looks rushed and amateurish. The goal is to make it look and behave like credible professional engineering software, not merely to change a few colours.
+
+Start by auditing the complete current UI and workflow before editing. Inspect `app.py`, relevant UI/view modules, and the actual running application. Identify the biggest visual and usability problems, then propose a coherent design direction and implement it incrementally.
+
+Focus areas:
+- Clear information hierarchy and restrained, consistent visual language.
+- Professional typography, spacing, alignment, colour palette, and component styling.
+- A well-structured workspace rather than a collection of default Streamlit controls.
+- Clear workflow progression: CAD/model input → geometry and face selection → material and analysis setup → mesh/solver run → results → report/export.
+- Better labels, units, helper text, sensible defaults, validation, and actionable error messages.
+- Clear status/progress feedback during potentially long operations.
+- Results should be presented as a deliberate engineering results workspace, with legible legends, units, and useful summaries.
+- Avoid clutter, decorative gimmicks, oversized headings, inconsistent controls, and UI elements that look like a quick prototype.
+- Keep the existing engineering workflow functional. Do not destabilize working solver, mesh, face-selection, or result logic while improving presentation.
+
+Work in small reviewable steps. After each meaningful UI pass, run the tests and launch the app to inspect it. Ask the user for screenshots or feedback when visual judgement requires seeing their actual screen. Do not assume that a successful test suite proves UI quality.
+
+The target is a coherent, polished desktop-oriented engineering application that can be demonstrated confidently. Do not turn this phase into a large architecture rewrite.
+
+### Phase 2 — Research a material-reduction system, then plan its implementation
+
+Only after the UI pass is in a satisfactory state, begin research into a material-reduction workflow for the CAD/FEA application.
+
+The objective is to investigate how the software could help reduce material/weight while preserving specified structural performance and constraints. Do not jump straight into coding or assume a particular algorithm is the right answer.
+
+Research should establish:
+- What “material reduction” should mean in this product: weight minimization, geometry removal, topology optimization, size/shape optimization, or a staged combination.
+- The distinction between topology optimization and simply removing low-stress regions; do not treat a stress contour as a sufficient material-removal prescription.
+- Inputs required from the user: loads, supports, material properties, design space, non-design regions, manufacturing constraints, target mass/volume fraction, displacement/stress limits, and safety factors.
+- Suitable algorithms and open-source libraries/solvers that can realistically integrate with the existing Python + Gmsh/meshio + CalculiX stack.
+- Whether an external optimizer or a custom implementation is appropriate for the first demonstrable version.
+- How to represent the optimized geometry and turn it into a manufacturable/exportable CAD result.
+- How to validate each candidate design with a fresh FEA solve and compare baseline versus optimized mass, displacement, stress, and constraint compliance.
+- Practical limitations: mesh dependence, minimum feature size, mesh-to-geometry reconstruction, manufacturing constraints, solver limitations, and the risk of misleading results.
+
+Research output should be a concise technical decision document with:
+1. Candidate approaches and their trade-offs.
+2. Recommended V1 scope.
+3. Proposed pipeline and module boundaries.
+4. Data structures and required UI inputs.
+5. Validation and acceptance criteria.
+6. Risks and deferred capabilities.
+7. Sources for the technical claims and libraries evaluated.
+
+Do not promise certified structural optimization. Clearly distinguish exploratory optimization from validated engineering design. No material should be removed automatically from the model solely because a region has low stress in one load case.
+
+## Working rules for this project
+
+- User's immediate objective is a professional, demonstrable product. Keep recommendations tied to that objective.
+- Do not drift back into mesh-convergence research or broad solver validation unless required by a specific defect or by the material-reduction research.
+- Do not start implementing material reduction before the research and a design decision are complete.
+- Preserve current working end-to-end FEA functionality.
+- Prefer small, testable commits and incremental UI review over broad rewrites.
+- Before modifying the repo, inspect the current branch and working tree; do not assume local state from an earlier session.
+- Do not merge PRs or make destructive Git changes without the user's explicit direction.
+- Existing PR #11 / branch state described above may have changed; verify live before relying on it.
+
+## Immediate starting point
+
+1. Confirm current local branch and working-tree status.
+2. Inspect the current app UI and relevant source files on the active branch.
+3. Make a concise UI audit identifying the highest-impact issues.
+4. Agree on a professional visual direction and then implement the first focused UI pass.
+5. Re-run `python -m pytest -v` and relaunch `streamlit run app.py` after changes.
+6. Once the UI is satisfactory, begin the material-reduction research phase. Do not code the optimizer until the research decision document is reviewed.
+
+**Latest test status:** 104 passed in 0.44s.
+**Latest app status:** user reports successful launch and working app via `streamlit run app.py`.
+**Next priority:** professional UI/UX redesign, followed by research and architecture planning for material reduction.
