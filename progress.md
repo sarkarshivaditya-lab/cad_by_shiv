@@ -268,3 +268,14 @@ The stage selector is functional, but some downstream UI remains shared. In part
 - Plotly face-selection events are ignored while Mesh is active, so browsing the mesh does not mutate load-face assignments.
 - Existing session-state values are retained when switching stages; no setup selections are deleted by navigation.
 - CI should be checked for the latest code commits. Local runtime and browser verification remain outstanding.
+
+
+## Follow-up increment — Independent Results workspace
+
+- Extracted the structural post-processing view into render_results_workspace().
+- Results now renders independently of the STEP upload and shared model/setup viewport block, using the persisted solver summary and solver output directory.
+- Added a clear empty state when no completed solve is available.
+- Workflow status now distinguishes imported geometry and flags overlapping pressure/support face assignments rather than marking setup as ready.
+- Preserved FRD parsing, contour plotting, deformation display scale, peak-stress reporting, and percentile summaries.
+- GitHub Actions for the preceding Mesh/Setup increment was shown as passing in the user's PR screenshot. CI for these latest Results changes still needs confirmation.
+- Browser verification and a fresh end-to-end local solve remain pending.
