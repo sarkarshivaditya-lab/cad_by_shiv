@@ -203,8 +203,9 @@ The application must be reliable during a live demonstration, communicate its li
 | 2026-12-27 | Initial V1 goals tracker created | UI/product polish prioritised; material-reduction work deferred until after core V1. |
 | 2026-12-27 | Source-level UI audit and redesign direction documented in `UI_AUDIT.md` | Supplied screenshots and source reviewed; real-browser state coverage remains pending. |
 | 2026-12-27 | First application-shell increment | Added workflow status, compact header, project-settings label, and stale-result invalidation after mesh regeneration. Runtime and browser verification pending. |
+| 2026-12-27 | Selectable workflow navigation | Added a sidebar stage selector for Geometry, Mesh, Setup, Solve, and Results, with stage-aware empty-state guidance. Workspace content is not yet fully separated by stage; runtime and browser verification pending. |
 
 ---
 
 **Current focus:** Phase 2 — Professional application shell and navigation.  
-**Do next:** Add functional stage navigation and move geometry/mesh controls into the first dedicated workspace.
+**Do next:** Make stage navigation control which workspace content is rendered; extract Geometry/Mesh first while preserving the existing viewport and session-state behaviour.
