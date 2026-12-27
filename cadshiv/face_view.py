@@ -107,7 +107,7 @@ def build_face_figure(
         elif face_id in supported:
             colour = "#2a9d78"
         else:
-            colour = "#8aa6c1"
+            colour = "#aeb5bc"
         figure.add_trace(go.Mesh3d(
             x=xyz[:, 0], y=xyz[:, 1], z=xyz[:, 2],
             i=face_triangles[:, 0], j=face_triangles[:, 1], k=face_triangles[:, 2],
@@ -216,7 +216,7 @@ def build_face_figure(
             line_z.extend((float(xyz[first, 2]), float(xyz[second, 2]), None))
         figure.add_trace(go.Scatter3d(
             x=line_x, y=line_y, z=line_z, mode="lines",
-            line={"color": "#34495e", "width": 1},
+            line={"color": "#68727c", "width": 1},
             name="Surface mesh edges", hoverinfo="skip", showlegend=True,
         ))
 
@@ -230,7 +230,7 @@ def build_face_figure(
         for label, colour in (
             ("Pressure faces", "#e58a2b"),
             ("Fixed supports", "#2a9d78"),
-            ("Unassigned faces", "#8aa6c1"),
+            ("Unassigned faces", "#aeb5bc"),
         ):
             figure.add_trace(go.Scatter3d(
                 x=[None], y=[None], z=[None], mode="markers",
@@ -250,7 +250,7 @@ def build_face_figure(
             "color": [
                 "#e58a2b" if face_id in selected
                 else "#2a9d78" if face_id in supported
-                else "#8aa6c1"
+                else "#aeb5bc"
                 for face_id in face_ids
             ],
             "line": {"width": 1, "color": "#ffffff"},
@@ -263,16 +263,38 @@ def build_face_figure(
         hovertemplate="%{hovertext}<extra></extra>",
         showlegend=False,
     ))
+    axis_style = {
+        "showbackground": True,
+        "backgroundcolor": "#20252a",
+        "gridcolor": "#3c444c",
+        "zerolinecolor": "#59616a",
+        "color": "#aeb5bc",
+    }
     figure.update_layout(
+        paper_bgcolor="#191d21",
+        plot_bgcolor="#191d21",
+        font={"color": "#d5d9dd"},
         scene={
             "aspectmode": "data",
-            "xaxis_title": "X",
-            "yaxis_title": "Y",
-            "zaxis_title": "Z",
+            "bgcolor": "#191d21",
+            "xaxis": {**axis_style, "title": "X"},
+            "yaxis": {**axis_style, "title": "Y"},
+            "zaxis": {**axis_style, "title": "Z"},
         },
         height=680,
         margin={"l": 0, "r": 0, "t": 25, "b": 0},
-        legend={"orientation": "h"},
+        legend={
+            "orientation": "h",
+            "bgcolor": "rgba(25, 29, 33, 0.88)",
+            "bordercolor": "#3c444c",
+            "borderwidth": 1,
+            "font": {"color": "#d5d9dd"},
+        },
+        hoverlabel={
+            "bgcolor": "#252a2f",
+            "bordercolor": "#59616a",
+            "font": {"color": "#f1f3f5"},
+        },
         uirevision=f"cad-face-view-{camera_revision}",
         clickmode="event+select",
         dragmode="lasso",

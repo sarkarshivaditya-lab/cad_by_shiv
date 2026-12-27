@@ -349,3 +349,15 @@ When choosing between a more decorative design and a clearer engineering interfa
 - **App/test verification:** Ruff `--select F,I` passed. Full suite: 123 passed, one existing PyVista future warning. Streamlit AppTest verified Geometry empty state and all five stage selectors without exceptions.
 - **Known limitation:** The current Geometry stage does not render a 3D preview before mesh generation. This pass intentionally did not add a new preview or alter the existing workflow; the existing mesh/face viewport remains in its current later-stage location.
 - **Next:** Start the Mesh stage visual pass. Inspect a generated mesh in the browser, then refine mesh statistics, quality diagnostics, and viewport/control hierarchy.
+
+
+### 2026-12-27 — Geometry and Mesh presentation pass
+
+- **Geometry commit:** `ffa9a26` — Polish Geometry import and overview presentation.
+- **Mesh commit:** pending at time of note; see branch history for the published commit.
+- **Geometry changes:** explicit empty-state message inside a named import container; neutral graphite STEP dropzone; grouped loaded-model geometry metrics; compact metric styling; neutral informational alerts.
+- **Mesh changes:** added a compact summary row for nodes, tetrahedra, CAD faces, and minimum mean-ratio quality; added real pass/warning status messaging and a mean-quality/below-threshold summary. The existing viewport/control ratio and display controls remain unchanged.
+- **Viewport theme:** Plotly face viewport now uses graphite paper/scene backgrounds, charcoal axis planes, neutral grid/axis typography, dark hover labels and legend, and neutral-grey unassigned face markers/mesh edges. Pressure and support colours remain amber and green because they encode load/support meaning.
+- **Preserved:** mesh generation inputs and worker, quality assessment calculations and thresholds, mesh counts, face identities, viewport traces and selection data, stage order, and all state keys. Only presentation and the surfacing of existing quality fields changed.
+- **Verification:** full test suite passed (123 tests); Ruff `--select F,I` passed. AppTest with a generated STEP block and real mesh state verified four summary metrics, the pass state, and a Plotly viewport. A separate AppTest verified the quality-warning presentation. Browser viewport checks at 1440px and 768px found no horizontal overflow. Plotly layout background values were verified as graphite. The sandbox's visible Chromium displayed a WebGL fallback message, so actual interactive 3D rendering/camera behaviour remains unverified in that environment.
+- **Next:** inspect the Mesh viewport in a WebGL-capable local browser if possible, then continue to Setup presentation. Keep this renderer limitation recorded rather than treating it as a CAD rendering defect.
