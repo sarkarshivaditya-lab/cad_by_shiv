@@ -189,7 +189,7 @@ if upload:
             f"Mesh ready · {counts['nodes']:,} nodes · "
             f"{counts['tetrahedra']:,} tetrahedral elements · {len(faces)} CAD faces"
         )
-        viewport, controls = st.columns([2.35, 1], gap="large")
+        viewport, controls = st.columns([2.35, 1])
 
         with controls:
             st.markdown("#### Display")
