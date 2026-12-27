@@ -89,10 +89,10 @@ def test_build_face_figure_highlights_selected_face_and_can_add_mesh_edges():
         points, surfaces, manifest, ["face-a"],
         show_mesh_edges=True, surface_opacity=0.5,
     )
-    assert figure.data[0].color == "#f28e2b"
+    assert figure.data[0].color == "#e58a2b"
     assert figure.data[0].opacity == 0.5
     assert figure.data[1].name == "Surface mesh edges"
-    assert figure.data[-1].marker.color[0] == "#e4572e"
+    assert figure.data[-1].marker.color[0] == "#e58a2b"
 
 def test_selected_face_ids_from_event_uses_point_index_when_customdata_missing():
     event = {
