@@ -42,4 +42,4 @@ Use a restrained graphite engineering-workstation aesthetic:
 - Any visual change that risks altering UX or engineering meaning must be reverted.
 
 ## Current execution focus
-Mesh viewport, Geometry and Setup presentation refinements have been implemented and locally accepted. The active area is Solve: clarify the static-analysis readiness, successful completion, failure diagnostics and download areas without changing solver configuration, execution, numerical results or output files.
+Mesh viewport, Geometry, Setup and Solve presentation refinements have been implemented and locally accepted. Results styling is now implemented. Next: perform a cross-stage visual consistency and responsive pass, including the Solve material-label truncation, while preserving all workflow behaviour and engineering meaning.
