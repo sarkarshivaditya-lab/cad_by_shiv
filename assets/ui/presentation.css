@@ -239,3 +239,49 @@
   border: 1px solid #5a492c;
   border-radius: 5px;
 }
+
+
+/* Setup workspace: clear separation of display, load, support and review controls. */
+[data-testid="stMainBlockContainer"] .st-key-viewport-display-panel,
+[data-testid="stMainBlockContainer"] .st-key-setup-pressure-panel,
+[data-testid="stMainBlockContainer"] .st-key-setup-face-selection-panel,
+[data-testid="stMainBlockContainer"] .st-key-setup-support-panel,
+[data-testid="stMainBlockContainer"] .st-key-setup-assignment-review-panel {
+  margin-bottom: 0.7rem;
+  padding: 0.8rem 0.85rem;
+  background: #191d21;
+  border: 1px solid #353c43;
+  border-radius: 6px;
+}
+[data-testid="stMainBlockContainer"] .st-key-viewport-display-panel h4,
+[data-testid="stMainBlockContainer"] .st-key-setup-pressure-panel h4,
+[data-testid="stMainBlockContainer"] .st-key-setup-face-selection-panel h4,
+[data-testid="stMainBlockContainer"] .st-key-setup-support-panel h4,
+[data-testid="stMainBlockContainer"] .st-key-setup-assignment-review-panel h4 {
+  margin-bottom: 0.65rem;
+  font-size: 0.95rem;
+}
+[data-testid="stMainBlockContainer"] .st-key-setup-face-selection-panel [data-testid="stMetric"],
+[data-testid="stMainBlockContainer"] .st-key-setup-assignment-review-panel [data-testid="stMetric"] {
+  padding: 0.45rem 0.5rem;
+  background: #22272c;
+  border: 1px solid #343b42;
+  border-radius: 5px;
+}
+[data-testid="stMainBlockContainer"] .st-key-setup-face-selection-panel [data-testid="stMetricLabel"] p,
+[data-testid="stMainBlockContainer"] .st-key-setup-assignment-review-panel [data-testid="stMetricLabel"] p {
+  color: #aeb5bc;
+  font-size: 0.7rem;
+}
+[data-testid="stMainBlockContainer"] .st-key-setup-face-selection-panel [data-testid="stMetricValue"],
+[data-testid="stMainBlockContainer"] .st-key-setup-assignment-review-panel [data-testid="stMetricValue"] {
+  font-size: 1.05rem;
+}
+[data-testid="stMainBlockContainer"] .st-key-setup-face-selection-panel [data-testid="stMultiSelect"] [data-baseweb="select"] > div,
+[data-testid="stMainBlockContainer"] .st-key-setup-support-panel [data-testid="stMultiSelect"] [data-baseweb="select"] > div {
+  background: #20252a;
+  border-color: #49525a;
+}
+[data-testid="stMainBlockContainer"] .st-key-setup-assignment-review-panel [data-testid="stAlert"] {
+  margin-top: 0.55rem;
+}

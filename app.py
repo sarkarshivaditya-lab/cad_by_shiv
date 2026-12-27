@@ -554,6 +554,31 @@ if workflow_stage != "Results" and st.session_state.get("cad_upload_bytes"):
                         f"Mean-ratio quality: {mean_quality:.3f} · "
                         f"Elements below warning threshold: {below_warning:,}."
                     )
+            if workflow_stage == "Mesh":
+                with st.container(key="mesh-summary-panel"):
+                    mesh_metrics = st.columns(4)
+                    mesh_metrics[0].metric("Nodes", f"{counts['nodes']:,}")
+                    mesh_metrics[1].metric("Tetrahedra", f"{counts['tetrahedra']:,}")
+                    mesh_metrics[2].metric("CAD faces", f"{len(faces):,}")
+                    mesh_metrics[3].metric(
+                        "Minimum quality",
+                        f"{float(counts.get('minimum_quality', 0.0)):.3f}",
+                    )
+                    quality_status = counts.get("quality_status", "unknown")
+                    mean_quality = float(counts.get("mean_quality", 0.0))
+                    below_warning = int(counts.get("below_warning_elements", 0))
+                    if quality_status == "pass":
+                        st.success("Mesh quality checks passed.")
+                    elif quality_status == "warning":
+                        st.warning(
+                            f"Mesh quality warning · {below_warning:,} elements are below the warning threshold."
+                        )
+                    else:
+                        st.info(f"Mesh quality status · {quality_status}")
+                    st.caption(
+                        f"Mean-ratio quality: {mean_quality:.3f} · "
+                        f"Elements below warning threshold: {below_warning:,}."
+                    )
             else:
                 st.caption(
                     f"Mesh ready · {counts['nodes']:,} nodes · "
@@ -562,38 +587,39 @@ if workflow_stage != "Results" and st.session_state.get("cad_upload_bytes"):
             viewport, controls = st.columns([2.35, 1])
 
             with controls:
-                st.markdown("#### Display")
-                view_a, view_b = st.columns(2)
-                show_face_ids = view_a.checkbox("Face IDs", value=False, key="show_face_ids")
-                show_mesh_edges = view_b.checkbox("Mesh edges", value=False, key="show_mesh_edges")
-                surface_opacity = st.slider(
-                    "Surface opacity", 0.2, 1.0, 0.82, 0.05, key="surface_opacity"
-                )
-                if st.button("Reset view", key="reset_cad_camera", use_container_width=True):
-                    st.session_state["cad_camera_revision"] = (
-                        st.session_state.get("cad_camera_revision", 0) + 1
+                with st.container(key="viewport-display-panel"):
+                    st.markdown("#### Display")
+                    view_a, view_b = st.columns(2)
+                    show_face_ids = view_a.checkbox("Face IDs", value=False, key="show_face_ids")
+                    show_mesh_edges = view_b.checkbox("Mesh edges", value=False, key="show_mesh_edges")
+                    surface_opacity = st.slider(
+                        "Surface opacity", 0.2, 1.0, 0.82, 0.05, key="surface_opacity"
                     )
-                    st.rerun()
+                    if st.button("Reset view", key="reset_cad_camera", use_container_width=True):
+                        st.session_state["cad_camera_revision"] = (
+                            st.session_state.get("cad_camera_revision", 0) + 1
+                        )
+                        st.rerun()
 
                 if workflow_stage == "Setup":
-                    st.divider()
-                    st.markdown("#### Pressure load")
-                    st.session_state["cad_pressure_widget"] = pressure_mpa
-                    pressure_mpa = st.number_input(
-                        "Pressure (MPa)",
-                        min_value=0.000001,
-                        format="%.6g",
-                        key="cad_pressure_widget",
-                        on_change=_save_pressure,
-                        help="Positive pressure acts inward on the selected exterior CAD faces.",
-                    )
-                    st.session_state["cad_pressure_value"] = float(pressure_mpa)
-                    show_pressure_arrows = st.checkbox(
-                        "Show pressure direction",
-                        value=True,
-                        disabled=not bool(selected_ids),
-                        key="show_pressure_arrows",
-                    )
+                    with st.container(key="setup-pressure-panel"):
+                        st.markdown("#### Pressure load")
+                        st.session_state["cad_pressure_widget"] = pressure_mpa
+                        pressure_mpa = st.number_input(
+                            "Pressure (MPa)",
+                            min_value=0.000001,
+                            format="%.6g",
+                            key="cad_pressure_widget",
+                            on_change=_save_pressure,
+                            help="Positive pressure acts inward on the selected exterior CAD faces.",
+                        )
+                        st.session_state["cad_pressure_value"] = float(pressure_mpa)
+                        show_pressure_arrows = st.checkbox(
+                            "Show pressure direction",
+                            value=True,
+                            disabled=not bool(selected_ids),
+                            key="show_pressure_arrows",
+                        )
 
             with viewport:
                 figure = build_face_figure(
@@ -632,86 +658,88 @@ if workflow_stage != "Results" and st.session_state.get("cad_upload_bytes"):
 
             with controls:
                 if workflow_stage == "Setup":
-                    st.markdown("#### Face selection")
-                    options = [str(face["face_id"]) for face in faces]
-                    labels = {
-                        str(face["face_id"]): (
-                            f"{face['surface_type']} · {face['area']:.4g} area · "
-                            f"{str(face['face_id'])[:8]}"
-                        )
-                        for face in faces
-                    }
-                    st.session_state["cad_pressure_face_widget"] = list(selected_ids)
-                    selected_ids = st.multiselect(
-                        "Selected faces",
-                        options=options,
-                        format_func=lambda face_id: labels[face_id],
-                        key="cad_pressure_face_widget",
-                        on_change=_save_pressure_faces,
-                        help="Select markers in the viewport or choose faces from this list.",
-                    )
-                    st.session_state["cad_pressure_face_ids"] = list(selected_ids)
-                    selected_area = sum(float(face_by_id[face_id]["area"]) for face_id in selected_ids)
-                    st.metric("Selected faces", len(selected_ids))
-                    st.metric("Selected area", f"{selected_area:,.4g} model units²")
-                    if st.button("Clear selection", key="clear_cad_face_selection"):
-                        st.session_state["cad_pressure_face_ids"] = []
-                        st.session_state["cad_pressure_face_widget"] = []
-                        st.rerun()
-
-                    if selected_ids:
-                        NamedSurfacePressure(tuple(selected_ids), float(pressure_mpa))
-                        st.caption(
-                            "Pressure acts inward, normal to the selected exterior faces. "
-                            "Arrow length is illustrative, not a force scale."
-                        )
-                    else:
-                        st.info("Select CAD faces to define the pressure load.")
-
-                    st.divider()
-                    st.markdown("#### Fixed supports")
-                    st.caption("Fully constrains UX, UY and UZ on the selected faces.")
-                    st.session_state["cad_fixed_face_widget"] = list(support_ids)
-                    support_ids = st.multiselect(
-                        "Supported faces",
-                        options=options,
-                        format_func=lambda face_id: labels[face_id],
-                        key="cad_fixed_face_widget",
-                        on_change=_save_fixed_faces,
-                    )
-                    st.session_state["cad_fixed_face_ids"] = list(support_ids)
-                    if support_ids:
-                        NamedFixedSupport(tuple(support_ids))
-                    else:
-                        st.info("Select faces to define fixed supports.")
-
-                    st.divider()
-                    st.markdown("#### Assignment review")
-                    overlap_ids = sorted(set(selected_ids) & set(support_ids))
-                    review_cols = st.columns(3)
-                    review_cols[0].metric("Pressure faces", len(selected_ids))
-                    review_cols[1].metric("Support faces", len(support_ids))
-                    review_cols[2].metric("Overlapping faces", len(overlap_ids))
-                    if overlap_ids:
-                        st.error("Pressure and fixed supports cannot be assigned to the same face. Remove the overlap before solving.")
-                    elif not selected_ids or not support_ids:
-                        st.warning("Assign at least one pressure face and one fixed-support face to continue.")
-                    else:
-                        st.success("Face assignments are complete and do not overlap.")
-                    if selected_ids:
-                        st.caption(
-                            "Pressure assignment: " + ", ".join(
-                                f"{face_by_id[face_id]['surface_type']} {face_id[:8]}"
-                                for face_id in selected_ids
+                    with st.container(key="setup-face-selection-panel"):
+                        st.markdown("#### Face selection")
+                        options = [str(face["face_id"]) for face in faces]
+                        labels = {
+                            str(face["face_id"]): (
+                                f"{face['surface_type']} · {face['area']:.4g} area · "
+                                f"{str(face['face_id'])[:8]}"
                             )
+                            for face in faces
+                        }
+                        st.session_state["cad_pressure_face_widget"] = list(selected_ids)
+                        selected_ids = st.multiselect(
+                            "Selected faces",
+                            options=options,
+                            format_func=lambda face_id: labels[face_id],
+                            key="cad_pressure_face_widget",
+                            on_change=_save_pressure_faces,
+                            help="Select markers in the viewport or choose faces from this list.",
                         )
-                    if support_ids:
-                        st.caption(
-                            "Fixed support assignment: " + ", ".join(
-                                f"{face_by_id[face_id]['surface_type']} {face_id[:8]}"
-                                for face_id in support_ids
+                        st.session_state["cad_pressure_face_ids"] = list(selected_ids)
+                        selected_area = sum(float(face_by_id[face_id]["area"]) for face_id in selected_ids)
+                        selection_metrics = st.columns(2)
+                        selection_metrics[0].metric("Selected faces", len(selected_ids))
+                        selection_metrics[1].metric("Selected area", f"{selected_area:,.4g} model units²")
+                        if st.button("Clear selection", key="clear_cad_face_selection"):
+                            st.session_state["cad_pressure_face_ids"] = []
+                            st.session_state["cad_pressure_face_widget"] = []
+                            st.rerun()
+
+                        if selected_ids:
+                            NamedSurfacePressure(tuple(selected_ids), float(pressure_mpa))
+                            st.caption(
+                                "Pressure acts inward, normal to the selected exterior faces. "
+                                "Arrow length is illustrative, not a force scale."
                             )
+                        else:
+                            st.info("Select CAD faces to define the pressure load.")
+
+                    with st.container(key="setup-support-panel"):
+                        st.markdown("#### Fixed supports")
+                        st.caption("Fully constrains UX, UY and UZ on the selected faces.")
+                        st.session_state["cad_fixed_face_widget"] = list(support_ids)
+                        support_ids = st.multiselect(
+                            "Supported faces",
+                            options=options,
+                            format_func=lambda face_id: labels[face_id],
+                            key="cad_fixed_face_widget",
+                            on_change=_save_fixed_faces,
                         )
+                        st.session_state["cad_fixed_face_ids"] = list(support_ids)
+                        if support_ids:
+                            NamedFixedSupport(tuple(support_ids))
+                        else:
+                            st.info("Select faces to define fixed supports.")
+
+                    with st.container(key="setup-assignment-review-panel"):
+                        st.markdown("#### Assignment review")
+                        overlap_ids = sorted(set(selected_ids) & set(support_ids))
+                        review_cols = st.columns(3)
+                        review_cols[0].metric("Pressure faces", len(selected_ids))
+                        review_cols[1].metric("Support faces", len(support_ids))
+                        review_cols[2].metric("Overlapping faces", len(overlap_ids))
+                        if overlap_ids:
+                            st.error("Pressure and fixed supports cannot be assigned to the same face. Remove the overlap before solving.")
+                        elif not selected_ids or not support_ids:
+                            st.warning("Assign at least one pressure face and one fixed-support face to continue.")
+                        else:
+                            st.success("Face assignments are complete and do not overlap.")
+                        if selected_ids:
+                            st.caption(
+                                "Pressure assignment: " + ", ".join(
+                                    f"{face_by_id[face_id]['surface_type']} {face_id[:8]}"
+                                    for face_id in selected_ids
+                                )
+                            )
+                        if support_ids:
+                            st.caption(
+                                "Fixed support assignment: " + ", ".join(
+                                    f"{face_by_id[face_id]['surface_type']} {face_id[:8]}"
+                                    for face_id in support_ids
+                                )
+                            )
 
             st.divider()
             if workflow_stage == "Solve":
