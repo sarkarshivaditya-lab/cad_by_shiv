@@ -191,6 +191,37 @@ if upload:
         )
         viewport, controls = st.columns([2.35, 1], gap="large")
 
+        with viewport:
+            figure = build_face_figure(
+                st.session_state["cad_points"],
+                st.session_state["cad_surfaces"],
+                manifest,
+                selected_ids,
+                show_face_ids=show_face_ids,
+                show_mesh_edges=show_mesh_edges,
+                surface_opacity=surface_opacity,
+                camera_revision=st.session_state.get("cad_camera_revision", 0),
+                pressure_mpa=float(pressure_mpa),
+                show_pressure_arrows=show_pressure_arrows,
+            )
+            event = st.plotly_chart(
+                figure,
+                use_container_width=True,
+                key="cad_face_picker",
+                on_select="rerun",
+                selection_mode=("points",),
+                config={"displaylogo": False, "scrollZoom": True},
+            )
+            marker_face_ids = list(st.session_state["cad_surfaces"])
+            picked = selected_face_ids_from_event(event, marker_face_ids)
+            if picked:
+                valid_picked = [face_id for face_id in picked if face_id in face_by_id]
+                st.session_state["cad_selected_face_ids"] = list(dict.fromkeys(valid_picked))
+            st.caption(
+                "Drag to orbit · Scroll to zoom · Right-drag to pan · "
+                "Lasso or box-select face markers"
+            )
+
         with controls:
             st.markdown("#### Display")
             view_a, view_b = st.columns(2)
@@ -267,38 +298,6 @@ if upload:
                 NamedFixedSupport(tuple(support_ids))
             else:
                 st.info("Select faces to define fixed supports.")
-
-        with viewport:
-            figure = build_face_figure(
-                st.session_state["cad_points"],
-                st.session_state["cad_surfaces"],
-                manifest,
-                selected_ids,
-                show_face_ids=show_face_ids,
-                show_mesh_edges=show_mesh_edges,
-                surface_opacity=surface_opacity,
-                camera_revision=st.session_state.get("cad_camera_revision", 0),
-                pressure_mpa=float(pressure_mpa),
-                show_pressure_arrows=show_pressure_arrows,
-            )
-            event = st.plotly_chart(
-                figure,
-                use_container_width=True,
-                key="cad_face_picker",
-                on_select="rerun",
-                selection_mode=("points",),
-                config={"displaylogo": False, "scrollZoom": True},
-            )
-            marker_face_ids = list(st.session_state["cad_surfaces"])
-            picked = selected_face_ids_from_event(event, marker_face_ids)
-            if picked:
-                valid_picked = [face_id for face_id in picked if face_id in face_by_id]
-                st.session_state["cad_selected_face_ids"] = list(dict.fromkeys(valid_picked))
-            st.caption(
-                "Drag to orbit · Scroll to zoom · Right-drag to pan · "
-                "Lasso or box-select face markers"
-            )
-
         st.divider()
         st.subheader("Static analysis")
         ready = bool(selected_ids and support_ids)
