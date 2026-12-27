@@ -73,3 +73,14 @@ No tests, browser checks, or CalculiX runs have been executed by the assistant d
 - Kept the root MIT license unchanged because it already identifies the project license correctly.
 
 The rollback workflow is only available for normal manual dispatch after this branch is merged into the default branch. It has not been executed. Tests and browser/solver checks remain outstanding for this branch.
+
+
+## UI refinement — first pass
+
+- Updated the Streamlit theme to a restrained neutral workspace with a controlled blue accent and a slightly differentiated sidebar.
+- Refined the application shell: compact product identity, active model context, current-stage label, clearer sidebar grouping, and more legible workflow status.
+- Preserved the existing stage names, widget keys, solver orchestration, face-selection chart key, and result rendering logic in this first pass.
+- This is a source-level UI pass only. The application has not yet been rendered or visually inspected after these changes.
+- GitHub Actions for the current PR head was queued at the time of this record; no final result is claimed here.
+
+Next UI pass should focus on the geometry/setup viewport and control hierarchy, followed by a dedicated results layout. Real browser screenshots are required before deciding that the design is complete.
