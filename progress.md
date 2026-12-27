@@ -289,3 +289,13 @@ The stage selector is functional, but some downstream UI remains shared. In part
 - No solver inputs, engineering calculations, units, or material definitions were changed.
 - GitHub Actions for the Results workspace increment was shown passing in the user's screenshot. CI for this Setup/Solve change is pending.
 - Browser verification and a fresh end-to-end local solve remain pending.
+
+
+## Follow-up increment — Contextual project settings and assignment review
+
+- Project settings are now stage-specific: target element size is editable in Geometry and material is editable in Setup; the chosen values are displayed read-only in other stages.
+- Added a Setup assignment review with pressure-face count, support-face count, overlap count, and concise face labels.
+- Setup now communicates whether assignments are complete, incomplete, or invalid because of overlap.
+- Confirmed source no longer renders the face-assignment multiselects in Solve; face picking remains enabled only in Setup.
+- GitHub Actions for the prior Setup/Solve increment was shown passing in the user's screenshot. CI for these latest changes remains to be checked.
+- Browser walkthrough and end-to-end local solver verification remain pending.
