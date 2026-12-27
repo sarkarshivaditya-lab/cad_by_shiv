@@ -13,7 +13,12 @@ import numpy as np
 
 from cadshiv.calculix import run_calculix
 from cadshiv.config import Material
-from cadshiv.faces import face_manifest_path, load_face_manifest, selected_surface_tags, sha256_file
+from cadshiv.faces import (
+    face_manifest_path,
+    load_face_manifest,
+    selected_surface_tags,
+    sha256_file,
+)
 from cadshiv.inp import (
     NamedFixedSupport,
     NamedSurfacePressure,

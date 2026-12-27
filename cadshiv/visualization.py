@@ -1,7 +1,10 @@
 """PyVista mesh inspection helper."""
 from __future__ import annotations
+
 from pathlib import Path
+
 import pyvista as pv
+
 
 def load_mesh(path: str | Path) -> pv.DataSet:
     mesh = pv.read(str(path))

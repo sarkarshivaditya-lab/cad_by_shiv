@@ -9,7 +9,6 @@ from typing import Any
 
 import gmsh
 
-
 SCHEMA_VERSION = 1
 
 

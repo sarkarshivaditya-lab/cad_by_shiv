@@ -5,7 +5,6 @@ import math
 
 from cadshiv.optimization.mesh_data import OptimizationMesh
 
-
 _MAX_NEIGHBOR_PAIRS = 2_000_000
 
 

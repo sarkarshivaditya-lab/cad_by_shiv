@@ -1,6 +1,8 @@
 """Analytical checks; inputs use N, mm and MPa."""
 from __future__ import annotations
+
 import math
+
 
 def cantilever_tip_deflection(force_n: float, length_mm: float, youngs_modulus_mpa: float, second_moment_mm4: float) -> float:
     if min(force_n, length_mm, youngs_modulus_mpa, second_moment_mm4) <= 0:

@@ -3,6 +3,7 @@ import numpy as np
 import pytest
 
 from cadshiv.config import Material
+from cadshiv.faces import face_manifest_path, load_face_manifest
 from cadshiv.inp import (
     FixedSupport,
     NamedFixedSupport,
@@ -11,7 +12,6 @@ from cadshiv.inp import (
     SurfacePressure,
     export_calculix_inp,
 )
-from cadshiv.faces import face_manifest_path, load_face_manifest
 from cadshiv.mesh import mesh_step
 
 

@@ -1,5 +1,12 @@
 import pytest
-from cadshiv.validation import cantilever_tip_deflection, cantilever_max_bending_stress, relative_error, yield_factor_of_safety
+
+from cadshiv.validation import (
+    cantilever_max_bending_stress,
+    cantilever_tip_deflection,
+    relative_error,
+    yield_factor_of_safety,
+)
+
 
 def test_cantilever_tip_deflection():
     assert cantilever_tip_deflection(100, 100, 200000, 10000) == pytest.approx(1 / 60)

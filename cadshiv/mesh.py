@@ -1,9 +1,9 @@
 """Tetrahedral meshing for imported STEP solids."""
 from __future__ import annotations
 
-from pathlib import Path
 import math
 import warnings
+from pathlib import Path
 
 import gmsh
 import meshio
