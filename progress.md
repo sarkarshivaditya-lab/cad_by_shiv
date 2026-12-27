@@ -279,3 +279,13 @@ The stage selector is functional, but some downstream UI remains shared. In part
 - Preserved FRD parsing, contour plotting, deformation display scale, peak-stress reporting, and percentile summaries.
 - GitHub Actions for the preceding Mesh/Setup increment was shown as passing in the user's PR screenshot. CI for these latest Results changes still needs confirmation.
 - Browser verification and a fresh end-to-end local solve remain pending.
+
+
+## Follow-up increment — Setup editing and Solve review
+
+- Setup is now the only stage that renders pressure input, load-face selection, and fixed-support selection.
+- Solve reads the persisted setup values and presents a read-only summary of material, pressure, loaded-face count, and supported-face count before the explicit CalculiX run button.
+- Plotly face-selection events are accepted only in Setup, preventing edits while reviewing/running the solve.
+- No solver inputs, engineering calculations, units, or material definitions were changed.
+- GitHub Actions for the Results workspace increment was shown passing in the user's screenshot. CI for this Setup/Solve change is pending.
+- Browser verification and a fresh end-to-end local solve remain pending.
