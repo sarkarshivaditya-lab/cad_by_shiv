@@ -335,3 +335,12 @@ The stage selector is functional, but some downstream UI remains shared. In part
 - Updated the three assignment-state legend traces to set `showlegend=True` explicitly. This makes the intended legend behavior deterministic instead of relying on Plotly defaults.
 - Production fix: `6a299ab`.
 - CI for this fix is pending. No browser verification has been performed yet.
+
+
+## CI result and viewport colour consistency
+
+- GitHub Actions run `52082835434` completed successfully: both pull-request and push checks passed for the explicit legend fix (`6a299ab`).
+- Follow-up visual consistency fix aligns unassigned face marker colour (`#8aa6c1`) with unassigned CAD surface and legend colour. Previously markers used a darker blue-grey (`#4f789d`).
+- Updated the viewport regression test to assert the unified palette.
+- Commits: `f31c733` (renderer) and `74193fe` (test).
+- CI for this final colour-consistency increment is pending. Browser verification remains outstanding.
