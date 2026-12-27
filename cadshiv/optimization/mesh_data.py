@@ -102,9 +102,20 @@ def load_optimization_mesh(
     a = points[connectivity[:, 1]] - points[connectivity[:, 0]]
     b = points[connectivity[:, 2]] - points[connectivity[:, 0]]
     c = points[connectivity[:, 3]] - points[connectivity[:, 0]]
-    volumes_array = np.abs(np.einsum("ij,ij->i", a, np.cross(b, c))) / 6.0
+    signed_six_volumes = np.einsum("ij,ij->i", a, np.cross(b, c))
+    volumes_array = np.abs(signed_six_volumes) / 6.0
     if not np.isfinite(volumes_array).all() or np.any(volumes_array <= 0):
         raise ValueError("Mesh contains degenerate tetrahedral elements.")
+
+    # Match export_calculix_inp exactly: positively orient each C3D4 by
+    # swapping local nodes 1 and 2 before resolving persistent CAD facets.
+    inverted = signed_six_volumes < 0
+    if np.any(inverted):
+        connectivity = connectivity.copy()
+        connectivity[inverted, 0], connectivity[inverted, 1] = (
+            connectivity[inverted, 1].copy(),
+            connectivity[inverted, 0].copy(),
+        )
 
     nodes = {index + 1: tuple(float(value) for value in point) for index, point in enumerate(points)}
     tetrahedra = {
