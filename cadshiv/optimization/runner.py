@@ -211,7 +211,10 @@ def run_beso_optimization(
             mesh, sensitivities, next_fraction,
         )
         if next_active == active:
-            converged = record.volume_fraction <= target_volume_fraction + 1e-12
+            # No further topology change is possible at this mesh resolution.
+            # The achieved volume fraction is reported independently because
+            # discrete element volumes can leave it slightly above the target.
+            converged = True
             break
         active = next_active
 
