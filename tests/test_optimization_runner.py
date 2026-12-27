@@ -134,7 +134,7 @@ def test_runner_converges_when_element_granularity_prevents_exact_target(
         mesh_path, manifest_path, tmp_path / "out",
         Material("Steel", 200000, 0.3, 7850, 250),
         ("support",), ("pressure",), 5.0,
-        target_volume_fraction=0.6, evolution_rate=0.2, max_iterations=5,
+        target_volume_fraction=0.6, evolution_rate=0.3, max_iterations=5,
     )
 
     assert result.active_elements == frozenset({1, 2, 4})
