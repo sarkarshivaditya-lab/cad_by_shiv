@@ -557,31 +557,7 @@ if workflow_stage != "Results" and st.session_state.get("cad_upload_bytes"):
                         f"Mean-ratio quality: {mean_quality:.3f} · "
                         f"Elements below warning threshold: {below_warning:,}."
                     )
-            if workflow_stage == "Mesh":
-                with st.container(key="mesh-summary-panel"):
-                    mesh_metrics = st.columns(4)
-                    mesh_metrics[0].metric("Nodes", f"{counts['nodes']:,}")
-                    mesh_metrics[1].metric("Tetrahedra", f"{counts['tetrahedra']:,}")
-                    mesh_metrics[2].metric("CAD faces", f"{len(faces):,}")
-                    mesh_metrics[3].metric(
-                        "Minimum quality",
-                        f"{float(counts.get('minimum_quality', 0.0)):.3f}",
-                    )
-                    quality_status = counts.get("quality_status", "unknown")
-                    mean_quality = float(counts.get("mean_quality", 0.0))
-                    below_warning = int(counts.get("below_warning_elements", 0))
-                    if quality_status == "pass":
-                        st.success("Mesh quality checks passed.")
-                    elif quality_status == "warning":
-                        st.warning(
-                            f"Mesh quality warning · {below_warning:,} elements are below the warning threshold."
-                        )
-                    else:
-                        st.info(f"Mesh quality status · {quality_status}")
-                    st.caption(
-                        f"Mean-ratio quality: {mean_quality:.3f} · "
-                        f"Elements below warning threshold: {below_warning:,}."
-                    )
+
             else:
                 st.caption(
                     f"Mesh ready · {counts['nodes']:,} nodes · "
