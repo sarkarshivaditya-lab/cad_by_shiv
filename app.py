@@ -333,9 +333,10 @@ def workflow_state() -> tuple[str, list[tuple[str, str]]]:
 
 
 with st.sidebar:
-    st.title("CAD by Shiv")
+    st.markdown("### CAD BY SHIV")
     st.caption("STRUCTURAL ANALYSIS")
     st.divider()
+
     detected_stage, stage_status = workflow_state()
     st.caption("WORKFLOW")
     stage_names = ["Geometry", "Mesh", "Setup", "Solve", "Results"]
@@ -346,15 +347,8 @@ with st.sidebar:
         key="cad_workflow_stage",
         label_visibility="collapsed",
     )
-    st.caption("STAGE STATUS")
-    for stage_name, status in stage_status:
-        marker = "●" if status in ("Ready", "Completed", "Available", "Imported") else "○"
-        if stage_name == workflow_stage:
-            st.markdown(f"**{marker} {stage_name}** · {status}")
-        else:
-            st.markdown(f"{marker} {stage_name} · {status}")
     st.divider()
-    st.subheader("Project settings")
+    st.caption("PROJECT SETTINGS")
     if workflow_stage == "Geometry":
         element_size = st.number_input(
             "Target element size",
@@ -367,7 +361,8 @@ with st.sidebar:
         )
     else:
         element_size = float(st.session_state.get("cad_element_size", 5.0))
-        st.caption(f"Target element size: {element_size:g} model units")
+        st.caption(f"Target element size · {element_size:g} model units")
+
     if workflow_stage == "Setup":
         st.session_state["cad_material_widget"] = st.session_state["cad_material_value"]
         material = st.selectbox(
@@ -377,20 +372,36 @@ with st.sidebar:
         st.session_state["cad_material_value"] = material
     else:
         material = st.session_state["cad_material_value"]
-        st.caption(f"Material: {material}")
+        st.caption(f"Material · {material}")
     st.caption(materials[material].description)
+
     st.divider()
-    st.caption("Model units are taken from the imported STEP file only after user verification.")
+    st.caption("STAGE STATUS")
+    completed_statuses = {"Ready", "Completed", "Available", "Imported"}
+    for stage_name, status in stage_status:
+        marker = "●" if status in completed_statuses else "○"
+        if stage_name == workflow_stage:
+            st.markdown(f"**{marker} {stage_name}**")
+            st.caption(status)
+        else:
+            st.caption(f"{marker} {stage_name} · {status}")
+    st.divider()
+    st.caption("Confirm STEP model units before assigning loads or interpreting results.")
 
 
-header_left, header_right = st.columns([3.2, 1])
+header_left, header_right = st.columns([3.4, 1])
 with header_left:
     st.title("Structural analysis")
-    st.caption("ENGINEERING WORKSPACE  /  STATIC FEA")
+    model_name = st.session_state.get("cad_upload_name")
+    if model_name:
+        st.caption(f"ACTIVE MODEL  /  {model_name}")
+    else:
+        st.caption("ENGINEERING WORKSPACE  /  STATIC FEA")
 with header_right:
-    st.metric("Workspace", workflow_stage)
+    st.markdown(f"**CURRENT STAGE**\n\n{workflow_stage.upper()}")
+st.divider()
 st.warning(
-    "Prototype software. Verify model units, material data, loads, supports and mesh convergence. "
+    "Engineering prototype. Confirm units, material data, loads, supports and mesh adequacy. "
     "Results are not an engineering safety certification."
 )
 
