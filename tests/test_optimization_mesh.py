@@ -15,7 +15,7 @@ def _write_mesh(path):
     ])
     meshio.write(
         path,
-        meshio.Mesh(points, [("tetra", np.array([[0, 1, 2, 3], [0, 2, 1, 4]]))]),
+        meshio.Mesh(points, [("tetra", np.array([[0, 1, 2, 3], [0, 1, 2, 4]]))]),
         file_format="gmsh",
     )
     face_manifest_path(path).write_text(json.dumps({
@@ -83,5 +83,5 @@ def test_normalizes_negative_tetra_orientation_before_face_resolution(tmp_path, 
     # The first tetra is positively oriented; the second is inverted in the
     # fixture and must be normalized with the same first-two-node swap as INP export.
     assert tuple(observed["connectivity"][0]) == (0, 1, 2, 3)
-    assert tuple(observed["connectivity"][1]) == (2, 0, 1, 4)
-    assert result.tetrahedra[2] == (3, 1, 2, 5)
+    assert tuple(observed["connectivity"][1]) == (1, 0, 2, 4)
+    assert result.tetrahedra[2] == (2, 1, 3, 5)
