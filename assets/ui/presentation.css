@@ -1,11 +1,11 @@
 /* Presentation-only polish: stable Streamlit semantic selectors only. */
 :root {
-  --cad-ink: #18232d;
-  --cad-muted: #627181;
-  --cad-accent: #1f5a85;
-  --cad-line: #d8e0e7;
-  --cad-canvas: #f3f5f7;
-  --cad-surface: #ffffff;
+  --cad-ink: #e7e9eb;
+  --cad-muted: #a0a7ae;
+  --cad-accent: #d9dde1;
+  --cad-line: #353b42;
+  --cad-canvas: #111315;
+  --cad-surface: #1c2024;
   --cad-radius: 6px;
 }
 
@@ -73,7 +73,7 @@
 }
 
 [data-testid="stSidebar"] [data-testid="stRadio"] label:has(input:checked) {
-  background: #dce6ee;
+  background: #30363c;
 }
 
 [data-testid="stSidebar"] [data-testid="stRadio"] label p {
@@ -82,7 +82,7 @@
 }
 
 [data-testid="stSidebar"] [data-testid="stRadio"] label:has(input:checked) p {
-  color: #123f60;
+  color: #f2f4f5;
   font-weight: 650;
 }
 
@@ -106,7 +106,7 @@
 }
 
 [data-testid="stMainBlockContainer"] [data-testid="stFileUploader"] section {
-  border: 1px solid #cbd5df;
+  border: 1px solid #424950;
   border-radius: 6px;
   background: var(--cad-surface);
 }
@@ -143,6 +143,6 @@
 }
 
 [data-testid="stSidebar"] [data-testid="stRadio"] label:focus-within {
-  outline: 2px solid rgba(31, 90, 133, 0.38);
+  outline: 2px solid rgba(220, 225, 230, 0.48);
   outline-offset: 2px;
 }
