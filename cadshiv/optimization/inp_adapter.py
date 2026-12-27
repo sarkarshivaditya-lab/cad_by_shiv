@@ -72,7 +72,7 @@ def export_topology_calculix_inp(
     if section_index is None:
         raise ValueError("Base CalculiX deck has no expected EALL solid section.")
     section = lines[section_index]
-    match = re.search(r"MATERIAL=([^,\\s]+)", section, flags=re.IGNORECASE)
+    match = re.search(r"MATERIAL=([^,\s]+)", section, flags=re.IGNORECASE)
     if match is None:
         raise ValueError("Could not identify the solid material in the base deck.")
     material_name = match.group(1)
