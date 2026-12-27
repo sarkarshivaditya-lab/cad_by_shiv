@@ -200,18 +200,28 @@ with st.sidebar:
     st.caption("STRUCTURAL ANALYSIS")
     st.divider()
     st.subheader("Project settings")
-    element_size = st.number_input(
-        "Target element size",
-        min_value=0.1,
-        max_value=100.0,
-        value=5.0,
-        step=0.5,
-        help="Specified in the imported STEP model's units.",
-    )
-    material = st.selectbox("Material", list(materials))
+    detected_stage, stage_status = workflow_state()
+    if detected_stage == "Geometry":
+        element_size = st.number_input(
+            "Target element size",
+            min_value=0.1,
+            max_value=100.0,
+            value=5.0,
+            step=0.5,
+            help="Specified in the imported STEP model's units.",
+        )
+    else:
+        element_size = float(st.session_state.get("cad_element_size", 5.0))
+        st.caption(f"Target element size: {element_size:g} model units")
+    if "cad_material" not in st.session_state:
+        st.session_state["cad_material"] = list(materials)[0]
+    if detected_stage == "Setup":
+        material = st.selectbox("Material", list(materials), key="cad_material")
+    else:
+        material = st.session_state["cad_material"]
+        st.caption(f"Material: {material}")
     st.caption(materials[material].description)
     st.divider()
-    detected_stage, stage_status = workflow_state()
     st.caption("WORKFLOW")
     stage_names = ["Geometry", "Mesh", "Setup", "Solve", "Results"]
     workflow_stage = st.radio(
@@ -393,7 +403,7 @@ if upload and workflow_stage != "Results":
                 )
 
             with controls:
-                if workflow_stage in ("Setup", "Solve"):
+                if workflow_stage == "Setup":
                     st.markdown("#### Face selection")
                     options = [str(face["face_id"]) for face in faces]
                     labels = {
@@ -439,6 +449,34 @@ if upload and workflow_stage != "Results":
                         NamedFixedSupport(tuple(support_ids))
                     else:
                         st.info("Select faces to define fixed supports.")
+
+                    st.divider()
+                    st.markdown("#### Assignment review")
+                    overlap_ids = sorted(set(selected_ids) & set(support_ids))
+                    review_cols = st.columns(3)
+                    review_cols[0].metric("Pressure faces", len(selected_ids))
+                    review_cols[1].metric("Support faces", len(support_ids))
+                    review_cols[2].metric("Overlapping faces", len(overlap_ids))
+                    if overlap_ids:
+                        st.error("Pressure and fixed supports cannot be assigned to the same face. Remove the overlap before solving.")
+                    elif not selected_ids or not support_ids:
+                        st.warning("Assign at least one pressure face and one fixed-support face to continue.")
+                    else:
+                        st.success("Face assignments are complete and do not overlap.")
+                    if selected_ids:
+                        st.caption(
+                            "Pressure assignment: " + ", ".join(
+                                f"{face_by_id[face_id]['surface_type']} {face_id[:8]}"
+                                for face_id in selected_ids
+                            )
+                        )
+                    if support_ids:
+                        st.caption(
+                            "Fixed support assignment: " + ", ".join(
+                                f"{face_by_id[face_id]['surface_type']} {face_id[:8]}"
+                                for face_id in support_ids
+                            )
+                        )
 
             st.divider()
             if workflow_stage == "Solve":
