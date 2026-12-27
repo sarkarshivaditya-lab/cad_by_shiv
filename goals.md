@@ -42,4 +42,4 @@ Use a restrained graphite engineering-workstation aesthetic:
 - Any visual change that risks altering UX or engineering meaning must be reverted.
 
 ## Current execution focus
-Start with the Mesh viewport. Reduce visual clutter from mesh edges and scene grids, improve neutral surface readability and refine the visual treatment without changing geometry, selection, camera state or controls.
+Mesh viewport refinement is implemented and awaiting local visual acceptance. The next active area is Geometry: refine the import surface and geometry overview hierarchy, with no changes to upload semantics, STEP inspection, mesh generation or project state.
