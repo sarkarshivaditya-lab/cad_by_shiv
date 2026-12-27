@@ -20,8 +20,8 @@ from cadshiv.face_view import (
 )
 from cadshiv.faces import face_manifest_path, load_face_manifest
 from cadshiv.inp import NamedFixedSupport, NamedSurfacePressure
-from cadshiv.results_view import build_result_figure
 from cadshiv.optimization.runner import run_beso_optimization
+from cadshiv.results_view import build_result_figure
 from cadshiv.optimization.view import build_topology_figure
 from cadshiv.workflow import run_named_face_static_analysis
 
@@ -266,6 +266,10 @@ st.set_page_config(
     layout="wide",
     initial_sidebar_state="expanded",
 )
+
+# Keep presentation styling separate from workflow, widget state, and solver code.
+_UI_STYLE = (ROOT / "assets" / "ui" / "presentation.css").read_text(encoding="utf-8")
+st.html(f"<style>\n{_UI_STYLE}\n</style>")
 
 materials = load_materials(ROOT / "config" / "materials.json")
 
