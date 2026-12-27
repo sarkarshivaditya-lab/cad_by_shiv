@@ -193,40 +193,41 @@ if upload:
             st.session_state.pop(key, None)
         st.session_state["cad_upload_hash"] = upload_hash
 
-    with tempfile.TemporaryDirectory(prefix="cadshiv-") as folder:
-        step = Path(folder) / Path(upload.name).name
-        step.write_bytes(upload_bytes)
-        try:
-            info = inspect_step_isolated(step)
-            st.subheader("Geometry overview")
-            metrics = st.columns(3)
-            metrics[0].metric("Solid bodies", info["solid_count"])
-            metrics[1].metric("CAD surfaces", info["surface_count"])
-            metrics[2].metric("Volume", f"{info['volume']:,.4g} model units³")
-            render_geometry_summary(info)
+    if workflow_stage == "Geometry" or "cad_manifest" not in st.session_state:
+        with tempfile.TemporaryDirectory(prefix="cadshiv-") as folder:
+            step = Path(folder) / Path(upload.name).name
+            step.write_bytes(upload_bytes)
+            try:
+                info = inspect_step_isolated(step)
+                st.subheader("Geometry overview")
+                metrics = st.columns(3)
+                metrics[0].metric("Solid bodies", info["solid_count"])
+                metrics[1].metric("CAD surfaces", info["surface_count"])
+                metrics[2].metric("Volume", f"{info['volume']:,.4g} model units³")
+                render_geometry_summary(info)
 
-            if st.button(
-                "Generate tetrahedral mesh",
-                type="primary",
-                key="generate_cad_mesh",
-            ):
-                mesh_path = Path(folder) / "component.msh"
-                counts = generate_mesh_isolated(step, mesh_path, float(element_size))
-                manifest = load_face_manifest(face_manifest_path(mesh_path))
-                mesh = meshio.read(mesh_path)
-                st.session_state["cad_points"] = np.asarray(mesh.points[:, :3], dtype=float)
-                st.session_state["cad_surfaces"] = extract_face_surfaces(mesh, manifest)
-                st.session_state["cad_manifest"] = manifest
-                st.session_state["cad_mesh_counts"] = counts
-                st.session_state["cad_mesh_bytes"] = mesh_path.read_bytes()
-                st.session_state["cad_manifest_bytes"] = face_manifest_path(mesh_path).read_bytes()
-                st.session_state["cad_selected_face_ids"] = []
-                st.session_state["cad_support_face_ids"] = []
-                # A newly generated mesh invalidates any result from the prior mesh.
-                st.session_state.pop("cad_last_summary", None)
-                st.session_state.pop("cad_last_solver_dir", None)
-        except Exception as exc:  # noqa: BLE001
-            st.error(f"CAD processing failed: {exc}")
+                if st.button(
+                    "Generate tetrahedral mesh",
+                    type="primary",
+                    key="generate_cad_mesh",
+                ):
+                    mesh_path = Path(folder) / "component.msh"
+                    counts = generate_mesh_isolated(step, mesh_path, float(element_size))
+                    manifest = load_face_manifest(face_manifest_path(mesh_path))
+                    mesh = meshio.read(mesh_path)
+                    st.session_state["cad_points"] = np.asarray(mesh.points[:, :3], dtype=float)
+                    st.session_state["cad_surfaces"] = extract_face_surfaces(mesh, manifest)
+                    st.session_state["cad_manifest"] = manifest
+                    st.session_state["cad_mesh_counts"] = counts
+                    st.session_state["cad_mesh_bytes"] = mesh_path.read_bytes()
+                    st.session_state["cad_manifest_bytes"] = face_manifest_path(mesh_path).read_bytes()
+                    st.session_state["cad_selected_face_ids"] = []
+                    st.session_state["cad_support_face_ids"] = []
+                    # A newly generated mesh invalidates any result from the prior mesh.
+                    st.session_state.pop("cad_last_summary", None)
+                    st.session_state.pop("cad_last_solver_dir", None)
+            except Exception as exc:  # noqa: BLE001
+                st.error(f"CAD processing failed: {exc}")
 
     if st.session_state.get("cad_upload_hash") == upload_hash and "cad_manifest" in st.session_state:
         counts = st.session_state["cad_mesh_counts"]
