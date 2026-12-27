@@ -65,8 +65,11 @@ def export_topology_calculix_inp(
     destination = Path(output_path)
     lines = destination.read_text(encoding="utf-8").splitlines()
     section_index = next(
-        (index for index, line in enumerate(lines)
-         if line.upper().startswith("*SOLID SECTION, ELSET=EALL, MATERIAL="),
+        (
+            index
+            for index, line in enumerate(lines)
+            if line.upper().startswith("*SOLID SECTION, ELSET=EALL, MATERIAL=")
+        ),
         None,
     )
     if section_index is None:
