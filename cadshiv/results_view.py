@@ -95,7 +95,12 @@ def build_result_figure(
                 colorscale="Turbo",
                 cmin=float(np.min(scalar)),
                 cmax=float(np.max(scalar)) if float(np.max(scalar)) > float(np.min(scalar)) else float(np.min(scalar)) + 1e-12,
-                colorbar={"title": colourbar_title},
+                colorbar={
+                    "title": {"text": colourbar_title, "font": {"color": "#d5d9dd"}},
+                    "tickfont": {"color": "#d5d9dd"},
+                    "outlinecolor": "#59616a",
+                    "thickness": 18,
+                },
                 flatshading=False,
                 name=result_field,
                 hovertemplate=(
@@ -106,10 +111,34 @@ def build_result_figure(
             )
         ]
     )
+    axis_style = {
+        "showbackground": True,
+        "backgroundcolor": "#20252a",
+        "gridcolor": "#3c444c",
+        "zerolinecolor": "#59616a",
+        "color": "#aeb5bc",
+    }
     figure.update_layout(
-        scene={"aspectmode": "data", "xaxis_title": "X", "yaxis_title": "Y", "zaxis_title": "Z"},
+        paper_bgcolor="#191d21",
+        plot_bgcolor="#191d21",
+        font={"color": "#d5d9dd"},
+        scene={
+            "aspectmode": "data",
+            "bgcolor": "#191d21",
+            "xaxis": {**axis_style, "title": "X"},
+            "yaxis": {**axis_style, "title": "Y"},
+            "zaxis": {**axis_style, "title": "Z"},
+        },
         height=680,
         margin={"l": 0, "r": 0, "t": 35, "b": 0},
-        title=f"{result_field} · deformed shape ×{deformation_scale:g}",
+        title={
+            "text": f"{result_field} · deformed shape ×{deformation_scale:g}",
+            "font": {"color": "#e7e9eb", "size": 16},
+        },
+        hoverlabel={
+            "bgcolor": "#252a2f",
+            "bordercolor": "#59616a",
+            "font": {"color": "#f1f3f5"},
+        },
     )
     return figure

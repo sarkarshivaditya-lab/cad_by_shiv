@@ -63,6 +63,9 @@ def test_builds_von_mises_contour_on_deformed_surface(solved_mesh_and_frd):
     assert list(figure.data[0].y) == pytest.approx([0.0, 0.0, 3.0, 0.0])
     assert list(figure.data[0].z) == pytest.approx([0.0, 0.0, 0.0, 4.0])
     assert list(figure.data[0].intensity) == pytest.approx([100.0, 200.0, 300.0, 400.0])
+    assert figure.layout.paper_bgcolor == "#191d21"
+    assert figure.layout.scene.bgcolor == "#191d21"
+    assert figure.data[0].colorbar.tickfont.color == "#d5d9dd"
 
 
 def test_builds_displacement_magnitude_contour(solved_mesh_and_frd):

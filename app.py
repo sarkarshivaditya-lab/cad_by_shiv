@@ -90,110 +90,111 @@ def render_results_workspace() -> None:
     last_solver_dir = st.session_state.get("cad_last_solver_dir")
     topology_result = st.session_state.get("cad_topology_result")
     if topology_result is not None:
-        st.divider()
-        st.subheader("Topology optimisation")
-        st.caption("Element-level BESO result. Removed material is shown translucent; retained material is opaque.")
-        result = topology_result
-        metric_cols = st.columns(4)
-        metric_cols[0].metric("Retained volume", f"{result.final_volume_fraction:.1%}")
-        metric_cols[1].metric("Material reduction", f"{1.0 - result.final_volume_fraction:.1%}")
-        metric_cols[2].metric("Retained elements", f"{len(result.active_elements):,}")
-        metric_cols[3].metric("Iterations solved", len(result.iterations))
-        view_col, options_col = st.columns([2.4, 1])
-        with options_col:
-            show_removed = st.checkbox("Show removed material", value=True, key="cad_topology_show_removed")
-            removed_opacity = st.slider(
-                "Removed material opacity", 0.05, 0.8, 0.22, 0.05,
-                key="cad_topology_removed_opacity",
-            )
-            st.metric("Final compliance", f"{result.final_compliance:.6g}")
-            st.metric("Converged", "Yes" if result.converged else "No")
-            st.caption("Topology output is a faceted element distribution, not a reconstructed parametric CAD model.")
-            st.download_button(
-                "Download final CalculiX deck",
-                result.final_deck_path.read_bytes(),
-                "topology_final.inp",
-                mime="text/plain",
-                key="download_topology_deck",
-                use_container_width=True,
-            )
-        with view_col:
-            try:
-                topology_figure = build_topology_figure(
-                    result.output_dir / "component.msh",
-                    result.final_deck_path,
-                    show_removed=show_removed,
-                    removed_opacity=removed_opacity,
+        with st.container(key="topology-results-panel"):
+            st.divider()
+            st.subheader("Topology optimisation")
+            st.caption("Element-level BESO result. Removed material is shown translucent; retained material is opaque.")
+            result = topology_result
+            metric_cols = st.columns(4)
+            metric_cols[0].metric("Retained volume", f"{result.final_volume_fraction:.1%}")
+            metric_cols[1].metric("Material reduction", f"{1.0 - result.final_volume_fraction:.1%}")
+            metric_cols[2].metric("Retained elements", f"{len(result.active_elements):,}")
+            metric_cols[3].metric("Iterations solved", len(result.iterations))
+            view_col, options_col = st.columns([2.4, 1])
+            with options_col:
+                show_removed = st.checkbox("Show removed material", value=True, key="cad_topology_show_removed")
+                removed_opacity = st.slider(
+                    "Removed material opacity", 0.05, 0.8, 0.22, 0.05,
+                    key="cad_topology_removed_opacity",
                 )
-                st.plotly_chart(
-                    topology_figure,
+                st.metric("Final compliance", f"{result.final_compliance:.6g}")
+                st.metric("Converged", "Yes" if result.converged else "No")
+                st.caption("Topology output is a faceted element distribution, not a reconstructed parametric CAD model.")
+                st.download_button(
+                    "Download final CalculiX deck",
+                    result.final_deck_path.read_bytes(),
+                    "topology_final.inp",
+                    mime="text/plain",
+                    key="download_topology_deck",
                     use_container_width=True,
-                    config={"displaylogo": False, "scrollZoom": True},
-                    key="cad_topology_result_view",
                 )
-            except Exception as exc:  # noqa: BLE001
-                st.error(f"Could not render topology result: {exc}")
-        history = [
-            {
-                "Iteration": item.iteration,
-                "Active elements": item.active_elements,
-                "Volume fraction": item.volume_fraction,
-                "Compliance": item.compliance,
-            }
-            for item in result.iterations
-        ]
-        st.markdown("#### Optimisation history")
-        if history:
-            history_columns = st.columns(2)
-            volume_figure = {
-                "data": [{
-                    "type": "scatter",
-                    "mode": "lines+markers",
-                    "x": [item["Iteration"] for item in history],
-                    "y": [item["Volume fraction"] * 100.0 for item in history],
-                    "name": "Retained volume",
-                    "line": {"color": "#2496C7", "width": 3},
-                    "marker": {"size": 7},
-                }],
-                "layout": {
-                    "title": "Material volume retained",
-                    "xaxis": {"title": "Iteration", "dtick": 1},
-                    "yaxis": {"title": "Volume retained (%)", "rangemode": "tozero"},
-                    "height": 320,
-                    "margin": {"l": 48, "r": 16, "t": 48, "b": 42},
-                },
-            }
-            compliance_figure = {
-                "data": [{
-                    "type": "scatter",
-                    "mode": "lines+markers",
-                    "x": [item["Iteration"] for item in history],
-                    "y": [item["Compliance"] for item in history],
-                    "name": "Compliance",
-                    "line": {"color": "#D97745", "width": 3},
-                    "marker": {"size": 7},
-                }],
-                "layout": {
-                    "title": "Structural compliance",
-                    "xaxis": {"title": "Iteration", "dtick": 1},
-                    "yaxis": {"title": "Compliance"},
-                    "height": 320,
-                    "margin": {"l": 58, "r": 16, "t": 48, "b": 42},
-                },
-            }
-            history_columns[0].plotly_chart(
-                volume_figure, use_container_width=True, config={"displaylogo": False},
-                key="cad_topology_volume_history",
+            with view_col:
+                try:
+                    topology_figure = build_topology_figure(
+                        result.output_dir / "component.msh",
+                        result.final_deck_path,
+                        show_removed=show_removed,
+                        removed_opacity=removed_opacity,
+                    )
+                    st.plotly_chart(
+                        topology_figure,
+                        use_container_width=True,
+                        config={"displaylogo": False, "scrollZoom": True},
+                        key="cad_topology_result_view",
+                    )
+                except Exception as exc:  # noqa: BLE001
+                    st.error(f"Could not render topology result: {exc}")
+            history = [
+                {
+                    "Iteration": item.iteration,
+                    "Active elements": item.active_elements,
+                    "Volume fraction": item.volume_fraction,
+                    "Compliance": item.compliance,
+                }
+                for item in result.iterations
+            ]
+            st.markdown("#### Optimisation history")
+            if history:
+                history_columns = st.columns(2)
+                volume_figure = {
+                    "data": [{
+                        "type": "scatter",
+                        "mode": "lines+markers",
+                        "x": [item["Iteration"] for item in history],
+                        "y": [item["Volume fraction"] * 100.0 for item in history],
+                        "name": "Retained volume",
+                        "line": {"color": "#aeb5bc", "width": 3},
+                        "marker": {"size": 7},
+                    }],
+                    "layout": {
+                        "title": "Material volume retained",
+                        "xaxis": {"title": "Iteration", "dtick": 1},
+                        "yaxis": {"title": "Volume retained (%)", "rangemode": "tozero"},
+                        "height": 320,
+                        "margin": {"l": 48, "r": 16, "t": 48, "b": 42},
+                    },
+                }
+                compliance_figure = {
+                    "data": [{
+                        "type": "scatter",
+                        "mode": "lines+markers",
+                        "x": [item["Iteration"] for item in history],
+                        "y": [item["Compliance"] for item in history],
+                        "name": "Compliance",
+                        "line": {"color": "#D97745", "width": 3},
+                        "marker": {"size": 7},
+                    }],
+                    "layout": {
+                        "title": "Structural compliance",
+                        "xaxis": {"title": "Iteration", "dtick": 1},
+                        "yaxis": {"title": "Compliance"},
+                        "height": 320,
+                        "margin": {"l": 58, "r": 16, "t": 48, "b": 42},
+                    },
+                }
+                history_columns[0].plotly_chart(
+                    volume_figure, use_container_width=True, config={"displaylogo": False},
+                    key="cad_topology_volume_history",
+                )
+                history_columns[1].plotly_chart(
+                    compliance_figure, use_container_width=True, config={"displaylogo": False},
+                    key="cad_topology_compliance_history",
+                )
+            st.dataframe(history, use_container_width=True, hide_index=True)
+            st.warning(
+                "Topology optimisation is an exploratory design aid. This result has not been "
+                "validated for strength, fatigue, buckling, manufacturability or certification."
             )
-            history_columns[1].plotly_chart(
-                compliance_figure, use_container_width=True, config={"displaylogo": False},
-                key="cad_topology_compliance_history",
-            )
-        st.dataframe(history, use_container_width=True, hide_index=True)
-        st.warning(
-            "Topology optimisation is an exploratory design aid. This result has not been "
-            "validated for strength, fatigue, buckling, manufacturability or certification."
-        )
     if last_summary is None or not last_solver_dir:
         if topology_result is None:
             st.info("No completed analysis is available. Complete a static solve or topology optimisation first.")
@@ -209,53 +210,55 @@ def render_results_workspace() -> None:
                     "Nodal contours are read from CalculiX FRD output. "
                     "Deformation amplification is visual only."
                 )
-                result_field_col, scale_col = st.columns([1.4, 1])
-                result_field = result_field_col.selectbox(
-                    "Result field",
-                    ["Von Mises stress", "Displacement magnitude"],
-                    key="cad_result_field",
-                )
-                deformation_scale = scale_col.slider(
-                    "Deformation display scale",
-                    min_value=0.0,
-                    max_value=1000.0,
-                    value=100.0,
-                    step=10.0,
-                    key="cad_deformation_scale",
-                    help="Amplifies displayed displacement only; solver results remain unchanged.",
-                )
+                with st.container(key="results-controls-panel"):
+                    result_field_col, scale_col = st.columns([1.4, 1])
+                    result_field = result_field_col.selectbox(
+                        "Result field",
+                        ["Von Mises stress", "Displacement magnitude"],
+                        key="cad_result_field",
+                    )
+                    deformation_scale = scale_col.slider(
+                        "Deformation display scale",
+                        min_value=0.0,
+                        max_value=1000.0,
+                        value=100.0,
+                        step=10.0,
+                        key="cad_deformation_scale",
+                        help="Amplifies displayed displacement only; solver results remain unchanged.",
+                    )
                 try:
-                    result_mesh = meshio.read(result_mesh_path)
-                    result_figure = build_result_figure(
-                        result_mesh,
-                        result_frd_path,
-                        result_field,
-                        deformation_scale,
-                    )
-                    st.plotly_chart(
-                        result_figure,
-                        use_container_width=True,
-                        config={"displaylogo": False, "scrollZoom": True},
-                        key="cad_structural_results",
-                    )
-                    if last_summary.peak_stress_node_id is not None:
-                        peak = st.columns(3)
-                        peak[0].metric(
-                            "Peak von Mises stress",
-                            f"{last_summary.max_von_mises_stress_mpa:.6g} MPa",
+                    with st.container(key="results-viewer-panel"):
+                        result_mesh = meshio.read(result_mesh_path)
+                        result_figure = build_result_figure(
+                            result_mesh,
+                            result_frd_path,
+                            result_field,
+                            deformation_scale,
                         )
-                        peak[1].metric("Peak stress node", last_summary.peak_stress_node_id)
-                        peak[2].markdown(
-                            "**Peak location (model units)**\n\n"
-                            f"({last_summary.peak_stress_xyz[0]:.6g}, "
-                            f"{last_summary.peak_stress_xyz[1]:.6g}, "
-                            f"{last_summary.peak_stress_xyz[2]:.6g})"
+                        st.plotly_chart(
+                            result_figure,
+                            use_container_width=True,
+                            config={"displaylogo": False, "scrollZoom": True},
+                            key="cad_structural_results",
                         )
-                    if last_summary.p99_von_mises_stress_mpa is not None:
-                        st.caption(
-                            f"95th percentile stress: {last_summary.p95_von_mises_stress_mpa:.6g} MPa · "
-                            f"99th percentile stress: {last_summary.p99_von_mises_stress_mpa:.6g} MPa"
-                        )
+                        if last_summary.peak_stress_node_id is not None:
+                            peak = st.columns(3)
+                            peak[0].metric(
+                                "Peak von Mises stress",
+                                f"{last_summary.max_von_mises_stress_mpa:.6g} MPa",
+                            )
+                            peak[1].metric("Peak stress node", last_summary.peak_stress_node_id)
+                            peak[2].markdown(
+                                "**Peak location (model units)**\n\n"
+                                f"({last_summary.peak_stress_xyz[0]:.6g}, "
+                                f"{last_summary.peak_stress_xyz[1]:.6g}, "
+                                f"{last_summary.peak_stress_xyz[2]:.6g})"
+                            )
+                        if last_summary.p99_von_mises_stress_mpa is not None:
+                            st.caption(
+                                f"95th percentile stress: {last_summary.p95_von_mises_stress_mpa:.6g} MPa · "
+                                f"99th percentile stress: {last_summary.p99_von_mises_stress_mpa:.6g} MPa"
+                            )
                 except Exception as exc:  # noqa: BLE001
                     st.error(f"Could not render structural results: {exc}")
 
@@ -804,34 +807,35 @@ if workflow_stage != "Results" and st.session_state.get("cad_upload_bytes"):
                         st.caption(f"Diagnostic files retained in: {topology_folder / 'optimisation'}")
 
                 st.divider()
-                st.subheader("Static analysis")
-                ready = bool(selected_ids and support_ids)
-                st.markdown("#### Analysis definition")
-                review = st.columns(4)
-                review[0].metric("Material", material)
-                review[1].metric("Pressure", f"{pressure_mpa:g} MPa")
-                review[2].metric("Loaded faces", len(selected_ids))
-                review[3].metric("Supported faces", len(support_ids))
-                st.caption("Setup is read-only in this stage. Return to Setup to change loads, supports, or material.")
-                if not selected_ids:
-                    st.info("Assign a pressure load by selecting at least one CAD face.")
-                elif not support_ids:
-                    st.info("Assign fixed supports by selecting at least one supported face.")
-                elif set(selected_ids) & set(support_ids):
-                    st.warning("Pressure and fixed support faces overlap. Review the face assignments.")
-                else:
-                    st.caption(
-                        f"Ready to solve · Material: {material} · "
-                        f"Pressure: {pressure_mpa:g} MPa · "
-                        f"Loaded faces: {len(selected_ids)} · Supported faces: {len(support_ids)}"
-                    )
+                with st.container(key="solve-readiness-panel"):
+                    st.subheader("Static analysis")
+                    ready = bool(selected_ids and support_ids)
+                    st.markdown("#### Analysis definition")
+                    review = st.columns(4)
+                    review[0].metric("Material", material)
+                    review[1].metric("Pressure", f"{pressure_mpa:g} MPa")
+                    review[2].metric("Loaded faces", len(selected_ids))
+                    review[3].metric("Supported faces", len(support_ids))
+                    st.caption("Setup is read-only in this stage. Return to Setup to change loads, supports, or material.")
+                    if not selected_ids:
+                        st.info("Assign a pressure load by selecting at least one CAD face.")
+                    elif not support_ids:
+                        st.info("Assign fixed supports by selecting at least one supported face.")
+                    elif set(selected_ids) & set(support_ids):
+                        st.warning("Pressure and fixed support faces overlap. Review the face assignments.")
+                    else:
+                        st.caption(
+                            f"Ready to solve · Material: {material} · "
+                            f"Pressure: {pressure_mpa:g} MPa · "
+                            f"Loaded faces: {len(selected_ids)} · Supported faces: {len(support_ids)}"
+                        )
 
-                run_clicked = st.button(
-                    "Run static analysis",
-                    type="primary",
-                    disabled=not ready or bool(set(selected_ids) & set(support_ids)),
-                    key="run_named_face_static_analysis",
-                )
+                    run_clicked = st.button(
+                        "Run static analysis",
+                        type="primary",
+                        disabled=not ready or bool(set(selected_ids) & set(support_ids)),
+                        key="run_named_face_static_analysis",
+                    )
                 if run_clicked:
                     solve_folder = tempfile.mkdtemp(prefix="cadshiv-static-")
                     work = Path(solve_folder)
@@ -853,95 +857,97 @@ if workflow_stage != "Results" and st.session_state.get("cad_upload_bytes"):
                                 float(pressure_mpa),
                             )
                         st.session_state["cad_last_summary"] = summary
-                        st.success("CalculiX solve completed.")
-                        results = st.columns(3)
-                        results[0].metric(
-                            "Maximum displacement", f"{summary.max_displacement:.6g} model units"
-                        )
-                        results[1].metric("Mesh nodes", f"{summary.node_count:,}")
-                        results[2].metric("Tetrahedra", f"{summary.element_count:,}")
-                        forces = st.columns(2)
-                        forces[0].markdown(
-                            "**Applied resultant (N)**\n\n"
-                            f"({summary.applied_force_n[0]:+.6g}, "
-                            f"{summary.applied_force_n[1]:+.6g}, "
-                            f"{summary.applied_force_n[2]:+.6g})"
-                        )
-                        forces[1].markdown(
-                            "**Support reaction (N)**\n\n"
-                            f"({summary.support_reaction_n[0]:+.6g}, "
-                            f"{summary.support_reaction_n[1]:+.6g}, "
-                            f"{summary.support_reaction_n[2]:+.6g})"
-                        )
-                        diagnostics = st.columns(2)
-                        diagnostics[0].metric(
-                            "Equilibrium residual", f"{summary.force_imbalance_norm_n:.3e} N"
-                        )
-                        if summary.max_von_mises_stress_mpa is not None:
-                            diagnostics[1].metric(
-                                "Maximum von Mises stress",
-                                f"{summary.max_von_mises_stress_mpa:.6g} MPa",
+                        with st.container(key="solve-completion-panel"):
+                            st.success("CalculiX solve completed.")
+                            results = st.columns(3)
+                            results[0].metric(
+                                "Maximum displacement", f"{summary.max_displacement:.6g} model units"
                             )
-                        st.markdown("#### Download analysis files")
-                        download_columns = st.columns(4)
-                        download_columns[0].download_button(
-                            "Input deck (.inp)",
-                            summary.deck_path.read_bytes(),
-                            "component.inp",
-                            mime="text/plain",
-                            key="download_success_inp",
-                            use_container_width=True,
-                        )
-                        download_columns[1].download_button(
-                            "Results (.frd)",
-                            summary.frd_path.read_bytes(),
-                            "component.frd",
-                            mime="application/octet-stream",
-                            key="download_success_frd",
-                            use_container_width=True,
-                        )
-                        dat_path = work / "component.dat"
-                        if dat_path.is_file():
-                            download_columns[2].download_button(
-                                "Diagnostics (.dat)",
-                                dat_path.read_bytes(),
-                                "component.dat",
-                                mime="text/plain",
-                                key="download_success_dat",
-                                use_container_width=True,
+                            results[1].metric("Mesh nodes", f"{summary.node_count:,}")
+                            results[2].metric("Tetrahedra", f"{summary.element_count:,}")
+                            forces = st.columns(2)
+                            forces[0].markdown(
+                                "**Applied resultant (N)**\n\n"
+                                f"({summary.applied_force_n[0]:+.6g}, "
+                                f"{summary.applied_force_n[1]:+.6g}, "
+                                f"{summary.applied_force_n[2]:+.6g})"
                             )
-                        sta_path = work / "component.sta"
-                        if sta_path.is_file():
-                            download_columns[3].download_button(
-                                "Solver status (.sta)",
-                                sta_path.read_bytes(),
-                                "component.sta",
-                                mime="text/plain",
-                                key="download_success_sta",
-                                use_container_width=True,
+                            forces[1].markdown(
+                                "**Support reaction (N)**\n\n"
+                                f"({summary.support_reaction_n[0]:+.6g}, "
+                                f"{summary.support_reaction_n[1]:+.6g}, "
+                                f"{summary.support_reaction_n[2]:+.6g})"
                             )
-                        st.warning(
-                            "A successful solve and force-equilibrium check do not establish design safety. "
-                            "Review mesh convergence, stress concentrations, material limits and boundary conditions."
-                        )
-                    except Exception as exc:  # noqa: BLE001
-                        st.error(f"Static analysis failed: {exc}")
-                        st.caption(f"Diagnostic files retained in: {work}")
-                        for filename, label, mime in (
-                            ("component.inp", "Download failed-run input deck", "text/plain"),
-                            ("component.dat", "Download DAT diagnostics", "text/plain"),
-                            ("component.frd", "Download FRD results", "application/octet-stream"),
-                            ("component.sta", "Download solver status", "text/plain"),
-                        ):
-                            artifact = work / filename
-                            if artifact.is_file():
-                                st.download_button(
-                                    label,
-                                    artifact.read_bytes(),
-                                    filename,
-                                    mime=mime,
-                                    key=f"failed_run_{filename}",
+                            diagnostics = st.columns(2)
+                            diagnostics[0].metric(
+                                "Equilibrium residual", f"{summary.force_imbalance_norm_n:.3e} N"
+                            )
+                            if summary.max_von_mises_stress_mpa is not None:
+                                diagnostics[1].metric(
+                                    "Maximum von Mises stress",
+                                    f"{summary.max_von_mises_stress_mpa:.6g} MPa",
                                 )
+                            st.markdown("#### Download analysis files")
+                            download_columns = st.columns(4)
+                            download_columns[0].download_button(
+                                "Input deck (.inp)",
+                                summary.deck_path.read_bytes(),
+                                "component.inp",
+                                mime="text/plain",
+                                key="download_success_inp",
+                                use_container_width=True,
+                            )
+                            download_columns[1].download_button(
+                                "Results (.frd)",
+                                summary.frd_path.read_bytes(),
+                                "component.frd",
+                                mime="application/octet-stream",
+                                key="download_success_frd",
+                                use_container_width=True,
+                            )
+                            dat_path = work / "component.dat"
+                            if dat_path.is_file():
+                                download_columns[2].download_button(
+                                    "Diagnostics (.dat)",
+                                    dat_path.read_bytes(),
+                                    "component.dat",
+                                    mime="text/plain",
+                                    key="download_success_dat",
+                                    use_container_width=True,
+                                )
+                            sta_path = work / "component.sta"
+                            if sta_path.is_file():
+                                download_columns[3].download_button(
+                                    "Solver status (.sta)",
+                                    sta_path.read_bytes(),
+                                    "component.sta",
+                                    mime="text/plain",
+                                    key="download_success_sta",
+                                    use_container_width=True,
+                                )
+                            st.warning(
+                                "A successful solve and force-equilibrium check do not establish design safety. "
+                                "Review mesh convergence, stress concentrations, material limits and boundary conditions."
+                            )
+                    except Exception as exc:  # noqa: BLE001
+                        with st.container(key="solve-failure-panel"):
+                            st.error(f"Static analysis failed: {exc}")
+                            st.caption(f"Diagnostic files retained in: {work}")
+                            for filename, label, mime in (
+                                ("component.inp", "Download failed-run input deck", "text/plain"),
+                                ("component.dat", "Download DAT diagnostics", "text/plain"),
+                                ("component.frd", "Download FRD results", "application/octet-stream"),
+                                ("component.sta", "Download solver status", "text/plain"),
+                            ):
+                                artifact = work / filename
+                                if artifact.is_file():
+                                    st.download_button(
+                                        label,
+                                        artifact.read_bytes(),
+                                        filename,
+                                        mime=mime,
+                                        key=f"failed_run_{filename}",
+                                    )
 
 
 
