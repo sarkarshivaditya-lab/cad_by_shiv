@@ -473,3 +473,92 @@
     padding: 0.85rem;
   }
 }
+
+/* Solve workspace: distinguish configuration, execution outcomes and diagnostics. */
+[data-testid="stMainBlockContainer"] .st-key-solve-readiness-panel,
+[data-testid="stMainBlockContainer"] .st-key-solve-completion-panel,
+[data-testid="stMainBlockContainer"] .st-key-solve-failure-panel {
+  margin: 0.85rem 0 1rem;
+  padding: 1.1rem 1.2rem 1.2rem;
+  background: #191d21;
+  border: 1px solid #3a4249;
+  border-radius: 7px;
+}
+[data-testid="stMainBlockContainer"] .st-key-solve-readiness-panel {
+  border-top: 2px solid #77838d;
+}
+[data-testid="stMainBlockContainer"] .st-key-solve-completion-panel {
+  border-top: 3px solid #398d70;
+  background: #1a211f;
+}
+[data-testid="stMainBlockContainer"] .st-key-solve-failure-panel {
+  border-top: 3px solid #b6535d;
+  background: #241c1e;
+}
+[data-testid="stMainBlockContainer"] .st-key-solve-readiness-panel h3,
+[data-testid="stMainBlockContainer"] .st-key-solve-completion-panel h3,
+[data-testid="stMainBlockContainer"] .st-key-solve-failure-panel h3 {
+  color: #e7e9eb;
+  margin-bottom: 0.85rem;
+}
+[data-testid="stMainBlockContainer"] .st-key-solve-readiness-panel h4,
+[data-testid="stMainBlockContainer"] .st-key-solve-completion-panel h4 {
+  color: #cbd1d6;
+  font-size: 0.9rem;
+  margin: 0.65rem 0;
+}
+[data-testid="stMainBlockContainer"] .st-key-solve-readiness-panel [data-testid="stMetric"],
+[data-testid="stMainBlockContainer"] .st-key-solve-completion-panel [data-testid="stMetric"] {
+  min-height: 4.45rem;
+  padding: 0.65rem 0.75rem;
+  background: #23292e;
+  border: 1px solid #3a4249;
+  border-radius: 5px;
+}
+[data-testid="stMainBlockContainer"] .st-key-solve-completion-panel [data-testid="stMetric"] {
+  background: #202a26;
+  border-color: #35483f;
+}
+[data-testid="stMainBlockContainer"] .st-key-solve-readiness-panel [data-testid="stMetricLabel"] p,
+[data-testid="stMainBlockContainer"] .st-key-solve-completion-panel [data-testid="stMetricLabel"] p {
+  color: #b4bbc1;
+  font-size: 0.73rem;
+}
+[data-testid="stMainBlockContainer"] .st-key-solve-readiness-panel [data-testid="stMetricValue"],
+[data-testid="stMainBlockContainer"] .st-key-solve-completion-panel [data-testid="stMetricValue"] {
+  color: #edf0f2;
+  font-size: 1.18rem;
+  font-variant-numeric: tabular-nums;
+}
+[data-testid="stMainBlockContainer"] .st-key-solve-readiness-panel button[kind="primary"] {
+  min-height: 2.8rem;
+  margin-top: 0.75rem;
+  font-weight: 650;
+}
+[data-testid="stMainBlockContainer"] .st-key-solve-completion-panel [data-testid="stDownloadButton"] button,
+[data-testid="stMainBlockContainer"] .st-key-solve-failure-panel [data-testid="stDownloadButton"] button {
+  min-height: 2.5rem;
+  border-color: #46515a;
+  background: #242a2f;
+}
+[data-testid="stMainBlockContainer"] .st-key-solve-completion-panel [data-testid="stAlertContentWarning"] {
+  margin-top: 0.9rem;
+  background: #332b1d;
+  border: 1px solid #5a492c;
+  border-radius: 5px;
+}
+[data-testid="stMainBlockContainer"] .st-key-solve-failure-panel [data-testid="stAlertContentError"] {
+  background: #351f22;
+  border: 1px solid #684047;
+  border-radius: 5px;
+}
+[data-testid="stMainBlockContainer"] .st-key-solve-failure-panel [data-testid="stCaptionContainer"] {
+  color: #c2aeb1;
+}
+@media (max-width: 900px) {
+  [data-testid="stMainBlockContainer"] .st-key-solve-readiness-panel,
+  [data-testid="stMainBlockContainer"] .st-key-solve-completion-panel,
+  [data-testid="stMainBlockContainer"] .st-key-solve-failure-panel {
+    padding: 0.9rem;
+  }
+}
