@@ -21,6 +21,8 @@ from cadshiv.face_view import (
 from cadshiv.faces import face_manifest_path, load_face_manifest
 from cadshiv.inp import NamedFixedSupport, NamedSurfacePressure
 from cadshiv.results_view import build_result_figure
+from cadshiv.optimization.runner import run_beso_optimization
+from cadshiv.optimization.view import build_topology_figure
 from cadshiv.workflow import run_named_face_static_analysis
 
 ROOT = Path(__file__).parent
@@ -86,9 +88,116 @@ def render_geometry_summary(info: dict) -> None:
 def render_results_workspace() -> None:
     last_summary = st.session_state.get("cad_last_summary")
     last_solver_dir = st.session_state.get("cad_last_solver_dir")
+    topology_result = st.session_state.get("cad_topology_result")
+    if topology_result is not None:
+        st.divider()
+        st.subheader("Topology optimisation")
+        st.caption("Element-level BESO result. Removed material is shown translucent; retained material is opaque.")
+        result = topology_result
+        metric_cols = st.columns(4)
+        metric_cols[0].metric("Retained volume", f"{result.final_volume_fraction:.1%}")
+        metric_cols[1].metric("Material reduction", f"{1.0 - result.final_volume_fraction:.1%}")
+        metric_cols[2].metric("Retained elements", f"{len(result.active_elements):,}")
+        metric_cols[3].metric("Iterations solved", len(result.iterations))
+        view_col, options_col = st.columns([2.4, 1])
+        with options_col:
+            show_removed = st.checkbox("Show removed material", value=True, key="cad_topology_show_removed")
+            removed_opacity = st.slider(
+                "Removed material opacity", 0.05, 0.8, 0.22, 0.05,
+                key="cad_topology_removed_opacity",
+            )
+            st.metric("Final compliance", f"{result.final_compliance:.6g}")
+            st.metric("Converged", "Yes" if result.converged else "No")
+            st.caption("Topology output is a faceted element distribution, not a reconstructed parametric CAD model.")
+            st.download_button(
+                "Download final CalculiX deck",
+                result.final_deck_path.read_bytes(),
+                "topology_final.inp",
+                mime="text/plain",
+                key="download_topology_deck",
+                use_container_width=True,
+            )
+        with view_col:
+            try:
+                topology_figure = build_topology_figure(
+                    result.output_dir / "component.msh",
+                    result.final_deck_path,
+                    show_removed=show_removed,
+                    removed_opacity=removed_opacity,
+                )
+                st.plotly_chart(
+                    topology_figure,
+                    use_container_width=True,
+                    config={"displaylogo": False, "scrollZoom": True},
+                    key="cad_topology_result_view",
+                )
+            except Exception as exc:  # noqa: BLE001
+                st.error(f"Could not render topology result: {exc}")
+        history = [
+            {
+                "Iteration": item.iteration,
+                "Active elements": item.active_elements,
+                "Volume fraction": item.volume_fraction,
+                "Compliance": item.compliance,
+            }
+            for item in result.iterations
+        ]
+        st.markdown("#### Optimisation history")
+        if history:
+            history_columns = st.columns(2)
+            volume_figure = {
+                "data": [{
+                    "type": "scatter",
+                    "mode": "lines+markers",
+                    "x": [item["Iteration"] for item in history],
+                    "y": [item["Volume fraction"] * 100.0 for item in history],
+                    "name": "Retained volume",
+                    "line": {"color": "#2496C7", "width": 3},
+                    "marker": {"size": 7},
+                }],
+                "layout": {
+                    "title": "Material volume retained",
+                    "xaxis": {"title": "Iteration", "dtick": 1},
+                    "yaxis": {"title": "Volume retained (%)", "rangemode": "tozero"},
+                    "height": 320,
+                    "margin": {"l": 48, "r": 16, "t": 48, "b": 42},
+                },
+            }
+            compliance_figure = {
+                "data": [{
+                    "type": "scatter",
+                    "mode": "lines+markers",
+                    "x": [item["Iteration"] for item in history],
+                    "y": [item["Compliance"] for item in history],
+                    "name": "Compliance",
+                    "line": {"color": "#D97745", "width": 3},
+                    "marker": {"size": 7},
+                }],
+                "layout": {
+                    "title": "Structural compliance",
+                    "xaxis": {"title": "Iteration", "dtick": 1},
+                    "yaxis": {"title": "Compliance"},
+                    "height": 320,
+                    "margin": {"l": 58, "r": 16, "t": 48, "b": 42},
+                },
+            }
+            history_columns[0].plotly_chart(
+                volume_figure, use_container_width=True, config={"displaylogo": False},
+                key="cad_topology_volume_history",
+            )
+            history_columns[1].plotly_chart(
+                compliance_figure, use_container_width=True, config={"displaylogo": False},
+                key="cad_topology_compliance_history",
+            )
+        st.dataframe(history, use_container_width=True, hide_index=True)
+        st.warning(
+            "Topology optimisation is an exploratory design aid. This result has not been "
+            "validated for strength, fatigue, buckling, manufacturability or certification."
+        )
     if last_summary is None or not last_solver_dir:
-        st.info("No completed analysis is available. Complete a static solve before opening Results.")
-        return
+        if topology_result is None:
+            st.info("No completed analysis is available. Complete a static solve or topology optimisation first.")
+            return
     if last_summary is not None and last_solver_dir:
             solver_folder = Path(last_solver_dir)
             result_mesh_path = solver_folder / "component.msh"
@@ -160,15 +269,43 @@ st.set_page_config(
 
 materials = load_materials(ROOT / "config" / "materials.json")
 
+# Durable project values must not share keys with widgets that disappear when
+# the user changes workspace. Streamlit cleans up state for unrendered widgets.
+if "cad_pressure_face_ids" not in st.session_state:
+    st.session_state["cad_pressure_face_ids"] = list(st.session_state.get("cad_selected_face_ids", []))
+if "cad_fixed_face_ids" not in st.session_state:
+    st.session_state["cad_fixed_face_ids"] = list(st.session_state.get("cad_support_face_ids", []))
+if "cad_material_value" not in st.session_state:
+    st.session_state["cad_material_value"] = st.session_state.get("cad_material", list(materials)[0])
+if "cad_pressure_value" not in st.session_state:
+    st.session_state["cad_pressure_value"] = float(st.session_state.get("cad_pressure_mpa", 0.1))
+
+def _save_pressure_faces() -> None:
+    st.session_state["cad_pressure_face_ids"] = list(
+        st.session_state.get("cad_pressure_face_widget", [])
+    )
+
+def _save_fixed_faces() -> None:
+    st.session_state["cad_fixed_face_ids"] = list(
+        st.session_state.get("cad_fixed_face_widget", [])
+    )
+
+def _save_material() -> None:
+    st.session_state["cad_material_value"] = st.session_state["cad_material_widget"]
+
+def _save_pressure() -> None:
+    st.session_state["cad_pressure_value"] = float(st.session_state["cad_pressure_widget"])
+
 def workflow_state() -> tuple[str, list[tuple[str, str]]]:
     """Return a user-facing workflow stage and compact stage statuses."""
     has_model = bool(st.session_state.get("cad_upload_hash"))
     has_mesh = "cad_manifest" in st.session_state
-    has_load = bool(st.session_state.get("cad_selected_face_ids"))
-    support_ids = st.session_state.get("cad_support_face_ids", [])
+    pressure_ids = st.session_state.get("cad_pressure_face_ids", [])
+    has_load = bool(pressure_ids)
+    support_ids = st.session_state.get("cad_fixed_face_ids", [])
     has_support = bool(support_ids)
     has_results = st.session_state.get("cad_last_summary") is not None
-    assignments_overlap = bool(set(st.session_state.get("cad_selected_face_ids", [])) & set(support_ids))
+    assignments_overlap = bool(set(pressure_ids) & set(support_ids))
     setup_ready = has_load and has_support and not assignments_overlap
     stages = [
         ("Geometry", "Imported" if has_model else "Awaiting STEP"),
@@ -231,12 +368,15 @@ with st.sidebar:
     else:
         element_size = float(st.session_state.get("cad_element_size", 5.0))
         st.caption(f"Target element size: {element_size:g} model units")
-    if "cad_material" not in st.session_state:
-        st.session_state["cad_material"] = list(materials)[0]
     if workflow_stage == "Setup":
-        material = st.selectbox("Material", list(materials), key="cad_material")
+        st.session_state["cad_material_widget"] = st.session_state["cad_material_value"]
+        material = st.selectbox(
+            "Material", list(materials), key="cad_material_widget",
+            on_change=_save_material,
+        )
+        st.session_state["cad_material_value"] = material
     else:
-        material = st.session_state["cad_material"]
+        material = st.session_state["cad_material_value"]
         st.caption(f"Material: {material}")
     st.caption(materials[material].description)
     st.divider()
@@ -282,11 +422,14 @@ if upload is not None and workflow_stage == "Geometry":
             "cad_mesh_counts",
             "cad_selected_face_ids",
             "cad_support_face_ids",
+            "cad_pressure_face_ids",
+            "cad_fixed_face_ids",
             "cad_camera_revision",
             "cad_mesh_bytes",
             "cad_manifest_bytes",
             "cad_last_solver_dir",
             "cad_last_summary",
+            "cad_topology_result",
         ):
             st.session_state.pop(key, None)
         st.session_state["cad_upload_hash"] = incoming_hash
@@ -328,6 +471,9 @@ if workflow_stage != "Results" and st.session_state.get("cad_upload_bytes"):
                     st.session_state["cad_manifest_bytes"] = face_manifest_path(mesh_path).read_bytes()
                     st.session_state["cad_selected_face_ids"] = []
                     st.session_state["cad_support_face_ids"] = []
+                    st.session_state["cad_pressure_face_ids"] = []
+                    st.session_state["cad_fixed_face_ids"] = []
+                    st.session_state["cad_pressure_value"] = 0.1
                     # A newly generated mesh invalidates any result from the prior mesh.
                     st.session_state.pop("cad_last_summary", None)
                     st.session_state.pop("cad_last_solver_dir", None)
@@ -346,12 +492,14 @@ if workflow_stage != "Results" and st.session_state.get("cad_upload_bytes"):
             manifest = st.session_state["cad_manifest"]
             faces = manifest["faces"]
             face_by_id = {str(face["face_id"]): face for face in faces}
-            selected_ids = st.session_state.get("cad_selected_face_ids", [])
-            support_ids = st.session_state.get("cad_support_face_ids", [])
+            selected_ids = list(st.session_state.get("cad_pressure_face_ids", []))
+            support_ids = list(st.session_state.get("cad_fixed_face_ids", []))
             if workflow_stage == "Mesh":
                 selected_ids = []
-            pressure_mpa = float(st.session_state.get("cad_pressure_mpa", 0.1))
-            show_pressure_arrows = workflow_stage == "Setup" and bool(selected_ids)
+            pressure_mpa = float(st.session_state.get("cad_pressure_value", 0.1))
+            # Pressure direction is part of the load definition and remains visible
+            # in both Setup and the read-only Solve review.
+            show_pressure_arrows = bool(selected_ids) and workflow_stage in ("Setup", "Solve")
 
             st.divider()
             workspace_titles = {
@@ -389,14 +537,16 @@ if workflow_stage != "Results" and st.session_state.get("cad_upload_bytes"):
                 if workflow_stage == "Setup":
                     st.divider()
                     st.markdown("#### Pressure load")
+                    st.session_state["cad_pressure_widget"] = pressure_mpa
                     pressure_mpa = st.number_input(
                         "Pressure (MPa)",
                         min_value=0.000001,
-                        value=0.1,
                         format="%.6g",
-                        key="cad_pressure_mpa",
+                        key="cad_pressure_widget",
+                        on_change=_save_pressure,
                         help="Positive pressure acts inward on the selected exterior CAD faces.",
                     )
+                    st.session_state["cad_pressure_value"] = float(pressure_mpa)
                     show_pressure_arrows = st.checkbox(
                         "Show pressure direction",
                         value=True,
@@ -431,7 +581,9 @@ if workflow_stage != "Results" and st.session_state.get("cad_upload_bytes"):
                 picked = selected_face_ids_from_event(event, marker_face_ids)
                 if workflow_stage == "Setup" and picked:
                     valid_picked = [face_id for face_id in picked if face_id in face_by_id]
-                    st.session_state["cad_selected_face_ids"] = list(dict.fromkeys(valid_picked))
+                    st.session_state["cad_pressure_face_ids"] = list(dict.fromkeys(valid_picked))
+                    selected_ids = list(st.session_state["cad_pressure_face_ids"])
+                    st.session_state["cad_pressure_face_widget"] = selected_ids
                 st.caption(
                     "Drag to orbit · Scroll to zoom · Right-drag to pan · "
                     "Lasso or box-select face markers"
@@ -448,18 +600,22 @@ if workflow_stage != "Results" and st.session_state.get("cad_upload_bytes"):
                         )
                         for face in faces
                     }
+                    st.session_state["cad_pressure_face_widget"] = list(selected_ids)
                     selected_ids = st.multiselect(
                         "Selected faces",
                         options=options,
                         format_func=lambda face_id: labels[face_id],
-                        key="cad_selected_face_ids",
+                        key="cad_pressure_face_widget",
+                        on_change=_save_pressure_faces,
                         help="Select markers in the viewport or choose faces from this list.",
                     )
+                    st.session_state["cad_pressure_face_ids"] = list(selected_ids)
                     selected_area = sum(float(face_by_id[face_id]["area"]) for face_id in selected_ids)
                     st.metric("Selected faces", len(selected_ids))
                     st.metric("Selected area", f"{selected_area:,.4g} model units²")
                     if st.button("Clear selection", key="clear_cad_face_selection"):
-                        st.session_state["cad_selected_face_ids"] = []
+                        st.session_state["cad_pressure_face_ids"] = []
+                        st.session_state["cad_pressure_face_widget"] = []
                         st.rerun()
 
                     if selected_ids:
@@ -474,12 +630,15 @@ if workflow_stage != "Results" and st.session_state.get("cad_upload_bytes"):
                     st.divider()
                     st.markdown("#### Fixed supports")
                     st.caption("Fully constrains UX, UY and UZ on the selected faces.")
+                    st.session_state["cad_fixed_face_widget"] = list(support_ids)
                     support_ids = st.multiselect(
                         "Supported faces",
                         options=options,
                         format_func=lambda face_id: labels[face_id],
-                        key="cad_support_face_ids",
+                        key="cad_fixed_face_widget",
+                        on_change=_save_fixed_faces,
                     )
+                    st.session_state["cad_fixed_face_ids"] = list(support_ids)
                     if support_ids:
                         NamedFixedSupport(tuple(support_ids))
                     else:
@@ -515,6 +674,67 @@ if workflow_stage != "Results" and st.session_state.get("cad_upload_bytes"):
 
             st.divider()
             if workflow_stage == "Solve":
+                st.subheader("Topology optimisation")
+                st.caption(
+                    "Reduce the material volume using the existing tetrahedral mesh, "
+                    "named pressure faces and fixed supports."
+                )
+                topology_controls = st.columns(3)
+                target_fraction = topology_controls[0].number_input(
+                    "Target retained volume",
+                    min_value=0.10, max_value=1.00, value=0.70, step=0.05,
+                    format="%.2f", key="cad_topology_target_fraction",
+                )
+                topology_iterations = topology_controls[1].number_input(
+                    "Maximum iterations", min_value=1, max_value=30, value=10,
+                    step=1, key="cad_topology_iterations",
+                )
+                evolution_rate = topology_controls[2].number_input(
+                    "Removal per iteration", min_value=0.01, max_value=0.20,
+                    value=0.05, step=0.01, format="%.2f",
+                    key="cad_topology_evolution_rate",
+                )
+                topology_ready = bool(selected_ids and support_ids) and not bool(
+                    set(selected_ids) & set(support_ids)
+                )
+                if st.button(
+                    "Run topology optimisation",
+                    type="primary",
+                    disabled=not topology_ready,
+                    key="run_beso_topology_optimisation",
+                    use_container_width=True,
+                ):
+                    topology_folder = Path(tempfile.mkdtemp(prefix="cadshiv-topology-"))
+                    mesh_file = topology_folder / "component.msh"
+                    manifest_file = face_manifest_path(mesh_file)
+                    mesh_file.write_bytes(st.session_state["cad_mesh_bytes"])
+                    manifest_file.write_bytes(st.session_state["cad_manifest_bytes"])
+                    st.session_state.pop("cad_topology_result", None)
+                    try:
+                        with st.spinner(
+                            "Running BESO iterations in CalculiX. Large meshes may take several minutes per iteration…"
+                        ):
+                            topology_result = run_beso_optimization(
+                                mesh_path=mesh_file,
+                                manifest_path=manifest_file,
+                                output_dir=topology_folder / "optimisation",
+                                material=materials[material],
+                                support_face_ids=support_ids,
+                                pressure_face_ids=selected_ids,
+                                pressure_mpa=float(pressure_mpa),
+                                target_volume_fraction=float(target_fraction),
+                                max_iterations=int(topology_iterations),
+                                evolution_rate=float(evolution_rate),
+                                timeout_seconds=1800,
+                            )
+                        st.session_state["cad_topology_result"] = topology_result
+                        st.success("Topology optimisation completed. Open Results to inspect the material distribution.")
+                        st.rerun()
+                    except Exception as exc:  # noqa: BLE001
+                        st.error(f"Topology optimisation failed: {exc}")
+                        st.caption(f"Diagnostic files retained in: {topology_folder / 'optimisation'}")
+
+                st.divider()
                 st.subheader("Static analysis")
                 ready = bool(selected_ids and support_ids)
                 st.markdown("#### Analysis definition")
