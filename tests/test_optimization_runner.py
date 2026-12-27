@@ -108,3 +108,35 @@ def test_runner_honours_cancellation_before_solver(tmp_path, monkeypatch):
             ("support",), ("pressure",), 5.0,
             cancellation_check=lambda: True,
         )
+
+
+def test_runner_converges_when_element_granularity_prevents_exact_target(
+    tmp_path, monkeypatch
+):
+    mesh_path, manifest_path = _setup(tmp_path, monkeypatch)
+
+    def fake_solve(mesh, mesh_path, material, supports, pressures, pressure,
+                   output_dir, active, timeout, iteration):
+        energies = {1: 1.0, 2: 100.0, 3: 1.0, 4: 0.5}
+        return (
+            OptimizationIteration(
+                iteration, len(active), len(active) / 4,
+                2 * sum(energies[e] for e in active),
+                sum(energies[e] for e in active),
+            ),
+            output_dir / f"i{iteration}.inp",
+            output_dir / f"i{iteration}.frd",
+            energies,
+        )
+
+    monkeypatch.setattr(runner, "_solve_state", fake_solve)
+    result = runner.run_beso_optimization(
+        mesh_path, manifest_path, tmp_path / "out",
+        Material("Steel", 200000, 0.3, 7850, 250),
+        ("support",), ("pressure",), 5.0,
+        target_volume_fraction=0.6, evolution_rate=0.2, max_iterations=5,
+    )
+
+    assert result.active_elements == frozenset({1, 2, 4})
+    assert result.final_volume_fraction == pytest.approx(0.75)
+    assert result.converged is True
