@@ -51,8 +51,9 @@ The application must be reliable during a live demonstration, communicate its li
 
 - [ ] Replace the current long-page feel with a clear application/workspace hierarchy.
 - [ ] Create clear navigation for Geometry, Mesh, Setup, Solve, and Results.
-- [ ] Show workflow progress and state (not started, needs attention, ready, completed, failed).
-- [ ] Improve the header, application identity, workspace title, and contextual actions.
+- [x] Add a first-pass workflow status indicator for Geometry, Mesh, Setup, Solve, and Results.
+- [x] Establish a compact application header and clearer project-settings hierarchy.
+- [ ] Add interactive stage navigation and contextual actions.
 - [ ] Redesign the sidebar so it provides useful navigation and model context without wasting viewport space.
 - [ ] Standardise section headers, panel spacing, control sizing, button hierarchy, and status messages.
 - [ ] Remove unnecessary Streamlit-default visual clutter where possible without introducing fragile hacks.
@@ -201,8 +202,9 @@ The application must be reliable during a live demonstration, communicate its li
 |---|---|---|
 | 2026-12-27 | Initial V1 goals tracker created | UI/product polish prioritised; material-reduction work deferred until after core V1. |
 | 2026-12-27 | Source-level UI audit and redesign direction documented in `UI_AUDIT.md` | Supplied screenshots and source reviewed; real-browser state coverage remains pending. |
+| 2026-12-27 | First application-shell increment | Added workflow status, compact header, project-settings label, and stale-result invalidation after mesh regeneration. Runtime and browser verification pending. |
 
 ---
 
 **Current focus:** Phase 2 — Professional application shell and navigation.  
-**Do next:** Implement the first functional workspace-navigation increment while preserving the existing solver, mesh, and Plotly selection behavior.
+**Do next:** Add functional stage navigation and move geometry/mesh controls into the first dedicated workspace.
