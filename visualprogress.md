@@ -316,8 +316,8 @@ Update this section as work is completed. Keep completed, in-progress, and not-y
 - [x] Geometry: import/empty/overview presentation and loaded STEP browser verification (pre-mesh viewport remains outside the existing workflow).
 - [ ] Mesh: metrics and quality presentation implemented; actual WebGL viewport interaction still needs local-browser verification.
 - [ ] Setup: control grouping implemented and empty/assigned/overlap states verified with AppTest; real-browser visual inspection remains pending.
-- [ ] Solve: readiness, running, success, and failure state verification.
-- [ ] Results: contour, legend, metrics, and export presentation verification.
+- [ ] Solve: readiness/completion/failure panels implemented; readiness AppTest passed; actual CalculiX running/success/failure states still need verification.
+- [ ] Results: static and topology Plotly dark styling plus result controls/viewer panels implemented; synthetic FRD AppTest passed; real solver data and WebGL interaction still need verification.
 - [ ] Cross-stage consistency pass.
 - [ ] Full end-to-end visual and functional verification.
 
@@ -373,3 +373,15 @@ When choosing between a more decorative design and a clearer engineering interfa
 - **Regression verification:** Full suite remains at 123 passed; Ruff `--select F,I` and `git diff --check` passed.
 - **Known gap:** The Setup stage has not yet been visually inspected in a real browser after panel grouping. Verify panel spacing and multiselect dropdown clipping before marking Setup visually complete.
 - **Next:** Inspect Setup at desktop and 768px in a WebGL-capable browser if possible; then refine Solve readiness and Results presentation.
+
+
+### 2026-12-27 — Solve and Results presentation pass
+
+- **Commit:** `e063476` — Polish Solve and Results presentation.
+- **Solve changes:** grouped static-analysis definition, readiness messages, and run action in a readiness panel; grouped successful solve metrics/force diagnostics/downloads in a completion panel; grouped failed-run diagnostics and downloads separately.
+- **Results changes:** grouped result field/deformation controls and the structural contour/summary in dedicated panels. Static stress/displacement Plotly view now uses graphite scene and axis backgrounds, neutral typography, and a dark colourbar/hover treatment. Topology optimisation 3D view and history charts now use the same graphite presentation; retained material is neutral silver while removed material remains amber. The stress/displacement contour's Turbo data colour scale is preserved.
+- **Preserved:** static solve button key, enable/disable conditions, solver invocation, solver output and error handling, download contents, FRD parsing, stress/displacement values, deformation scale semantics, topology optimisation calculations, active/removed element sets, and exported artifacts.
+- **AppTest verification:** valid Setup state enables the static solve action. A synthetic FRD result fixture renders the structural results view and numerical summary without exceptions.
+- **Regression verification:** full test suite passed (123 tests); Ruff `--select F,I` passed.
+- **Known gaps:** no real CalculiX success/failure run was executed during this visual pass. Interactive Plotly/WebGL camera and selection behaviour still requires a WebGL-capable local browser. Setup/Solve/Results panels need visual inspection at desktop and 768px before declaring the UI pass complete.
+- **Next:** local browser inspection of the full Geometry → Mesh → Setup → Solve → Results journey, including real solver output and downloads. Then complete cross-stage spacing/typography review and final regression checks.
