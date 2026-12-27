@@ -21,6 +21,8 @@ from cadshiv.face_view import (
 from cadshiv.faces import face_manifest_path, load_face_manifest
 from cadshiv.inp import NamedFixedSupport, NamedSurfacePressure
 from cadshiv.results_view import build_result_figure
+from cadshiv.optimization.runner import run_beso_optimization
+from cadshiv.optimization.view import build_topology_figure
 from cadshiv.workflow import run_named_face_static_analysis
 
 ROOT = Path(__file__).parent
@@ -86,9 +88,70 @@ def render_geometry_summary(info: dict) -> None:
 def render_results_workspace() -> None:
     last_summary = st.session_state.get("cad_last_summary")
     last_solver_dir = st.session_state.get("cad_last_solver_dir")
+    topology_result = st.session_state.get("cad_topology_result")
+    if topology_result is not None:
+        st.divider()
+        st.subheader("Topology optimisation")
+        st.caption("Element-level BESO result. Removed material is shown translucent; retained material is opaque.")
+        result = topology_result
+        metric_cols = st.columns(4)
+        metric_cols[0].metric("Retained volume", f"{result.final_volume_fraction:.1%}")
+        metric_cols[1].metric("Material reduction", f"{1.0 - result.final_volume_fraction:.1%}")
+        metric_cols[2].metric("Retained elements", f"{len(result.active_elements):,}")
+        metric_cols[3].metric("Iterations solved", len(result.iterations))
+        view_col, options_col = st.columns([2.4, 1])
+        with options_col:
+            show_removed = st.checkbox("Show removed material", value=True, key="cad_topology_show_removed")
+            removed_opacity = st.slider(
+                "Removed material opacity", 0.05, 0.8, 0.22, 0.05,
+                key="cad_topology_removed_opacity",
+            )
+            st.metric("Final compliance", f"{result.final_compliance:.6g}")
+            st.metric("Converged", "Yes" if result.converged else "No")
+            st.caption("Topology output is a faceted element distribution, not a reconstructed parametric CAD model.")
+            st.download_button(
+                "Download final CalculiX deck",
+                result.final_deck_path.read_bytes(),
+                "topology_final.inp",
+                mime="text/plain",
+                key="download_topology_deck",
+                use_container_width=True,
+            )
+        with view_col:
+            try:
+                topology_figure = build_topology_figure(
+                    result.output_dir / "component.msh",
+                    result.final_deck_path,
+                    show_removed=show_removed,
+                    removed_opacity=removed_opacity,
+                )
+                st.plotly_chart(
+                    topology_figure,
+                    use_container_width=True,
+                    config={"displaylogo": False, "scrollZoom": True},
+                    key="cad_topology_result_view",
+                )
+            except Exception as exc:  # noqa: BLE001
+                st.error(f"Could not render topology result: {exc}")
+        history = [
+            {
+                "Iteration": item.iteration,
+                "Active elements": item.active_elements,
+                "Volume fraction": item.volume_fraction,
+                "Compliance": item.compliance,
+            }
+            for item in result.iterations
+        ]
+        st.markdown("#### Optimisation history")
+        st.dataframe(history, use_container_width=True, hide_index=True)
+        st.warning(
+            "Topology optimisation is an exploratory design aid. This result has not been "
+            "validated for strength, fatigue, buckling, manufacturability or certification."
+        )
     if last_summary is None or not last_solver_dir:
-        st.info("No completed analysis is available. Complete a static solve before opening Results.")
-        return
+        if topology_result is None:
+            st.info("No completed analysis is available. Complete a static solve or topology optimisation first.")
+            return
     if last_summary is not None and last_solver_dir:
             solver_folder = Path(last_solver_dir)
             result_mesh_path = solver_folder / "component.msh"
@@ -287,6 +350,7 @@ if upload is not None and workflow_stage == "Geometry":
             "cad_manifest_bytes",
             "cad_last_solver_dir",
             "cad_last_summary",
+            "cad_topology_result",
         ):
             st.session_state.pop(key, None)
         st.session_state["cad_upload_hash"] = incoming_hash
@@ -515,6 +579,67 @@ if workflow_stage != "Results" and st.session_state.get("cad_upload_bytes"):
 
             st.divider()
             if workflow_stage == "Solve":
+                st.subheader("Topology optimisation")
+                st.caption(
+                    "Reduce the material volume using the existing tetrahedral mesh, "
+                    "named pressure faces and fixed supports."
+                )
+                topology_controls = st.columns(3)
+                target_fraction = topology_controls[0].number_input(
+                    "Target retained volume",
+                    min_value=0.10, max_value=1.00, value=0.70, step=0.05,
+                    format="%.2f", key="cad_topology_target_fraction",
+                )
+                topology_iterations = topology_controls[1].number_input(
+                    "Maximum iterations", min_value=1, max_value=30, value=10,
+                    step=1, key="cad_topology_iterations",
+                )
+                evolution_rate = topology_controls[2].number_input(
+                    "Removal per iteration", min_value=0.01, max_value=0.20,
+                    value=0.05, step=0.01, format="%.2f",
+                    key="cad_topology_evolution_rate",
+                )
+                topology_ready = bool(selected_ids and support_ids) and not bool(
+                    set(selected_ids) & set(support_ids)
+                )
+                if st.button(
+                    "Run topology optimisation",
+                    type="primary",
+                    disabled=not topology_ready,
+                    key="run_beso_topology_optimisation",
+                    use_container_width=True,
+                ):
+                    topology_folder = Path(tempfile.mkdtemp(prefix="cadshiv-topology-"))
+                    mesh_file = topology_folder / "component.msh"
+                    manifest_file = face_manifest_path(mesh_file)
+                    mesh_file.write_bytes(st.session_state["cad_mesh_bytes"])
+                    manifest_file.write_bytes(st.session_state["cad_manifest_bytes"])
+                    st.session_state.pop("cad_topology_result", None)
+                    try:
+                        with st.spinner(
+                            "Running BESO iterations in CalculiX. Large meshes may take several minutes per iteration…"
+                        ):
+                            topology_result = run_beso_optimization(
+                                mesh_path=mesh_file,
+                                manifest_path=manifest_file,
+                                output_dir=topology_folder / "optimisation",
+                                material=materials[material],
+                                support_face_ids=support_ids,
+                                pressure_face_ids=selected_ids,
+                                pressure_mpa=float(pressure_mpa),
+                                target_volume_fraction=float(target_fraction),
+                                max_iterations=int(topology_iterations),
+                                evolution_rate=float(evolution_rate),
+                                timeout_seconds=1800,
+                            )
+                        st.session_state["cad_topology_result"] = topology_result
+                        st.success("Topology optimisation completed. Open Results to inspect the material distribution.")
+                        st.rerun()
+                    except Exception as exc:  # noqa: BLE001
+                        st.error(f"Topology optimisation failed: {exc}")
+                        st.caption(f"Diagnostic files retained in: {topology_folder / 'optimisation'}")
+
+                st.divider()
                 st.subheader("Static analysis")
                 ready = bool(selected_ids and support_ids)
                 st.markdown("#### Analysis definition")
