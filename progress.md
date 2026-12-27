@@ -318,3 +318,12 @@ The stage selector is functional, but some downstream UI remains shared. In part
 - Added regression coverage for the three face states and updated existing selected-face colour assertions.
 - The preceding model-persistence CI run `52082058970` completed successfully, including the regression suite. CI for the new viewport palette commits is still pending.
 - Browser verification remains outstanding.
+
+
+## CI correction — Viewport palette test
+
+- GitHub Actions run `52082272758` failed in the new viewport test only; 99 other tests passed.
+- Failure cause: the test looked up mesh trace names using untruncated face IDs, while `build_face_figure()` intentionally names face traces using the first eight characters of each ID.
+- Corrected the test expectations to use the existing truncated trace-name contract. No production viewport code was changed in this correction.
+- Commit: `2ec6aa0`.
+- CI for the correction has not yet appeared in the workflow-run listing. Browser verification remains pending.
