@@ -221,15 +221,6 @@ if upload:
                 disabled=not bool(selected_ids),
                 key="show_pressure_arrows",
             )
-            if selected_ids:
-                NamedSurfacePressure(tuple(selected_ids), float(pressure_mpa))
-                st.caption(
-                    "Pressure is applied inward, normal to the selected exterior faces. "
-                    "Arrow length is illustrative, not a force scale."
-                )
-            else:
-                st.info("Select CAD faces to define the pressure load.")
-
 
         with viewport:
             figure = build_face_figure(
@@ -263,21 +254,6 @@ if upload:
             )
 
         with controls:
-            st.markdown("#### Display")
-            view_a, view_b = st.columns(2)
-            show_face_ids = view_a.checkbox("Face IDs", value=False, key="show_face_ids")
-            show_mesh_edges = view_b.checkbox("Mesh edges", value=False, key="show_mesh_edges")
-            surface_opacity = st.slider(
-                "Surface opacity", 0.2, 1.0, 0.82, 0.05, key="surface_opacity"
-            )
-            if st.button("Reset view", key="reset_cad_camera", use_container_width=True):
-                st.session_state["cad_camera_revision"] = (
-                    st.session_state.get("cad_camera_revision", 0) + 1
-                )
-                st.rerun()
-
-        with controls:
-st.divider()
             st.markdown("#### Face selection")
             options = [str(face["face_id"]) for face in faces]
             labels = {
@@ -301,6 +277,15 @@ st.divider()
                 st.session_state["cad_selected_face_ids"] = []
                 st.rerun()
 
+            if selected_ids:
+                NamedSurfacePressure(tuple(selected_ids), float(pressure_mpa))
+                st.caption(
+                    "Pressure acts inward, normal to the selected exterior faces. "
+                    "Arrow length is illustrative, not a force scale."
+                )
+            else:
+                st.info("Select CAD faces to define the pressure load.")
+
             st.divider()
             st.markdown("#### Fixed supports")
             st.caption("Fully constrains UX, UY and UZ on the selected faces.")
@@ -314,6 +299,7 @@ st.divider()
                 NamedFixedSupport(tuple(support_ids))
             else:
                 st.info("Select faces to define fixed supports.")
+
         st.divider()
         st.subheader("Static analysis")
         ready = bool(selected_ids and support_ids)
