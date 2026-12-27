@@ -83,6 +83,72 @@ def render_geometry_summary(info: dict) -> None:
     )
 
 
+def render_results_workspace() -> None:
+    if workflow_stage == "Results":
+        last_summary = st.session_state.get("cad_last_summary")
+        last_solver_dir = st.session_state.get("cad_last_solver_dir")
+        if last_summary is not None and last_solver_dir:
+            solver_folder = Path(last_solver_dir)
+            result_mesh_path = solver_folder / "component.msh"
+            result_frd_path = solver_folder / "component.frd"
+            if result_mesh_path.is_file() and result_frd_path.is_file():
+                st.divider()
+                st.subheader("Structural results")
+                st.caption(
+                    "Nodal contours are read from CalculiX FRD output. "
+                    "Deformation amplification is visual only."
+                )
+                result_field_col, scale_col = st.columns([1.4, 1])
+                result_field = result_field_col.selectbox(
+                    "Result field",
+                    ["Von Mises stress", "Displacement magnitude"],
+                    key="cad_result_field",
+                )
+                deformation_scale = scale_col.slider(
+                    "Deformation display scale",
+                    min_value=0.0,
+                    max_value=1000.0,
+                    value=100.0,
+                    step=10.0,
+                    key="cad_deformation_scale",
+                    help="Amplifies displayed displacement only; solver results remain unchanged.",
+                )
+                try:
+                    result_mesh = meshio.read(result_mesh_path)
+                    result_figure = build_result_figure(
+                        result_mesh,
+                        result_frd_path,
+                        result_field,
+                        deformation_scale,
+                    )
+                    st.plotly_chart(
+                        result_figure,
+                        use_container_width=True,
+                        config={"displaylogo": False, "scrollZoom": True},
+                        key="cad_structural_results",
+                    )
+                    if last_summary.peak_stress_node_id is not None:
+                        peak = st.columns(3)
+                        peak[0].metric(
+                            "Peak von Mises stress",
+                            f"{last_summary.max_von_mises_stress_mpa:.6g} MPa",
+                        )
+                        peak[1].metric("Peak stress node", last_summary.peak_stress_node_id)
+                        peak[2].markdown(
+                            "**Peak location (model units)**\n\n"
+                            f"({last_summary.peak_stress_xyz[0]:.6g}, "
+                            f"{last_summary.peak_stress_xyz[1]:.6g}, "
+                            f"{last_summary.peak_stress_xyz[2]:.6g})"
+                        )
+                    if last_summary.p99_von_mises_stress_mpa is not None:
+                        st.caption(
+                            f"95th percentile stress: {last_summary.p95_von_mises_stress_mpa:.6g} MPa · "
+                            f"99th percentile stress: {last_summary.p99_von_mises_stress_mpa:.6g} MPa"
+                        )
+                except Exception as exc:  # noqa: BLE001
+                    st.error(f"Could not render structural results: {exc}")
+
+
 st.set_page_config(
     page_title="CAD by Shiv | Structural FEA",
     page_icon="⬡",
@@ -174,7 +240,10 @@ upload = st.file_uploader(
     help="Select a STEP or STP solid model.",
 )
 
-if upload:
+if workflow_stage == "Results":
+    render_results_workspace()
+
+if upload and workflow_stage != "Results":
     upload_bytes = upload.getvalue()
     upload_hash = hashlib.sha256(upload_bytes).hexdigest()
     if st.session_state.get("cad_upload_hash") != upload_hash:
@@ -494,71 +563,9 @@ if upload:
                                     key=f"failed_run_{filename}",
                                 )
 
-            if workflow_stage == "Results":
-                last_summary = st.session_state.get("cad_last_summary")
-                last_solver_dir = st.session_state.get("cad_last_solver_dir")
-                if last_summary is not None and last_solver_dir:
-                    solver_folder = Path(last_solver_dir)
-                    result_mesh_path = solver_folder / "component.msh"
-                    result_frd_path = solver_folder / "component.frd"
-                    if result_mesh_path.is_file() and result_frd_path.is_file():
-                        st.divider()
-                        st.subheader("Structural results")
-                        st.caption(
-                            "Nodal contours are read from CalculiX FRD output. "
-                            "Deformation amplification is visual only."
-                        )
-                        result_field_col, scale_col = st.columns([1.4, 1])
-                        result_field = result_field_col.selectbox(
-                            "Result field",
-                            ["Von Mises stress", "Displacement magnitude"],
-                            key="cad_result_field",
-                        )
-                        deformation_scale = scale_col.slider(
-                            "Deformation display scale",
-                            min_value=0.0,
-                            max_value=1000.0,
-                            value=100.0,
-                            step=10.0,
-                            key="cad_deformation_scale",
-                            help="Amplifies displayed displacement only; solver results remain unchanged.",
-                        )
-                        try:
-                            result_mesh = meshio.read(result_mesh_path)
-                            result_figure = build_result_figure(
-                                result_mesh,
-                                result_frd_path,
-                                result_field,
-                                deformation_scale,
-                            )
-                            st.plotly_chart(
-                                result_figure,
-                                use_container_width=True,
-                                config={"displaylogo": False, "scrollZoom": True},
-                                key="cad_structural_results",
-                            )
-                            if last_summary.peak_stress_node_id is not None:
-                                peak = st.columns(3)
-                                peak[0].metric(
-                                    "Peak von Mises stress",
-                                    f"{last_summary.max_von_mises_stress_mpa:.6g} MPa",
-                                )
-                                peak[1].metric("Peak stress node", last_summary.peak_stress_node_id)
-                                peak[2].markdown(
-                                    "**Peak location (model units)**\n\n"
-                                    f"({last_summary.peak_stress_xyz[0]:.6g}, "
-                                    f"{last_summary.peak_stress_xyz[1]:.6g}, "
-                                    f"{last_summary.peak_stress_xyz[2]:.6g})"
-                                )
-                            if last_summary.p99_von_mises_stress_mpa is not None:
-                                st.caption(
-                                    f"95th percentile stress: {last_summary.p95_von_mises_stress_mpa:.6g} MPa · "
-                                    f"99th percentile stress: {last_summary.p99_von_mises_stress_mpa:.6g} MPa"
-                                )
-                        except Exception as exc:  # noqa: BLE001
-                            st.error(f"Could not render structural results: {exc}")
 
-else:
+
+elif workflow_stage != "Results":
     if workflow_stage == "Geometry":
         st.info("Import a STEP model to begin. Geometry inspection will appear here.")
     elif workflow_stage == "Mesh":
