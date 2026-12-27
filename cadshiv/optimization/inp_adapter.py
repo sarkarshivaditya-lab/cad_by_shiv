@@ -99,5 +99,5 @@ def export_topology_calculix_inp(
         ]
         lines[section_index + 1:section_index + 1] = void_material
 
-    destination.write_text("\\n".join(lines) + "\\n", encoding="utf-8")
+    destination.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return {**result, "active_elements": len(active_elements), "inactive_elements": len(inactive_elements)}
