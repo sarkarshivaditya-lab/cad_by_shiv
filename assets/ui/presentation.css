@@ -562,3 +562,91 @@
     padding: 0.9rem;
   }
 }
+
+/* Results workspace: keep the engineering contour primary and supporting data legible. */
+[data-testid="stMainBlockContainer"] .st-key-results-controls-panel {
+  display: block;
+  margin: 0.75rem 0 0.85rem;
+  padding: 0.9rem 1rem 0.75rem;
+  background: #191d21;
+  border: 1px solid #3a4249;
+  border-radius: 7px;
+}
+[data-testid="stMainBlockContainer"] .st-key-results-controls-panel label p {
+  color: #cbd1d6;
+  font-size: 0.82rem;
+  font-weight: 620;
+}
+[data-testid="stMainBlockContainer"] .st-key-results-controls-panel [data-baseweb="select"] > div,
+[data-testid="stMainBlockContainer"] .st-key-results-controls-panel [data-testid="stSlider"] [data-baseweb="slider"] {
+  background: #20252a;
+  border-color: #4a545d;
+}
+[data-testid="stMainBlockContainer"] .st-key-results-viewer-panel {
+  margin: 0 0 1rem;
+  padding: 0.8rem;
+  background: #171b1f;
+  border: 1px solid #353e46;
+  border-radius: 7px;
+}
+[data-testid="stMainBlockContainer"] .st-key-results-viewer-panel .js-plotly-plot {
+  border-radius: 5px;
+  overflow: hidden;
+}
+[data-testid="stMainBlockContainer"] .st-key-results-viewer-panel [data-testid="stMetric"] {
+  min-height: 4.4rem;
+  padding: 0.7rem 0.8rem;
+  background: #22282d;
+  border: 1px solid #3b444c;
+  border-radius: 5px;
+}
+[data-testid="stMainBlockContainer"] .st-key-results-viewer-panel [data-testid="stMetricLabel"] p {
+  color: #b4bbc1;
+  font-size: 0.74rem;
+}
+[data-testid="stMainBlockContainer"] .st-key-results-viewer-panel [data-testid="stMetricValue"] {
+  color: #edf0f2;
+  font-variant-numeric: tabular-nums;
+}
+[data-testid="stMainBlockContainer"] .st-key-topology-results-panel {
+  margin: 0.8rem 0 1rem;
+  padding: 1rem 1.1rem 1.1rem;
+  background: #191d21;
+  border: 1px solid #3a4249;
+  border-radius: 7px;
+}
+[data-testid="stMainBlockContainer"] .st-key-topology-results-panel h3 {
+  color: #e7e9eb;
+  margin-bottom: 0.55rem;
+}
+[data-testid="stMainBlockContainer"] .st-key-topology-results-panel [data-testid="stMetric"] {
+  min-height: 4.25rem;
+  padding: 0.65rem 0.75rem;
+  background: #23292e;
+  border: 1px solid #3a4249;
+  border-radius: 5px;
+}
+[data-testid="stMainBlockContainer"] .st-key-topology-results-panel [data-testid="stMetricLabel"] p {
+  color: #b4bbc1;
+  font-size: 0.73rem;
+}
+[data-testid="stMainBlockContainer"] .st-key-topology-results-panel [data-testid="stMetricValue"] {
+  color: #edf0f2;
+  font-variant-numeric: tabular-nums;
+}
+[data-testid="stMainBlockContainer"] .st-key-topology-results-panel [data-testid="stDataFrame"] {
+  border: 1px solid #3a4249;
+  border-radius: 5px;
+  overflow: hidden;
+}
+[data-testid="stMainBlockContainer"] .st-key-topology-results-panel [data-testid="stAlert"] {
+  margin-top: 0.9rem;
+  border-radius: 5px;
+}
+@media (max-width: 900px) {
+  [data-testid="stMainBlockContainer"] .st-key-results-controls-panel,
+  [data-testid="stMainBlockContainer"] .st-key-results-viewer-panel,
+  [data-testid="stMainBlockContainer"] .st-key-topology-results-panel {
+    padding: 0.75rem;
+  }
+}
