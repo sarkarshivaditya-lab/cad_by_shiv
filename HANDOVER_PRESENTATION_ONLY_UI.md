@@ -346,3 +346,36 @@ The next session is complete when:
 8. No merge into `main` is performed without separate review and explicit approval.
 
 **Guiding rule:** Make the existing experience look finished. Do not change how the experience works.
+
+
+---
+
+## 13. User-authorized navigation update — 2026-12-27
+
+After this handover was prepared, the user explicitly approved a limited navigation/layout change. This section supersedes earlier statements that required the sidebar navigation to remain in place. No other workflow redesign is authorized by this update.
+
+### Implemented shell
+
+- The five workflow stages remain in the original order: Geometry → Mesh → Setup → Solve → Results.
+- Workflow navigation is now a top-bar selectbox using the existing `cad_workflow_stage` key.
+- Project settings are in a compact top-bar popover. The existing target element size and material controls, values, and callbacks are retained.
+- Stage status is in a separate top-bar popover.
+- The sidebar is collapsed by default.
+- Existing face-selection multiselects, viewport controls, solve action, result selectors, and exports remain in their existing stage layouts.
+- The theme is now dark graphite/charcoal with neutral silver as the primary accent. Status colours remain for warnings and other meaningful feedback.
+
+### Latest implementation commit
+
+`c09038a0a7e9f3fc2f87b11fd70b9198d36a2013` — Move workflow navigation into compact top bar.
+
+### Verification recorded for this update
+
+- Streamlit 1.69.0 runtime.
+- Streamlit AppTest rendered all five stages without exceptions.
+- Playwright confirmed the workflow dropdown contains the five original stages, and both top-bar popovers open.
+- Desktop and 768px viewport checks showed no horizontal overflow.
+- Full test suite passed (123 tests). The existing PyVista extract_surface future warning remains.
+
+### Remaining visual verification
+
+The shell/empty Geometry state has been inspected in a real browser. A loaded STEP model, mesh, selected-face state, solver-running/completed state, stress/displacement result states, exports, and real Plotly camera/selection behavior have not yet been manually inspected after this navigation change. Verify these before calling the overall UI polish complete.
