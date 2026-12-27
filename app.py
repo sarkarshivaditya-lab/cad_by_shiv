@@ -355,200 +355,202 @@ if upload:
                     st.info("Select faces to define fixed supports.")
 
             st.divider()
-            st.subheader("Static analysis")
-            ready = bool(selected_ids and support_ids)
-            if not selected_ids:
-                st.info("Assign a pressure load by selecting at least one CAD face.")
-            elif not support_ids:
-                st.info("Assign fixed supports by selecting at least one supported face.")
-            elif set(selected_ids) & set(support_ids):
-                st.warning("Pressure and fixed support faces overlap. Review the face assignments.")
-            else:
-                st.caption(
-                    f"Ready to solve · Material: {material} · "
-                    f"Pressure: {pressure_mpa:g} MPa · "
-                    f"Loaded faces: {len(selected_ids)} · Supported faces: {len(support_ids)}"
-                )
-
-            run_clicked = st.button(
-                "Run static analysis",
-                type="primary",
-                disabled=not ready or bool(set(selected_ids) & set(support_ids)),
-                key="run_named_face_static_analysis",
-            )
-            if run_clicked:
-                solve_folder = tempfile.mkdtemp(prefix="cadshiv-static-")
-                work = Path(solve_folder)
-                st.session_state.pop("cad_last_summary", None)
-                st.session_state["cad_last_solver_dir"] = str(work)
-                try:
-                    mesh_file = work / "component.msh"
-                    mesh_file.write_bytes(st.session_state["cad_mesh_bytes"])
-                    manifest_file = face_manifest_path(mesh_file)
-                    manifest_file.write_bytes(st.session_state["cad_manifest_bytes"])
-                    with st.spinner("Running CalculiX static analysis…"):
-                        summary = run_named_face_static_analysis(
-                            mesh_file,
-                            manifest_file,
-                            work,
-                            materials[material],
-                            support_ids,
-                            selected_ids,
-                            float(pressure_mpa),
-                        )
-                    st.session_state["cad_last_summary"] = summary
-                    st.success("CalculiX solve completed.")
-                    results = st.columns(3)
-                    results[0].metric(
-                        "Maximum displacement", f"{summary.max_displacement:.6g} model units"
-                    )
-                    results[1].metric("Mesh nodes", f"{summary.node_count:,}")
-                    results[2].metric("Tetrahedra", f"{summary.element_count:,}")
-                    forces = st.columns(2)
-                    forces[0].markdown(
-                        "**Applied resultant (N)**\n\n"
-                        f"({summary.applied_force_n[0]:+.6g}, "
-                        f"{summary.applied_force_n[1]:+.6g}, "
-                        f"{summary.applied_force_n[2]:+.6g})"
-                    )
-                    forces[1].markdown(
-                        "**Support reaction (N)**\n\n"
-                        f"({summary.support_reaction_n[0]:+.6g}, "
-                        f"{summary.support_reaction_n[1]:+.6g}, "
-                        f"{summary.support_reaction_n[2]:+.6g})"
-                    )
-                    diagnostics = st.columns(2)
-                    diagnostics[0].metric(
-                        "Equilibrium residual", f"{summary.force_imbalance_norm_n:.3e} N"
-                    )
-                    if summary.max_von_mises_stress_mpa is not None:
-                        diagnostics[1].metric(
-                            "Maximum von Mises stress",
-                            f"{summary.max_von_mises_stress_mpa:.6g} MPa",
-                        )
-                    st.markdown("#### Download analysis files")
-                    download_columns = st.columns(4)
-                    download_columns[0].download_button(
-                        "Input deck (.inp)",
-                        summary.deck_path.read_bytes(),
-                        "component.inp",
-                        mime="text/plain",
-                        key="download_success_inp",
-                        use_container_width=True,
-                    )
-                    download_columns[1].download_button(
-                        "Results (.frd)",
-                        summary.frd_path.read_bytes(),
-                        "component.frd",
-                        mime="application/octet-stream",
-                        key="download_success_frd",
-                        use_container_width=True,
-                    )
-                    dat_path = work / "component.dat"
-                    if dat_path.is_file():
-                        download_columns[2].download_button(
-                            "Diagnostics (.dat)",
-                            dat_path.read_bytes(),
-                            "component.dat",
-                            mime="text/plain",
-                            key="download_success_dat",
-                            use_container_width=True,
-                        )
-                    sta_path = work / "component.sta"
-                    if sta_path.is_file():
-                        download_columns[3].download_button(
-                            "Solver status (.sta)",
-                            sta_path.read_bytes(),
-                            "component.sta",
-                            mime="text/plain",
-                            key="download_success_sta",
-                            use_container_width=True,
-                        )
-                    st.warning(
-                        "A successful solve and force-equilibrium check do not establish design safety. "
-                        "Review mesh convergence, stress concentrations, material limits and boundary conditions."
-                    )
-                except Exception as exc:  # noqa: BLE001
-                    st.error(f"Static analysis failed: {exc}")
-                    st.caption(f"Diagnostic files retained in: {work}")
-                    for filename, label, mime in (
-                        ("component.inp", "Download failed-run input deck", "text/plain"),
-                        ("component.dat", "Download DAT diagnostics", "text/plain"),
-                        ("component.frd", "Download FRD results", "application/octet-stream"),
-                        ("component.sta", "Download solver status", "text/plain"),
-                    ):
-                        artifact = work / filename
-                        if artifact.is_file():
-                            st.download_button(
-                                label,
-                                artifact.read_bytes(),
-                                filename,
-                                mime=mime,
-                                key=f"failed_run_{filename}",
-                            )
-
-            last_summary = st.session_state.get("cad_last_summary")
-            last_solver_dir = st.session_state.get("cad_last_solver_dir")
-            if last_summary is not None and last_solver_dir:
-                solver_folder = Path(last_solver_dir)
-                result_mesh_path = solver_folder / "component.msh"
-                result_frd_path = solver_folder / "component.frd"
-                if result_mesh_path.is_file() and result_frd_path.is_file():
-                    st.divider()
-                    st.subheader("Structural results")
+            if workflow_stage == "Solve":
+                st.subheader("Static analysis")
+                ready = bool(selected_ids and support_ids)
+                if not selected_ids:
+                    st.info("Assign a pressure load by selecting at least one CAD face.")
+                elif not support_ids:
+                    st.info("Assign fixed supports by selecting at least one supported face.")
+                elif set(selected_ids) & set(support_ids):
+                    st.warning("Pressure and fixed support faces overlap. Review the face assignments.")
+                else:
                     st.caption(
-                        "Nodal contours are read from CalculiX FRD output. "
-                        "Deformation amplification is visual only."
+                        f"Ready to solve · Material: {material} · "
+                        f"Pressure: {pressure_mpa:g} MPa · "
+                        f"Loaded faces: {len(selected_ids)} · Supported faces: {len(support_ids)}"
                     )
-                    result_field_col, scale_col = st.columns([1.4, 1])
-                    result_field = result_field_col.selectbox(
-                        "Result field",
-                        ["Von Mises stress", "Displacement magnitude"],
-                        key="cad_result_field",
-                    )
-                    deformation_scale = scale_col.slider(
-                        "Deformation display scale",
-                        min_value=0.0,
-                        max_value=1000.0,
-                        value=100.0,
-                        step=10.0,
-                        key="cad_deformation_scale",
-                        help="Amplifies displayed displacement only; solver results remain unchanged.",
-                    )
+
+                run_clicked = st.button(
+                    "Run static analysis",
+                    type="primary",
+                    disabled=not ready or bool(set(selected_ids) & set(support_ids)),
+                    key="run_named_face_static_analysis",
+                )
+                if run_clicked:
+                    solve_folder = tempfile.mkdtemp(prefix="cadshiv-static-")
+                    work = Path(solve_folder)
+                    st.session_state.pop("cad_last_summary", None)
+                    st.session_state["cad_last_solver_dir"] = str(work)
                     try:
-                        result_mesh = meshio.read(result_mesh_path)
-                        result_figure = build_result_figure(
-                            result_mesh,
-                            result_frd_path,
-                            result_field,
-                            deformation_scale,
+                        mesh_file = work / "component.msh"
+                        mesh_file.write_bytes(st.session_state["cad_mesh_bytes"])
+                        manifest_file = face_manifest_path(mesh_file)
+                        manifest_file.write_bytes(st.session_state["cad_manifest_bytes"])
+                        with st.spinner("Running CalculiX static analysis…"):
+                            summary = run_named_face_static_analysis(
+                                mesh_file,
+                                manifest_file,
+                                work,
+                                materials[material],
+                                support_ids,
+                                selected_ids,
+                                float(pressure_mpa),
+                            )
+                        st.session_state["cad_last_summary"] = summary
+                        st.success("CalculiX solve completed.")
+                        results = st.columns(3)
+                        results[0].metric(
+                            "Maximum displacement", f"{summary.max_displacement:.6g} model units"
                         )
-                        st.plotly_chart(
-                            result_figure,
+                        results[1].metric("Mesh nodes", f"{summary.node_count:,}")
+                        results[2].metric("Tetrahedra", f"{summary.element_count:,}")
+                        forces = st.columns(2)
+                        forces[0].markdown(
+                            "**Applied resultant (N)**\n\n"
+                            f"({summary.applied_force_n[0]:+.6g}, "
+                            f"{summary.applied_force_n[1]:+.6g}, "
+                            f"{summary.applied_force_n[2]:+.6g})"
+                        )
+                        forces[1].markdown(
+                            "**Support reaction (N)**\n\n"
+                            f"({summary.support_reaction_n[0]:+.6g}, "
+                            f"{summary.support_reaction_n[1]:+.6g}, "
+                            f"{summary.support_reaction_n[2]:+.6g})"
+                        )
+                        diagnostics = st.columns(2)
+                        diagnostics[0].metric(
+                            "Equilibrium residual", f"{summary.force_imbalance_norm_n:.3e} N"
+                        )
+                        if summary.max_von_mises_stress_mpa is not None:
+                            diagnostics[1].metric(
+                                "Maximum von Mises stress",
+                                f"{summary.max_von_mises_stress_mpa:.6g} MPa",
+                            )
+                        st.markdown("#### Download analysis files")
+                        download_columns = st.columns(4)
+                        download_columns[0].download_button(
+                            "Input deck (.inp)",
+                            summary.deck_path.read_bytes(),
+                            "component.inp",
+                            mime="text/plain",
+                            key="download_success_inp",
                             use_container_width=True,
-                            config={"displaylogo": False, "scrollZoom": True},
-                            key="cad_structural_results",
                         )
-                        if last_summary.peak_stress_node_id is not None:
-                            peak = st.columns(3)
-                            peak[0].metric(
-                                "Peak von Mises stress",
-                                f"{last_summary.max_von_mises_stress_mpa:.6g} MPa",
+                        download_columns[1].download_button(
+                            "Results (.frd)",
+                            summary.frd_path.read_bytes(),
+                            "component.frd",
+                            mime="application/octet-stream",
+                            key="download_success_frd",
+                            use_container_width=True,
+                        )
+                        dat_path = work / "component.dat"
+                        if dat_path.is_file():
+                            download_columns[2].download_button(
+                                "Diagnostics (.dat)",
+                                dat_path.read_bytes(),
+                                "component.dat",
+                                mime="text/plain",
+                                key="download_success_dat",
+                                use_container_width=True,
                             )
-                            peak[1].metric("Peak stress node", last_summary.peak_stress_node_id)
-                            peak[2].markdown(
-                                "**Peak location (model units)**\n\n"
-                                f"({last_summary.peak_stress_xyz[0]:.6g}, "
-                                f"{last_summary.peak_stress_xyz[1]:.6g}, "
-                                f"{last_summary.peak_stress_xyz[2]:.6g})"
+                        sta_path = work / "component.sta"
+                        if sta_path.is_file():
+                            download_columns[3].download_button(
+                                "Solver status (.sta)",
+                                sta_path.read_bytes(),
+                                "component.sta",
+                                mime="text/plain",
+                                key="download_success_sta",
+                                use_container_width=True,
                             )
-                        if last_summary.p99_von_mises_stress_mpa is not None:
-                            st.caption(
-                                f"95th percentile stress: {last_summary.p95_von_mises_stress_mpa:.6g} MPa · "
-                                f"99th percentile stress: {last_summary.p99_von_mises_stress_mpa:.6g} MPa"
-                            )
+                        st.warning(
+                            "A successful solve and force-equilibrium check do not establish design safety. "
+                            "Review mesh convergence, stress concentrations, material limits and boundary conditions."
+                        )
                     except Exception as exc:  # noqa: BLE001
-                        st.error(f"Could not render structural results: {exc}")
+                        st.error(f"Static analysis failed: {exc}")
+                        st.caption(f"Diagnostic files retained in: {work}")
+                        for filename, label, mime in (
+                            ("component.inp", "Download failed-run input deck", "text/plain"),
+                            ("component.dat", "Download DAT diagnostics", "text/plain"),
+                            ("component.frd", "Download FRD results", "application/octet-stream"),
+                            ("component.sta", "Download solver status", "text/plain"),
+                        ):
+                            artifact = work / filename
+                            if artifact.is_file():
+                                st.download_button(
+                                    label,
+                                    artifact.read_bytes(),
+                                    filename,
+                                    mime=mime,
+                                    key=f"failed_run_{filename}",
+                                )
+
+            if workflow_stage == "Results":
+                last_summary = st.session_state.get("cad_last_summary")
+                last_solver_dir = st.session_state.get("cad_last_solver_dir")
+                if last_summary is not None and last_solver_dir:
+                    solver_folder = Path(last_solver_dir)
+                    result_mesh_path = solver_folder / "component.msh"
+                    result_frd_path = solver_folder / "component.frd"
+                    if result_mesh_path.is_file() and result_frd_path.is_file():
+                        st.divider()
+                        st.subheader("Structural results")
+                        st.caption(
+                            "Nodal contours are read from CalculiX FRD output. "
+                            "Deformation amplification is visual only."
+                        )
+                        result_field_col, scale_col = st.columns([1.4, 1])
+                        result_field = result_field_col.selectbox(
+                            "Result field",
+                            ["Von Mises stress", "Displacement magnitude"],
+                            key="cad_result_field",
+                        )
+                        deformation_scale = scale_col.slider(
+                            "Deformation display scale",
+                            min_value=0.0,
+                            max_value=1000.0,
+                            value=100.0,
+                            step=10.0,
+                            key="cad_deformation_scale",
+                            help="Amplifies displayed displacement only; solver results remain unchanged.",
+                        )
+                        try:
+                            result_mesh = meshio.read(result_mesh_path)
+                            result_figure = build_result_figure(
+                                result_mesh,
+                                result_frd_path,
+                                result_field,
+                                deformation_scale,
+                            )
+                            st.plotly_chart(
+                                result_figure,
+                                use_container_width=True,
+                                config={"displaylogo": False, "scrollZoom": True},
+                                key="cad_structural_results",
+                            )
+                            if last_summary.peak_stress_node_id is not None:
+                                peak = st.columns(3)
+                                peak[0].metric(
+                                    "Peak von Mises stress",
+                                    f"{last_summary.max_von_mises_stress_mpa:.6g} MPa",
+                                )
+                                peak[1].metric("Peak stress node", last_summary.peak_stress_node_id)
+                                peak[2].markdown(
+                                    "**Peak location (model units)**\n\n"
+                                    f"({last_summary.peak_stress_xyz[0]:.6g}, "
+                                    f"{last_summary.peak_stress_xyz[1]:.6g}, "
+                                    f"{last_summary.peak_stress_xyz[2]:.6g})"
+                                )
+                            if last_summary.p99_von_mises_stress_mpa is not None:
+                                st.caption(
+                                    f"95th percentile stress: {last_summary.p95_von_mises_stress_mpa:.6g} MPa · "
+                                    f"99th percentile stress: {last_summary.p99_von_mises_stress_mpa:.6g} MPa"
+                                )
+                        except Exception as exc:  # noqa: BLE001
+                            st.error(f"Could not render structural results: {exc}")
 
 else:
     if workflow_stage == "Geometry":
