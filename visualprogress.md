@@ -354,7 +354,7 @@ When choosing between a more decorative design and a clearer engineering interfa
 ### 2026-12-27 — Geometry and Mesh presentation pass
 
 - **Geometry commit:** `ffa9a26` — Polish Geometry import and overview presentation.
-- **Mesh commit:** pending at time of note; see branch history for the published commit.
+- **Mesh commit:** `5592961` — Refine Mesh workspace and dark viewport presentation.
 - **Geometry changes:** explicit empty-state message inside a named import container; neutral graphite STEP dropzone; grouped loaded-model geometry metrics; compact metric styling; neutral informational alerts.
 - **Mesh changes:** added a compact summary row for nodes, tetrahedra, CAD faces, and minimum mean-ratio quality; added real pass/warning status messaging and a mean-quality/below-threshold summary. The existing viewport/control ratio and display controls remain unchanged.
 - **Viewport theme:** Plotly face viewport now uses graphite paper/scene backgrounds, charcoal axis planes, neutral grid/axis typography, dark hover labels and legend, and neutral-grey unassigned face markers/mesh edges. Pressure and support colours remain amber and green because they encode load/support meaning.
