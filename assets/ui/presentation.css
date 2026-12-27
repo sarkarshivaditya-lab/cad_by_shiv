@@ -1,0 +1,665 @@
+/* Presentation-only polish: stable Streamlit semantic selectors only. */
+:root {
+  --cad-ink: #e7e9eb;
+  --cad-muted: #a0a7ae;
+  --cad-accent: #d9dde1;
+  --cad-line: #353b42;
+  --cad-canvas: #111315;
+  --cad-surface: #1c2024;
+  --cad-radius: 6px;
+}
+
+[data-testid="stMainBlockContainer"] {
+  padding-top: 3.25rem;
+}
+
+[data-testid="stMainBlockContainer"] h1 {
+  font-size: 2rem;
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+  font-weight: 650;
+  padding-top: 0.25rem;
+  padding-bottom: 0.4rem;
+}
+
+[data-testid="stMainBlockContainer"] h2 {
+  font-size: 1.45rem;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  font-weight: 620;
+}
+
+[data-testid="stMainBlockContainer"] h3 {
+  font-size: 1.05rem;
+  line-height: 1.35;
+  font-weight: 620;
+}
+
+[data-testid="stMainBlockContainer"] p,
+[data-testid="stSidebar"] p {
+  line-height: 1.5;
+}
+
+[data-testid="stMainBlockContainer"] hr,
+[data-testid="stSidebar"] hr {
+  border-color: var(--cad-line);
+  margin-top: 1.2rem;
+  margin-bottom: 1.2rem;
+}
+
+[data-testid="stSidebar"] > div:first-child {
+  padding-top: 1.35rem;
+}
+
+[data-testid="stSidebar"] h3 {
+  font-size: 1.08rem;
+  line-height: 1.25;
+  font-weight: 720;
+  letter-spacing: 0.035em;
+  padding-top: 0.25rem;
+  padding-bottom: 0.3rem;
+}
+
+[data-testid="stSidebar"] p {
+  color: var(--cad-muted);
+  font-size: 0.82rem;
+}
+
+[data-testid="stSidebar"] [data-testid="stRadio"] label {
+  width: 100%;
+  padding: 0.32rem 0.45rem 0.32rem 0.1rem;
+  border-radius: 4px;
+  transition: background-color 120ms ease;
+}
+
+[data-testid="stSidebar"] [data-testid="stRadio"] label:has(input:checked) {
+  background: #30363c;
+}
+
+[data-testid="stSidebar"] [data-testid="stRadio"] label p {
+  color: var(--cad-ink);
+  font-size: 0.9rem;
+}
+
+[data-testid="stSidebar"] [data-testid="stRadio"] label:has(input:checked) p {
+  color: #f2f4f5;
+  font-weight: 650;
+}
+
+[data-testid="stSidebar"] [data-testid="stNumberInput"] input,
+[data-testid="stMainBlockContainer"] input,
+[data-testid="stMainBlockContainer"] textarea,
+[data-testid="stMainBlockContainer"] [data-baseweb="select"] > div {
+  border-radius: var(--cad-radius);
+}
+
+[data-testid="stMainBlockContainer"] button[kind="primary"] {
+  font-weight: 620;
+  letter-spacing: 0.005em;
+  border-radius: var(--cad-radius);
+  min-height: 2.55rem;
+}
+
+[data-testid="stMainBlockContainer"] button[kind="secondary"] {
+  border-radius: var(--cad-radius);
+  min-height: 2.45rem;
+}
+
+[data-testid="stMainBlockContainer"] [data-testid="stFileUploader"] section {
+  border: 1px solid #424950;
+  border-radius: 6px;
+  background: var(--cad-surface);
+}
+
+[data-testid="stMainBlockContainer"] [data-testid="stAlert"] > div {
+  border-radius: 5px;
+  line-height: 1.5;
+}
+
+@media (max-width: 900px) {
+  [data-testid="stMainBlockContainer"] {
+    padding-top: 2rem;
+  }
+  [data-testid="stMainBlockContainer"] h1 {
+    font-size: 1.75rem;
+  }
+}
+
+/* Consistent white engineering workspace surface without changing its contents. */
+[data-testid="stMainBlockContainer"] > div:first-child {
+  background: var(--cad-surface);
+  border: 1px solid var(--cad-line);
+  border-radius: 8px;
+  padding: 1.5rem 1.65rem;
+}
+
+[data-testid="stMainBlockContainer"] [data-testid="stFileUploader"] section {
+  border-style: dashed;
+  border-width: 1.5px;
+}
+
+[data-testid="stMainBlockContainer"] [data-testid="stAlert"] > div {
+  padding: 0.8rem 1rem;
+}
+
+[data-testid="stSidebar"] [data-testid="stRadio"] label:focus-within {
+  outline: 2px solid rgba(220, 225, 230, 0.48);
+  outline-offset: 2px;
+}
+
+
+/* Geometry workspace: restrained import and model-summary surfaces. */
+[data-testid="stMainBlockContainer"] [data-testid="stAlertContentInfo"] {
+  background: #252a2f;
+  border: 1px solid #3a4249;
+  border-left: 3px solid #858d95;
+  border-radius: 5px;
+  color: #d5d9dd;
+}
+[data-testid="stMainBlockContainer"] [data-testid="stAlertContentInfo"] p {
+  color: #d5d9dd;
+}
+[data-testid="stMainBlockContainer"] [data-testid="stAlertContentWarning"] {
+  border-radius: 5px;
+}
+[data-testid="stMainBlockContainer"] [data-testid="stAlertContentWarning"] p {
+  font-size: 0.88rem;
+}
+[data-testid="stMainBlockContainer"] .st-key-geometry-import-panel {
+  padding: 0.2rem 0 0.15rem;
+}
+[data-testid="stMainBlockContainer"] .st-key-geometry-import-panel [data-testid="stFileUploaderDropzone"] {
+  background: #191d21;
+  border: 1px dashed #59616a;
+  border-radius: 6px;
+  min-height: 4.25rem;
+}
+[data-testid="stMainBlockContainer"] .st-key-geometry-import-panel [data-testid="stFileUploaderDropzone"]:hover {
+  border-color: #aeb5bc;
+  background: #20252a;
+}
+[data-testid="stMainBlockContainer"] .st-key-geometry-overview-panel {
+  margin-top: 1rem;
+  padding: 1.15rem 1.25rem 1.25rem;
+  background: #191d21;
+  border: 1px solid #353c43;
+  border-radius: 7px;
+}
+[data-testid="stMainBlockContainer"] .st-key-geometry-overview-panel [data-testid="stMetric"] {
+  padding: 0.65rem 0.75rem;
+  background: #22272c;
+  border: 1px solid #343b42;
+  border-radius: 5px;
+}
+[data-testid="stMainBlockContainer"] .st-key-geometry-overview-panel [data-testid="stMetricLabel"] p {
+  color: #aeb5bc;
+  font-size: 0.76rem;
+}
+[data-testid="stMainBlockContainer"] .st-key-geometry-overview-panel [data-testid="stMetricValue"] {
+  font-size: 1.35rem;
+  font-weight: 620;
+}
+[data-testid="stMainBlockContainer"] .st-key-geometry-overview-panel button[kind="primary"] {
+  margin-top: 0.65rem;
+}
+
+
+/* Mesh workspace: compact diagnostics above the model viewport. */
+[data-testid="stMainBlockContainer"] .st-key-mesh-summary-panel {
+  margin: 0.8rem 0 1rem;
+  padding: 0.85rem 1rem 0.9rem;
+  background: #191d21;
+  border: 1px solid #353c43;
+  border-radius: 7px;
+}
+[data-testid="stMainBlockContainer"] .st-key-mesh-summary-panel [data-testid="stMetric"] {
+  padding: 0.55rem 0.65rem;
+  background: #22272c;
+  border: 1px solid #343b42;
+  border-radius: 5px;
+}
+[data-testid="stMainBlockContainer"] .st-key-mesh-summary-panel [data-testid="stMetricLabel"] p {
+  color: #aeb5bc;
+  font-size: 0.74rem;
+}
+[data-testid="stMainBlockContainer"] .st-key-mesh-summary-panel [data-testid="stMetricValue"] {
+  font-size: 1.2rem;
+  font-weight: 620;
+}
+[data-testid="stMainBlockContainer"] .st-key-mesh-summary-panel [data-testid="stAlert"] {
+  margin: 0.55rem 0 0.25rem;
+}
+[data-testid="stMainBlockContainer"] .st-key-mesh-summary-panel [data-testid="stAlertContentSuccess"] {
+  background: #1d2a24;
+  border: 1px solid #355342;
+  border-radius: 5px;
+}
+[data-testid="stMainBlockContainer"] .st-key-mesh-summary-panel [data-testid="stAlertContentWarning"] {
+  background: #332b1d;
+  border: 1px solid #5a492c;
+  border-radius: 5px;
+}
+
+
+/* Setup workspace: clear separation of display, load, support and review controls. */
+[data-testid="stMainBlockContainer"] .st-key-viewport-display-panel,
+[data-testid="stMainBlockContainer"] .st-key-setup-pressure-panel,
+[data-testid="stMainBlockContainer"] .st-key-setup-face-selection-panel,
+[data-testid="stMainBlockContainer"] .st-key-setup-support-panel,
+[data-testid="stMainBlockContainer"] .st-key-setup-assignment-review-panel {
+  margin-bottom: 0.7rem;
+  padding: 0.8rem 0.85rem;
+  background: #191d21;
+  border: 1px solid #353c43;
+  border-radius: 6px;
+}
+[data-testid="stMainBlockContainer"] .st-key-viewport-display-panel h4,
+[data-testid="stMainBlockContainer"] .st-key-setup-pressure-panel h4,
+[data-testid="stMainBlockContainer"] .st-key-setup-face-selection-panel h4,
+[data-testid="stMainBlockContainer"] .st-key-setup-support-panel h4,
+[data-testid="stMainBlockContainer"] .st-key-setup-assignment-review-panel h4 {
+  margin-bottom: 0.65rem;
+  font-size: 0.95rem;
+}
+[data-testid="stMainBlockContainer"] .st-key-setup-face-selection-panel [data-testid="stMetric"],
+[data-testid="stMainBlockContainer"] .st-key-setup-assignment-review-panel [data-testid="stMetric"] {
+  padding: 0.45rem 0.5rem;
+  background: #22272c;
+  border: 1px solid #343b42;
+  border-radius: 5px;
+}
+[data-testid="stMainBlockContainer"] .st-key-setup-face-selection-panel [data-testid="stMetricLabel"] p,
+[data-testid="stMainBlockContainer"] .st-key-setup-assignment-review-panel [data-testid="stMetricLabel"] p {
+  color: #aeb5bc;
+  font-size: 0.7rem;
+}
+[data-testid="stMainBlockContainer"] .st-key-setup-face-selection-panel [data-testid="stMetricValue"],
+[data-testid="stMainBlockContainer"] .st-key-setup-assignment-review-panel [data-testid="stMetricValue"] {
+  font-size: 1.05rem;
+}
+[data-testid="stMainBlockContainer"] .st-key-setup-face-selection-panel [data-testid="stMultiSelect"] [data-baseweb="select"] > div,
+[data-testid="stMainBlockContainer"] .st-key-setup-support-panel [data-testid="stMultiSelect"] [data-baseweb="select"] > div {
+  background: #20252a;
+  border-color: #49525a;
+}
+[data-testid="stMainBlockContainer"] .st-key-setup-assignment-review-panel [data-testid="stAlert"] {
+  margin-top: 0.55rem;
+}
+
+
+/* Solve and Results workspaces: compact readiness, diagnostics and post-processing panels. */
+[data-testid="stMainBlockContainer"] .st-key-solve-readiness-panel,
+[data-testid="stMainBlockContainer"] .st-key-solve-completion-panel,
+[data-testid="stMainBlockContainer"] .st-key-solve-failure-panel,
+[data-testid="stMainBlockContainer"] .st-key-results-controls-panel,
+[data-testid="stMainBlockContainer"] .st-key-results-viewer-panel,
+[data-testid="stMainBlockContainer"] .st-key-topology-results-panel {
+  margin: 0.75rem 0 1rem;
+  padding: 0.9rem 1rem;
+  background: #191d21;
+  border: 1px solid #353c43;
+  border-radius: 7px;
+}
+[data-testid="stMainBlockContainer"] .st-key-solve-readiness-panel [data-testid="stMetric"],
+[data-testid="stMainBlockContainer"] .st-key-solve-completion-panel [data-testid="stMetric"],
+[data-testid="stMainBlockContainer"] .st-key-results-viewer-panel [data-testid="stMetric"] {
+  padding: 0.55rem 0.65rem;
+  background: #22272c;
+  border: 1px solid #343b42;
+  border-radius: 5px;
+}
+[data-testid="stMainBlockContainer"] .st-key-solve-readiness-panel [data-testid="stMetricLabel"] p,
+[data-testid="stMainBlockContainer"] .st-key-solve-completion-panel [data-testid="stMetricLabel"] p,
+[data-testid="stMainBlockContainer"] .st-key-results-viewer-panel [data-testid="stMetricLabel"] p {
+  color: #aeb5bc;
+  font-size: 0.74rem;
+}
+[data-testid="stMainBlockContainer"] .st-key-solve-readiness-panel button[kind="primary"] {
+  margin-top: 0.65rem;
+}
+[data-testid="stMainBlockContainer"] .st-key-results-controls-panel [data-testid="stSelectbox"] [data-baseweb="select"] > div {
+  background: #20252a;
+  border-color: #49525a;
+}
+[data-testid="stMainBlockContainer"] .st-key-results-viewer-panel .js-plotly-plot {
+  border-radius: 5px;
+  overflow: hidden;
+}
+[data-testid="stMainBlockContainer"] .st-key-solve-completion-panel [data-testid="stDownloadButton"] button {
+  min-height: 2.45rem;
+}
+
+/* Geometry workspace: strengthen the import-to-inspection hierarchy. */
+[data-testid="stMainBlockContainer"] .st-key-geometry-import-panel {
+  margin: 0.35rem 0 1rem;
+  padding: 0.95rem 1.1rem 0.85rem;
+  background: #191d21;
+  border: 1px solid #353c43;
+  border-radius: 7px;
+}
+[data-testid="stMainBlockContainer"] .st-key-geometry-import-panel label p {
+  color: #e2e6e9;
+  font-size: 0.92rem;
+  font-weight: 620;
+}
+[data-testid="stMainBlockContainer"] .st-key-geometry-import-panel [data-testid="stFileUploaderDropzone"] {
+  min-height: 4.6rem;
+  background: #171b1f;
+  border-color: #515b64;
+}
+[data-testid="stMainBlockContainer"] .st-key-geometry-import-panel [data-testid="stFileUploaderDropzone"] small {
+  color: #aeb5bc;
+}
+[data-testid="stMainBlockContainer"] .st-key-geometry-import-panel [data-testid="stCaptionContainer"] {
+  margin-top: 0.45rem;
+}
+[data-testid="stMainBlockContainer"] .st-key-geometry-overview-panel {
+  margin-top: 0.8rem;
+  padding: 1.25rem 1.35rem 1.35rem;
+}
+[data-testid="stMainBlockContainer"] .st-key-geometry-overview-panel h3 {
+  margin-bottom: 0.9rem;
+  color: #e7e9eb;
+}
+[data-testid="stMainBlockContainer"] .st-key-geometry-overview-panel [data-testid="stMetric"] {
+  min-height: 5.2rem;
+  padding: 0.75rem 0.85rem;
+}
+[data-testid="stMainBlockContainer"] .st-key-geometry-overview-panel [data-testid="stMetricValue"] {
+  color: #edf0f2;
+  font-variant-numeric: tabular-nums;
+}
+[data-testid="stMainBlockContainer"] .st-key-geometry-overview-panel button[kind="primary"] {
+  width: 100%;
+  margin-top: 0.8rem;
+}
+@media (max-width: 900px) {
+  [data-testid="stMainBlockContainer"] .st-key-geometry-overview-panel {
+    padding: 1rem;
+  }
+  [data-testid="stMainBlockContainer"] .st-key-geometry-overview-panel [data-testid="stMetric"] {
+    min-height: 4.6rem;
+  }
+}
+
+/* Setup workspace: make load/support roles and assignment review easier to scan. */
+[data-testid="stMainBlockContainer"] .st-key-setup-pressure-panel,
+[data-testid="stMainBlockContainer"] .st-key-setup-face-selection-panel,
+[data-testid="stMainBlockContainer"] .st-key-setup-support-panel,
+[data-testid="stMainBlockContainer"] .st-key-setup-assignment-review-panel {
+  padding: 1rem 1.05rem 1.05rem;
+  margin-bottom: 0.85rem;
+  background: #191d21;
+  border: 1px solid #3a4249;
+  border-radius: 7px;
+}
+[data-testid="stMainBlockContainer"] .st-key-setup-pressure-panel {
+  border-left: 3px solid #c98236;
+}
+[data-testid="stMainBlockContainer"] .st-key-setup-support-panel {
+  border-left: 3px solid #398d70;
+}
+[data-testid="stMainBlockContainer"] .st-key-setup-face-selection-panel {
+  border-left: 3px solid #687783;
+}
+[data-testid="stMainBlockContainer"] .st-key-setup-assignment-review-panel {
+  border-top: 2px solid #59636c;
+  background: #1c2125;
+}
+[data-testid="stMainBlockContainer"] .st-key-setup-pressure-panel h4,
+[data-testid="stMainBlockContainer"] .st-key-setup-face-selection-panel h4,
+[data-testid="stMainBlockContainer"] .st-key-setup-support-panel h4,
+[data-testid="stMainBlockContainer"] .st-key-setup-assignment-review-panel h4 {
+  color: #e7e9eb;
+  letter-spacing: -0.01em;
+  margin-bottom: 0.8rem;
+}
+[data-testid="stMainBlockContainer"] .st-key-setup-pressure-panel [data-testid="stNumberInput"] input,
+[data-testid="stMainBlockContainer"] .st-key-setup-face-selection-panel [data-testid="stMultiSelect"] [data-baseweb="select"] > div,
+[data-testid="stMainBlockContainer"] .st-key-setup-support-panel [data-testid="stMultiSelect"] [data-baseweb="select"] > div {
+  background: #171b1f;
+  border-color: #4a545d;
+}
+[data-testid="stMainBlockContainer"] .st-key-setup-pressure-panel [data-testid="stCheckbox"] label,
+[data-testid="stMainBlockContainer"] .st-key-setup-pressure-panel [data-testid="stCaptionContainer"],
+[data-testid="stMainBlockContainer"] .st-key-setup-support-panel [data-testid="stCaptionContainer"] {
+  color: #b4bbc1;
+}
+[data-testid="stMainBlockContainer"] .st-key-setup-face-selection-panel [data-testid="stMetric"],
+[data-testid="stMainBlockContainer"] .st-key-setup-assignment-review-panel [data-testid="stMetric"] {
+  min-height: 4.3rem;
+  padding: 0.65rem 0.7rem;
+  background: #23292e;
+  border: 1px solid #3a4249;
+  border-radius: 5px;
+}
+[data-testid="stMainBlockContainer"] .st-key-setup-face-selection-panel [data-testid="stMetricLabel"] p,
+[data-testid="stMainBlockContainer"] .st-key-setup-assignment-review-panel [data-testid="stMetricLabel"] p {
+  color: #b4bbc1;
+  font-size: 0.73rem;
+  line-height: 1.3;
+}
+[data-testid="stMainBlockContainer"] .st-key-setup-face-selection-panel [data-testid="stMetricValue"],
+[data-testid="stMainBlockContainer"] .st-key-setup-assignment-review-panel [data-testid="stMetricValue"] {
+  color: #edf0f2;
+  font-size: 1.2rem;
+  font-variant-numeric: tabular-nums;
+}
+[data-testid="stMainBlockContainer"] .st-key-setup-face-selection-panel button[kind="secondary"],
+[data-testid="stMainBlockContainer"] .st-key-setup-support-panel button[kind="secondary"] {
+  min-height: 2.35rem;
+}
+[data-testid="stMainBlockContainer"] .st-key-setup-assignment-review-panel [data-testid="stAlert"] {
+  border-radius: 5px;
+  margin-top: 0.7rem;
+}
+[data-testid="stMainBlockContainer"] .st-key-setup-assignment-review-panel [data-testid="stAlertContentSuccess"] {
+  background: #1d2a24;
+  border: 1px solid #355342;
+}
+[data-testid="stMainBlockContainer"] .st-key-setup-assignment-review-panel [data-testid="stAlertContentWarning"] {
+  background: #332b1d;
+  border: 1px solid #5a492c;
+}
+[data-testid="stMainBlockContainer"] .st-key-setup-assignment-review-panel [data-testid="stAlertContentError"] {
+  background: #351f22;
+  border: 1px solid #684047;
+}
+@media (max-width: 900px) {
+  [data-testid="stMainBlockContainer"] .st-key-setup-pressure-panel,
+  [data-testid="stMainBlockContainer"] .st-key-setup-face-selection-panel,
+  [data-testid="stMainBlockContainer"] .st-key-setup-support-panel,
+  [data-testid="stMainBlockContainer"] .st-key-setup-assignment-review-panel {
+    padding: 0.85rem;
+  }
+}
+
+/* Solve workspace: distinguish configuration, execution outcomes and diagnostics. */
+[data-testid="stMainBlockContainer"] .st-key-solve-readiness-panel,
+[data-testid="stMainBlockContainer"] .st-key-solve-completion-panel,
+[data-testid="stMainBlockContainer"] .st-key-solve-failure-panel {
+  margin: 0.85rem 0 1rem;
+  padding: 1.1rem 1.2rem 1.2rem;
+  background: #191d21;
+  border: 1px solid #3a4249;
+  border-radius: 7px;
+}
+[data-testid="stMainBlockContainer"] .st-key-solve-readiness-panel {
+  border-top: 2px solid #77838d;
+}
+[data-testid="stMainBlockContainer"] .st-key-solve-completion-panel {
+  border-top: 3px solid #398d70;
+  background: #1a211f;
+}
+[data-testid="stMainBlockContainer"] .st-key-solve-failure-panel {
+  border-top: 3px solid #b6535d;
+  background: #241c1e;
+}
+[data-testid="stMainBlockContainer"] .st-key-solve-readiness-panel h3,
+[data-testid="stMainBlockContainer"] .st-key-solve-completion-panel h3,
+[data-testid="stMainBlockContainer"] .st-key-solve-failure-panel h3 {
+  color: #e7e9eb;
+  margin-bottom: 0.85rem;
+}
+[data-testid="stMainBlockContainer"] .st-key-solve-readiness-panel h4,
+[data-testid="stMainBlockContainer"] .st-key-solve-completion-panel h4 {
+  color: #cbd1d6;
+  font-size: 0.9rem;
+  margin: 0.65rem 0;
+}
+[data-testid="stMainBlockContainer"] .st-key-solve-readiness-panel [data-testid="stMetric"],
+[data-testid="stMainBlockContainer"] .st-key-solve-completion-panel [data-testid="stMetric"] {
+  min-height: 4.45rem;
+  padding: 0.65rem 0.75rem;
+  background: #23292e;
+  border: 1px solid #3a4249;
+  border-radius: 5px;
+}
+[data-testid="stMainBlockContainer"] .st-key-solve-completion-panel [data-testid="stMetric"] {
+  background: #202a26;
+  border-color: #35483f;
+}
+[data-testid="stMainBlockContainer"] .st-key-solve-readiness-panel [data-testid="stMetricLabel"] p,
+[data-testid="stMainBlockContainer"] .st-key-solve-completion-panel [data-testid="stMetricLabel"] p {
+  color: #b4bbc1;
+  font-size: 0.73rem;
+}
+[data-testid="stMainBlockContainer"] .st-key-solve-readiness-panel [data-testid="stMetricValue"],
+[data-testid="stMainBlockContainer"] .st-key-solve-completion-panel [data-testid="stMetricValue"] {
+  color: #edf0f2;
+  font-size: 1.18rem;
+  font-variant-numeric: tabular-nums;
+}
+[data-testid="stMainBlockContainer"] .st-key-solve-readiness-panel button[kind="primary"] {
+  min-height: 2.8rem;
+  margin-top: 0.75rem;
+  font-weight: 650;
+}
+[data-testid="stMainBlockContainer"] .st-key-solve-completion-panel [data-testid="stDownloadButton"] button,
+[data-testid="stMainBlockContainer"] .st-key-solve-failure-panel [data-testid="stDownloadButton"] button {
+  min-height: 2.5rem;
+  border-color: #46515a;
+  background: #242a2f;
+}
+[data-testid="stMainBlockContainer"] .st-key-solve-completion-panel [data-testid="stAlertContentWarning"] {
+  margin-top: 0.9rem;
+  background: #332b1d;
+  border: 1px solid #5a492c;
+  border-radius: 5px;
+}
+[data-testid="stMainBlockContainer"] .st-key-solve-failure-panel [data-testid="stAlertContentError"] {
+  background: #351f22;
+  border: 1px solid #684047;
+  border-radius: 5px;
+}
+[data-testid="stMainBlockContainer"] .st-key-solve-failure-panel [data-testid="stCaptionContainer"] {
+  color: #c2aeb1;
+}
+@media (max-width: 900px) {
+  [data-testid="stMainBlockContainer"] .st-key-solve-readiness-panel,
+  [data-testid="stMainBlockContainer"] .st-key-solve-completion-panel,
+  [data-testid="stMainBlockContainer"] .st-key-solve-failure-panel {
+    padding: 0.9rem;
+  }
+}
+
+/* Results workspace: keep the engineering contour primary and supporting data legible. */
+[data-testid="stMainBlockContainer"] .st-key-results-controls-panel {
+  display: block;
+  margin: 0.75rem 0 0.85rem;
+  padding: 0.9rem 1rem 0.75rem;
+  background: #191d21;
+  border: 1px solid #3a4249;
+  border-radius: 7px;
+}
+[data-testid="stMainBlockContainer"] .st-key-results-controls-panel label p {
+  color: #cbd1d6;
+  font-size: 0.82rem;
+  font-weight: 620;
+}
+[data-testid="stMainBlockContainer"] .st-key-results-controls-panel [data-baseweb="select"] > div,
+[data-testid="stMainBlockContainer"] .st-key-results-controls-panel [data-testid="stSlider"] [data-baseweb="slider"] {
+  background: #20252a;
+  border-color: #4a545d;
+}
+[data-testid="stMainBlockContainer"] .st-key-results-viewer-panel {
+  margin: 0 0 1rem;
+  padding: 0.8rem;
+  background: #171b1f;
+  border: 1px solid #353e46;
+  border-radius: 7px;
+}
+[data-testid="stMainBlockContainer"] .st-key-results-viewer-panel .js-plotly-plot {
+  border-radius: 5px;
+  overflow: hidden;
+}
+[data-testid="stMainBlockContainer"] .st-key-results-viewer-panel [data-testid="stMetric"] {
+  min-height: 4.4rem;
+  padding: 0.7rem 0.8rem;
+  background: #22282d;
+  border: 1px solid #3b444c;
+  border-radius: 5px;
+}
+[data-testid="stMainBlockContainer"] .st-key-results-viewer-panel [data-testid="stMetricLabel"] p {
+  color: #b4bbc1;
+  font-size: 0.74rem;
+}
+[data-testid="stMainBlockContainer"] .st-key-results-viewer-panel [data-testid="stMetricValue"] {
+  color: #edf0f2;
+  font-variant-numeric: tabular-nums;
+}
+[data-testid="stMainBlockContainer"] .st-key-topology-results-panel {
+  margin: 0.8rem 0 1rem;
+  padding: 1rem 1.1rem 1.1rem;
+  background: #191d21;
+  border: 1px solid #3a4249;
+  border-radius: 7px;
+}
+[data-testid="stMainBlockContainer"] .st-key-topology-results-panel h3 {
+  color: #e7e9eb;
+  margin-bottom: 0.55rem;
+}
+[data-testid="stMainBlockContainer"] .st-key-topology-results-panel [data-testid="stMetric"] {
+  min-height: 4.25rem;
+  padding: 0.65rem 0.75rem;
+  background: #23292e;
+  border: 1px solid #3a4249;
+  border-radius: 5px;
+}
+[data-testid="stMainBlockContainer"] .st-key-topology-results-panel [data-testid="stMetricLabel"] p {
+  color: #b4bbc1;
+  font-size: 0.73rem;
+}
+[data-testid="stMainBlockContainer"] .st-key-topology-results-panel [data-testid="stMetricValue"] {
+  color: #edf0f2;
+  font-variant-numeric: tabular-nums;
+}
+[data-testid="stMainBlockContainer"] .st-key-topology-results-panel [data-testid="stDataFrame"] {
+  border: 1px solid #3a4249;
+  border-radius: 5px;
+  overflow: hidden;
+}
+[data-testid="stMainBlockContainer"] .st-key-topology-results-panel [data-testid="stAlert"] {
+  margin-top: 0.9rem;
+  border-radius: 5px;
+}
+@media (max-width: 900px) {
+  [data-testid="stMainBlockContainer"] .st-key-results-controls-panel,
+  [data-testid="stMainBlockContainer"] .st-key-results-viewer-panel,
+  [data-testid="stMainBlockContainer"] .st-key-topology-results-panel {
+    padding: 0.75rem;
+  }
+}
+
+/* Keep long material names readable in the Solve analysis definition. */
+[data-testid="stMainBlockContainer"] .st-key-solve-readiness-panel [data-testid="stMetricValue"] {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  font-size: 1rem;
+  line-height: 1.3;
+}
+[data-testid="stMainBlockContainer"] .st-key-solve-readiness-panel [data-testid="stMetric"] {
+  min-width: 0;
+  min-height: 4.7rem;
+}

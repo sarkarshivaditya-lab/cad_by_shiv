@@ -1,10 +1,13 @@
 """Basic PDF report helper."""
 from __future__ import annotations
+
 from pathlib import Path
+
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import getSampleStyleSheet
-from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
+from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+
 
 def create_report(output_path: str | Path, title: str, rows: list[tuple[str, str]], limitations: list[str] | None = None) -> Path:
     target = Path(output_path); target.parent.mkdir(parents=True, exist_ok=True)

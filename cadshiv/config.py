@@ -1,9 +1,11 @@
 """Material data loading and validation."""
 from __future__ import annotations
+
 import json
 import math
 from dataclasses import dataclass
 from pathlib import Path
+
 
 @dataclass(frozen=True)
 class Material:

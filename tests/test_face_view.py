@@ -1,5 +1,6 @@
-import numpy as np
 from types import SimpleNamespace
+
+import numpy as np
 
 from cadshiv.face_view import extract_face_surfaces, selected_face_ids_from_event
 
@@ -93,6 +94,10 @@ def test_build_face_figure_highlights_selected_face_and_can_add_mesh_edges():
     assert figure.data[0].opacity == 0.5
     assert figure.data[1].name == "Surface mesh edges"
     assert figure.data[-1].marker.color[0] == "#e58a2b"
+    assert figure.layout.paper_bgcolor == "#171b1f"
+    assert figure.layout.scene.bgcolor == "#171b1f"
+    assert figure.layout.scene.xaxis.backgroundcolor == "#20252a"
+    assert figure.layout.scene.xaxis.gridcolor == "#303840"
 
 def test_selected_face_ids_from_event_uses_point_index_when_customdata_missing():
     event = {
@@ -242,9 +247,9 @@ def test_build_face_figure_distinguishes_pressure_support_and_unassigned_faces()
     surfaces_by_name = {trace.name: trace for trace in figure.data if trace.type == "mesh3d"}
     assert surfaces_by_name["Face pressure"].color == "#e58a2b"
     assert surfaces_by_name["Face support-"].color == "#2a9d78"
-    assert surfaces_by_name["Face free-fac"].color == "#8aa6c1"
+    assert surfaces_by_name["Face free-fac"].color == "#929ba4"
     marker = figure.data[-1]
-    assert list(marker.marker.color) == ["#e58a2b", "#2a9d78", "#8aa6c1"]
+    assert list(marker.marker.color) == ["#e58a2b", "#2a9d78", "#929ba4"]
     legend_names = {trace.name for trace in figure.data if trace.showlegend}
     assert {"Pressure faces", "Fixed supports", "Unassigned faces"} <= legend_names
 

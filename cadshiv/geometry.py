@@ -1,8 +1,11 @@
 """STEP geometry inspection using Gmsh/OpenCASCADE."""
 from __future__ import annotations
+
 from dataclasses import dataclass
 from pathlib import Path
+
 import gmsh
+
 
 @dataclass(frozen=True)
 class GeometryInfo:

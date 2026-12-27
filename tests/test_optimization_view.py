@@ -4,7 +4,7 @@ import meshio
 import numpy as np
 import pytest
 
-from cadshiv.optimization.view import read_topology_sets, build_topology_figure
+from cadshiv.optimization.view import build_topology_figure, read_topology_sets
 
 
 def _deck(path: Path) -> Path:
@@ -63,3 +63,6 @@ def test_build_topology_figure_returns_two_material_traces(tmp_path):
     assert len(figure.data) == 2
     assert figure.data[0].name == "Removed material"
     assert figure.data[1].name == "Retained material"
+    assert figure.data[1].color == "#aeb5bc"
+    assert figure.layout.paper_bgcolor == "#191d21"
+    assert figure.layout.scene.bgcolor == "#191d21"

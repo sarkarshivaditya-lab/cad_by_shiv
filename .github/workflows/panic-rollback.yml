@@ -1,0 +1,65 @@
+name: Panic rollback to V1 baseline
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: 'Type exactly: ROLLBACK MAIN TO V1 BASELINE'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: panic-rollback-main
+  cancel-in-progress: false
+
+jobs:
+  rollback:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require explicit confirmation
+        shell: bash
+        env:
+          CONFIRMATION: ${{ inputs.confirmation }}
+        run: |
+          set -euo pipefail
+          if [[ "$CONFIRMATION" != "ROLLBACK MAIN TO V1 BASELINE" ]]; then
+            echo "::error::Confirmation phrase did not match. No refs were changed."
+            exit 1
+          fi
+
+      - name: Fetch repository history
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Preserve current main and restore baseline
+        shell: bash
+        env:
+          BASELINE_SHA: b6f5996a50c95ebf4bc24090189ebc50cb424232
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          CURRENT_SHA="$(git rev-parse refs/remotes/origin/main)"
+          git cat-file -e "${BASELINE_SHA}^{commit}"
+
+          if [[ "$CURRENT_SHA" == "$BASELINE_SHA" ]]; then
+            echo "main is already at the V1 baseline; nothing to do."
+            exit 0
+          fi
+
+          BACKUP_BRANCH="panic-backup/main-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          git push origin "${CURRENT_SHA}:refs/heads/${BACKUP_BRANCH}"
+
+          # Lease prevents overwriting main if it moved after CURRENT_SHA was read.
+          git push origin "${BASELINE_SHA}:refs/heads/main" \
+            "--force-with-lease=refs/heads/main:${CURRENT_SHA}"
+
+          echo "main restored to ${BASELINE_SHA}"
+          echo "Previous main preserved at ${BACKUP_BRANCH}"

@@ -1,6 +1,9 @@
 from pathlib import Path
+
 import pytest
+
 from cadshiv.config import Material, load_materials
+
 
 def test_load_material_library():
     data = load_materials(Path(__file__).parents[1] / "config" / "materials.json")

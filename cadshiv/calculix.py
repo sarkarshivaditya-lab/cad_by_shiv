@@ -1,8 +1,10 @@
 """CalculiX executable discovery and guarded run helper."""
 from __future__ import annotations
+
 import shutil
 import subprocess
 from pathlib import Path
+
 
 def find_calculix() -> str | None:
     return shutil.which("ccx")
