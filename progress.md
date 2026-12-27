@@ -203,3 +203,59 @@ Do not promise certified structural optimization. Clearly distinguish explorator
 **Latest test status:** 104 passed in 0.44s.
 **Latest app status:** user reports successful launch and working app via `streamlit run app.py`.
 **Next priority:** professional UI/UX redesign, followed by research and architecture planning for material reduction.
+
+
+---
+
+# UI redesign handover — 2026-12-27
+
+## Branch and pull request
+
+- Active branch: `feat/professional-ui-redesign`
+- Draft PR: [#13 — Professional CAE workspace redesign](https://github.com/sarkarshivaditya-lab/cad_by_shiv/pull/13)
+- Base: `main`
+- The PR remains a draft and has not been merged.
+- Preserve the `backup/pre-ui-redesign` rollback branch.
+
+## Implemented on this branch
+
+- Added a restrained Streamlit theme and reorganized the original long page into an engineering workspace.
+- Added a compact application header, project settings, and workflow stage/status navigation for Geometry, Mesh, Setup, Solve, and Results.
+- Added selectable stage navigation and stage-aware empty-state guidance.
+- Isolated STEP inspection and mesh generation behind the Geometry stage (or until a mesh has been generated).
+- Gated the downstream model workspace to Mesh, Setup, Solve, and Results.
+- Gated the explicit static-analysis action to Solve and the structural post-processing view to Results. Stage switching does not itself execute CalculiX.
+- Preserved the existing Gmsh worker, mesh/session state, Plotly viewport, face-selection event handling, load/support constructors, CalculiX workflow, and result parsing.
+- Invalidated previous solver results when a new mesh is generated.
+- Added `UI_AUDIT.md` and maintained `GOALS.md` as the redesign tracker.
+
+## CI evidence
+
+The user supplied a screenshot of PR #13 showing:
+
+- **All checks have passed**.
+- Python tests / test (pull_request): successful.
+- Python tests / test (push): successful.
+- No conflicts with the base branch.
+
+This confirms GitHub Actions passed for the PR state shown in the screenshot. It does not replace manual browser verification of each UI state or an end-to-end local solver run after the redesign.
+
+## Current UI architecture and remaining work
+
+The stage selector is functional, but some downstream UI remains shared. In particular, Mesh, Setup, and Solve currently render the same viewport/control region; Results is separately gated but still sits in the same enclosing model block. The next incremental change should make Mesh an inspection-only workspace and reserve pressure, face assignment, and support controls for Setup/Solve. Keep the Plotly selection event ordering intact and avoid changing solver inputs or calculations.
+
+## Verification status
+
+- GitHub Actions: passed for the PR state shown in the user's screenshot (two successful checks).
+- Local test execution after the latest UI edits: not independently run in this session.
+- Browser visual verification of empty, imported, meshed, setup, solve, and results states: pending.
+- Full local STEP-to-CalculiX workflow after the UI edits: pending.
+
+## Immediate next steps
+
+1. Separate Mesh inspection from Setup/Solve assignment controls without changing face IDs or solver data.
+2. Make Results a clean post-processing workspace with no setup controls.
+3. Review stage status logic for incomplete or overlapping load/support assignments.
+4. Run CI and ask the user to inspect the app in a browser with representative screenshots.
+5. Do not merge PR #13 until visual and workflow verification is complete.
+6. Once the UI is satisfactory, begin the separate material-reduction research phase; do not implement an optimizer before documenting and reviewing the technical decision.
