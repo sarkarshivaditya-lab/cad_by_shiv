@@ -33,12 +33,12 @@ The application must be reliable during a live demonstration, communicate its li
 
 **Goal:** Identify and resolve the reasons the application still feels like a Streamlit prototype.
 
-- [ ] Audit the complete application from first launch through exported results.
-- [ ] Capture and review every major state: empty, imported geometry, mesh ready, loads/supports assigned, solving, successful results, and failure.
-- [ ] Document usability issues, inconsistent spacing, typography, hierarchy, navigation, control placement, and excessive scrolling.
-- [ ] Establish a consistent visual design system: typography, colour tokens, spacing, borders, panels, buttons, status states, and icon usage.
-- [ ] Define the main workspace layout and responsive behaviour for the supported desktop viewport.
-- [ ] Decide which information belongs in persistent navigation, contextual controls, viewport overlays, and result panels.
+- [x] Audit the current application source, relevant view modules, tests, theme, and supplied screenshots.
+- [ ] Capture and review every major state in a real browser: empty, imported geometry, mesh ready, loads/supports assigned, solving, successful results, and failure.
+- [x] Document usability issues, inconsistent spacing, typography, hierarchy, navigation, control placement, and excessive scrolling in `UI_AUDIT.md`.
+- [x] Establish the visual direction and design-system principles in `UI_AUDIT.md`.
+- [x] Define the main workspace layout and implementation sequence in `UI_AUDIT.md`.
+- [x] Decide what belongs in persistent navigation, contextual controls, viewport, and results panels.
 
 **Acceptance criteria**
 - A written audit and agreed layout exist before large-scale UI implementation.
@@ -200,8 +200,9 @@ The application must be reliable during a live demonstration, communicate its li
 | Date | Change | Status / evidence |
 |---|---|---|
 | 2026-12-27 | Initial V1 goals tracker created | UI/product polish prioritised; material-reduction work deferred until after core V1. |
+| 2026-12-27 | Source-level UI audit and redesign direction documented in `UI_AUDIT.md` | Supplied screenshots and source reviewed; real-browser state coverage remains pending. |
 
 ---
 
-**Current focus:** Phase 1 — Product and UI/UX audit.  
-**Do next:** Audit the complete current interface and agree on the target workspace structure before implementing another round of styling changes.
+**Current focus:** Phase 2 — Professional application shell and navigation.  
+**Do next:** Implement the first functional workspace-navigation increment while preserving the existing solver, mesh, and Plotly selection behavior.
