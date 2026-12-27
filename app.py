@@ -20,6 +20,7 @@ from cadshiv.face_view import (
 )
 from cadshiv.faces import face_manifest_path, load_face_manifest
 from cadshiv.inp import NamedFixedSupport, NamedSurfacePressure
+from cadshiv.results_view import build_result_figure
 from cadshiv.workflow import run_named_face_static_analysis
 
 ROOT = Path(__file__).parent
@@ -341,6 +342,7 @@ if upload:
                         selected_ids,
                         float(pressure_mpa),
                     )
+                st.session_state["cad_last_summary"] = summary
                 st.success("CalculiX solve completed.")
                 results = st.columns(3)
                 results[0].metric(
@@ -398,6 +400,70 @@ if upload:
                             mime=mime,
                             key=f"failed_run_{filename}",
                         )
+
+        last_summary = st.session_state.get("cad_last_summary")
+        last_solver_dir = st.session_state.get("cad_last_solver_dir")
+        if last_summary is not None and last_solver_dir:
+            solver_folder = Path(last_solver_dir)
+            result_mesh_path = solver_folder / "component.msh"
+            result_frd_path = solver_folder / "component.frd"
+            if result_mesh_path.is_file() and result_frd_path.is_file():
+                st.divider()
+                st.subheader("Structural results")
+                st.caption(
+                    "Nodal contours are read from CalculiX FRD output. "
+                    "Deformation amplification is visual only."
+                )
+                result_field_col, scale_col = st.columns([1.4, 1])
+                result_field = result_field_col.selectbox(
+                    "Result field",
+                    ["Von Mises stress", "Displacement magnitude"],
+                    key="cad_result_field",
+                )
+                deformation_scale = scale_col.slider(
+                    "Deformation display scale",
+                    min_value=0.0,
+                    max_value=1000.0,
+                    value=100.0,
+                    step=10.0,
+                    key="cad_deformation_scale",
+                    help="Amplifies displayed displacement only; solver results remain unchanged.",
+                )
+                try:
+                    result_mesh = meshio.read(result_mesh_path)
+                    result_figure = build_result_figure(
+                        result_mesh,
+                        result_frd_path,
+                        result_field,
+                        deformation_scale,
+                    )
+                    st.plotly_chart(
+                        result_figure,
+                        use_container_width=True,
+                        config={"displaylogo": False, "scrollZoom": True},
+                        key="cad_structural_results",
+                    )
+                    if last_summary.peak_stress_node_id is not None:
+                        peak = st.columns(3)
+                        peak[0].metric(
+                            "Peak von Mises stress",
+                            f"{last_summary.max_von_mises_stress_mpa:.6g} MPa",
+                        )
+                        peak[1].metric("Peak stress node", last_summary.peak_stress_node_id)
+                        peak[2].markdown(
+                            "**Peak location (model units)**\n\n"
+                            f"({last_summary.peak_stress_xyz[0]:.6g}, "
+                            f"{last_summary.peak_stress_xyz[1]:.6g}, "
+                            f"{last_summary.peak_stress_xyz[2]:.6g})"
+                        )
+                    if last_summary.p99_von_mises_stress_mpa is not None:
+                        st.caption(
+                            f"95th percentile stress: {last_summary.p95_von_mises_stress_mpa:.6g} MPa · "
+                            f"99th percentile stress: {last_summary.p99_von_mises_stress_mpa:.6g} MPa"
+                        )
+                except Exception as exc:  # noqa: BLE001
+                    st.error(f"Could not render structural results: {exc}")
+
 else:
     st.info("Import a STEP model to begin. Geometry inspection and mesh controls will appear here.")
 
