@@ -60,3 +60,28 @@ def test_requires_support_and_pressure_faces(tmp_path):
 
     with pytest.raises(ValueError, match="requires support and pressure"):
         mesh_data.load_optimization_mesh(path, (), ("pressure",))
+
+
+def test_normalizes_negative_tetra_orientation_before_face_resolution(tmp_path, monkeypatch):
+    path = tmp_path / "two_tetra.msh"
+    _write_mesh(path)
+    observed = {}
+
+    def pressure_resolver(_source, _mesh, tetrahedra, _face_ids):
+        observed["connectivity"] = tetrahedra.copy()
+        return [(1, 1)]
+
+    def support_resolver(_source, _mesh, tetrahedra, _face_ids):
+        observed["support_connectivity"] = tetrahedra.copy()
+        return np.array([1, 2, 3])
+
+    monkeypatch.setattr(mesh_data, "_cad_face_pressure_faces", pressure_resolver)
+    monkeypatch.setattr(mesh_data, "_cad_face_support_nodes", support_resolver)
+
+    result = mesh_data.load_optimization_mesh(path, ("support",), ("pressure",))
+
+    # The first tetra is positively oriented; the second is inverted in the
+    # fixture and must be normalized with the same first-two-node swap as INP export.
+    assert tuple(observed["connectivity"][0]) == (0, 1, 2, 3)
+    assert tuple(observed["connectivity"][1]) == (2, 0, 1, 4)
+    assert result.tetrahedra[2] == (3, 1, 2, 5)
