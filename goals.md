@@ -42,4 +42,4 @@ Use a restrained graphite engineering-workstation aesthetic:
 - Any visual change that risks altering UX or engineering meaning must be reverted.
 
 ## Current execution focus
-Mesh viewport refinement is implemented and awaiting local visual acceptance. The next active area is Geometry: refine the import surface and geometry overview hierarchy, with no changes to upload semantics, STEP inspection, mesh generation or project state.
+Mesh viewport refinement has been visually accepted. Geometry workspace refinement has been implemented and reviewed. The active area is Setup: improve visual distinction between pressure loads, face selection, fixed supports and assignment review while preserving all controls, assignment semantics, selection behaviour and solver inputs.
