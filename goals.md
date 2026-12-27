@@ -42,4 +42,4 @@ Use a restrained graphite engineering-workstation aesthetic:
 - Any visual change that risks altering UX or engineering meaning must be reverted.
 
 ## Current execution focus
-Mesh viewport, Geometry, Setup and Solve presentation refinements have been implemented and locally accepted. Results styling is now implemented. Next: perform a cross-stage visual consistency and responsive pass, including the Solve material-label truncation, while preserving all workflow behaviour and engineering meaning.
+Mesh viewport, Geometry, Setup, Solve and Results presentation refinements have been implemented and visually reviewed at desktop width. The Solve material metric now allows long material names to wrap. Remaining acceptance work: run the full test/lint/diff checks locally and inspect tablet-width layouts across all stages. No workflow or solver behaviour is to be changed.
