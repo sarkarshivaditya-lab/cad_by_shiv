@@ -233,7 +233,7 @@ def build_face_figure(
         figure.add_trace(go.Scatter3d(
             x=[None], y=[None], z=[None], mode="markers",
             marker={"size": 9, "color": colour},
-            name=label, hoverinfo="skip",
+            name=label, hoverinfo="skip", showlegend=True,
         ))
     figure.add_trace(go.Scatter3d(
         x=[centre[0] for centre in centres],
