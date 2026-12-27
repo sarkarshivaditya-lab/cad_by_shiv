@@ -257,8 +257,13 @@ st.warning(
 upload = st.file_uploader(
     "Import CAD geometry",
     type=["step", "stp"],
-    help="Select a STEP or STP solid model.",
+    disabled=workflow_stage != "Geometry",
+    help="Model replacement is available in the Geometry workspace.",
 )
+if upload is not None:
+    st.caption(f"Active STEP model: {upload.name}")
+elif st.session_state.get("cad_upload_hash"):
+    st.caption("A STEP model is already loaded in this project.")
 
 if workflow_stage == "Results":
     render_results_workspace()
