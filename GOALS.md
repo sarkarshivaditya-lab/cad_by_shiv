@@ -804,6 +804,11 @@ The first loop should target robust, interpretable parameter optimisation rather
 
 ### Milestone 1.5 — Solver-backend evaluation and abstraction
 
+**Progress update — 2026-12-29:** The first controlled CalculiX axial-bar baseline has now been executed locally using CalculiX 2.23. Three C3D4 mesh levels (790, 6,988 and 45,082 elements) completed. Loaded-face displacement error reduced from 0.312% to 0.189%; central-gauge Sxx matched -10 MPa at the reported precision; force imbalance remained below 1.7e-11 N. The results and limitations are recorded in `SOLVER_BENCHMARK.md`. GitHub Actions run 484 passed the Python regression suite, but CI does not run the external solver.
+
+**Current decision:** retain CalculiX as the validated reference for this narrow benchmark. Do not introduce a production adapter or change the current solver workflow yet. The next task is to establish the Elmer smoke test and same-case comparison, including physical-group preservation, traction sign/units, result extraction and defensible equilibrium. The CalculiX baseline does not establish general solver reliability or validate other physics.
+
+
 This milestone follows the first successful autonomous simulation loop. It does not block ongoing validation of the CalculiX demonstrator.
 
 - audit the existing CalculiX execution and result-parsing path and identify the minimum solver-independent contracts;
