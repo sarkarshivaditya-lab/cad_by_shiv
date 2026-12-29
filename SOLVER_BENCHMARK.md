@@ -141,6 +141,33 @@ If the fine-mesh thresholds are not met, investigate boundary mapping, load sign
 - Establish a reliable fixed-boundary reaction or equivalent equilibrium calculation. If this cannot be obtained without an unvalidated post-processing approximation, report it as unavailable rather than inventing it.
 - Record all unit conventions explicitly. Elmer does not infer that coordinates are millimetres or that material modulus is MPa.
 
+
+## 7.1 Elmer smoke-test implementation
+
+The pinned Elmer source revision is `a1dc880ef32f6a293327db13fab547c525e6e876`. Source inspection of that revision confirms the `StressSolve/StressSolver` linear-elastic procedure, the isotropic `Youngs Modulus` and `Poisson Ratio` material keywords, and the `Normal Force` traction keyword. The upstream `StressBoundaryNoParent` test uses a negative normal force for compression. For this benchmark, the outward normal on X-max points in +X, so `Normal Force = -10 MPa` is the intended compressive traction. Elmer uses consistent units; the smoke test retains mm, N and MPa.
+
+ElmerGrid converts Gmsh format 14 to Elmer format 2. The smoke test uses `-autoclean -names -decimals 12`, then reads the generated `mesh.names` file rather than assuming physical-group IDs remain unchanged. It validates the BAR_VOLUME body mapping and both triangular end-boundary mappings against `mesh.elements` and `mesh.boundary`.
+
+The runner is `scripts/run_shiv_engine_elmer_smoke_test.py`. It:
+- requires the existing three Gmsh meshes produced by the CalculiX benchmark runner;
+- converts each mesh using ElmerGrid;
+- validates the named volume and fixed/load boundary groups and first-order tetrahedral/triangular element types;
+- writes a minimal steady-state `StressSolver` case with full X-min displacement constraints and compressive X-max normal traction;
+- requests stress and boundary-load calculations and VTU output;
+- runs ElmerSolver and records output field names, converted mesh counts, mesh-group IDs, runtimes and source mesh hashes.
+
+Run from the repository root after activating the project environment and ensuring `ElmerGrid` and `ElmerSolver` are on `PATH`:
+
+```bash
+PYTHONPATH=. python scripts/run_shiv_engine_axial_bar_benchmark.py
+PYTHONPATH=. python scripts/run_shiv_engine_elmer_smoke_test.py
+```
+
+The first command regenerates the common Gmsh meshes. The second command performs mesh import and solver smoke tests at all three mesh levels and writes `runs/shiv_engine_axial_bar/elmer_import_smoke.json`.
+
+**Scope boundary:** this first Elmer runner establishes conversion, physical-group mapping, solver completion and available output fields. It does not yet calculate displacement/stress comparison metrics or claim force equilibrium. Those require inspecting the actual VTU fields and confirming how the pinned Elmer build reports reactions. Do not treat successful process exit alone as numerical validation.
+
+
 ## 8. Current decision
 
 Use this axial-bar benchmark as the first cross-solver case. Keep the existing cantilever beam-search script as the autonomous optimisation demonstrator; do not silently repurpose its nodal end-load case as the cross-solver benchmark.

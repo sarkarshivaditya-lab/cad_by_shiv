@@ -804,24 +804,10 @@ The first loop should target robust, interpretable parameter optimisation rather
 
 ### Milestone 1.5 — Solver-backend evaluation and abstraction
 
-**Progress update — 2026-12-29:** The first controlled CalculiX axial-bar baseline has now been executed locally using CalculiX 2.23. Three C3D4 mesh levels (790, 6,988 and 45,082 elements) completed. Loaded-face displacement error reduced from 0.312% to 0.189%; central-gauge Sxx matched -10 MPa at the reported precision; force imbalance remained below 1.7e-11 N. The results and limitations are recorded in `SOLVER_BENCHMARK.md`. GitHub Actions run 484 passed the Python regression suite, but CI does not run the external solver.
+**Progress update — 2026-12-29:** The CalculiX axial-bar baseline was executed locally with CalculiX 2.23 and is recorded in `SOLVER_BENCHMARK.md`. Repository research of the pinned Elmer revision confirmed the `StressSolver` linear-elastic path, isotropic material keywords, negative `Normal Force` convention for compressive traction, and reaction-load calculation option. A dedicated Elmer smoke-test runner has been added to convert the same three Gmsh meshes, resolve Elmer IDs from `mesh.names`, validate boundary/body element groups, and execute a controlled SIF case. The runner is not yet locally executed; Elmer installation and solver output remain to be verified.
 
-**Current decision:** retain CalculiX as the validated reference for this narrow benchmark. Do not introduce a production adapter or change the current solver workflow yet. The next task is to establish the Elmer smoke test and same-case comparison, including physical-group preservation, traction sign/units, result extraction and defensible equilibrium. The CalculiX baseline does not establish general solver reliability or validate other physics.
+**Next evidence required:** run the Elmer smoke test locally, inspect the actual VTU field names and solver logs, then implement field extraction and compare displacement/stress against the CalculiX baseline. Establish a defensible reaction/equilibrium calculation before calling the cross-solver comparison complete.
 
-
-This milestone follows the first successful autonomous simulation loop. It does not block ongoing validation of the CalculiX demonstrator.
-
-- audit the existing CalculiX execution and result-parsing path and identify the minimum solver-independent contracts;
-- preserve CalculiX as the reference backend while extracting only the adapter boundary needed for another solver;
-- prepare reproducible benchmark inputs for a cantilever and at least one additional analytical structural case;
-- investigate Code_Aster and Elmer installation, automation, supported physics, result extraction and deployment requirements;
-- run equivalent cases with each candidate solver where practical;
-- compare displacement, stress with documented extraction conventions, reactions/equilibrium, mesh convergence, solver robustness and runtime;
-- document unsupported or non-equivalent features rather than forcing artificial parity;
-- review licences and distribution implications before selecting a solver for bundling;
-- produce a decision report recommending which backend(s) to retain, integrate or defer.
-
-**Exit criteria:** a repeatable comparison report with numerical evidence, integration estimates, a supported-feature matrix and a documented backend decision. No solver is added to the production workflow solely because it has a longer feature list. CalculiX remains operational throughout the evaluation.
 
 ### Milestone 2 — General multi-objective optimisation
 
