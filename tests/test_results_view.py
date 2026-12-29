@@ -62,7 +62,23 @@ def test_builds_von_mises_contour_on_deformed_surface(solved_mesh_and_frd):
     assert list(figure.data[0].x) == pytest.approx([0.0, 2.0, 0.0, 0.0])
     assert list(figure.data[0].y) == pytest.approx([0.0, 0.0, 3.0, 0.0])
     assert list(figure.data[0].z) == pytest.approx([0.0, 0.0, 0.0, 4.0])
-    assert list(figure.data[0].intensity) == pytest.approx([100.0, 200.0, 300.0, 400.0])
+    # Surface extraction may reorder points; verify stress values by their
+    # deformed coordinates rather than relying on VTK's internal point order.
+    observed = {
+        (round(float(x), 6), round(float(y), 6), round(float(z), 6)): float(value)
+        for x, y, z, value in zip(
+            figure.data[0].x,
+            figure.data[0].y,
+            figure.data[0].z,
+            figure.data[0].intensity,
+        )
+    }
+    assert observed == pytest.approx({
+        (0.0, 0.0, 0.0): 100.0,
+        (2.0, 0.0, 0.0): 200.0,
+        (0.0, 3.0, 0.0): 300.0,
+        (0.0, 0.0, 4.0): 400.0,
+    })
     assert figure.layout.paper_bgcolor == "#191d21"
     assert figure.layout.scene.bgcolor == "#191d21"
     assert figure.data[0].colorbar.tickfont.color == "#d5d9dd"
@@ -122,7 +138,7 @@ def test_builds_elmer_displacement_contour(tmp_path):
     import pyvista as pv
 
     grid = pv.UnstructuredGrid(
-        {pv.CellType.TETRA: np.array([4, 0, 1, 2, 3])},
+        {pv.CellType.TETRA: np.array([[0, 1, 2, 3]], dtype=np.int64)},
         np.array([[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]),
     )
     grid.point_data["displacement"] = np.array([
