@@ -134,6 +134,8 @@ Simulation
   Steady State Max Iterations = 1
   Output Intervals = 1
   Save Geometry Ids = Logical True
+  Post File = "elmer_result.vtu"
+  vtu: Save Bulk Only = Logical True
 End
 
 Body 1
@@ -168,15 +170,6 @@ Solver 1
   Calculate Stresses = Logical True
   Calculate Loads = Logical True
   Displace Mesh = Logical False
-End
-
-Solver 2
-  Exec Solver = After Simulation
-  Equation = "ResultOutput"
-  Procedure = "ResultOutputSolve" "ResultOutputSolver"
-  Output File Name = "elmer_result"
-  Vtu Format = Logical True
-  Save Bulk Only = Logical True
 End
 
 Boundary Condition 1
@@ -257,11 +250,12 @@ def run_case(element_size_mm: float, elmer_grid: str, elmer_solver: str) -> dict
     try:
         import pyvista as pv
 
-        vtu_files = sorted(case_dir.glob("*.vtu"))
+        vtu_files = sorted(case_dir.rglob("*.vtu"))
         if not vtu_files:
             raise RuntimeError(
                 f"Elmer completed but produced no VTU output in {case_dir}. "
-                "Inspect case.sif and elmersolver.log."
+                "Inspect case.sif and elmersolver.log; the SIF requests "
+                "'elmer_result.vtu' through the Simulation Post File setting."
             )
         output_mesh = pv.read(str(vtu_files[-1]))
         point_arrays = list(output_mesh.point_data.keys())
