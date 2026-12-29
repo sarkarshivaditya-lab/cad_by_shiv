@@ -3,7 +3,7 @@
 **Project:** CAD by Shiv  
 **Subsystem:** SHIV ENGINE  
 **Document status:** Planning baseline / v1.0  
-**Branch:** `feat/shiv-engine-autonomous-optimisation`  
+**Branch:** `feat/elmer-linear-static-adapter`  
 **Base branch:** `main`  
 **Date:** 2026-12-29
 
@@ -1126,7 +1126,7 @@ The comparison runner reported, at all three common mesh levels:
 
 The comparison runner completed and wrote the local artifact `runs/shiv_engine_axial_bar/calculix_elmer_comparison.json`. The four-decimal percentages are reported precision, not proof of mathematically exact equality. These results support strong agreement for this one 3D, small-displacement, isotropic linear-elastic C3D4 axial-bar case; they do not validate other geometries, materials, load types, formulations or nonlinear physics. See the measured record and caveats in `SOLVER_BENCHMARK.md`.
 
-### First named-face Elmer adapter — implementation in progress
+### First named-face Elmer adapter — end-to-end benchmark passed
 
 A separate branch, `feat/elmer-linear-static-adapter`, was created from the validated benchmark branch. The first backend implementation now includes:
 
@@ -1136,16 +1136,24 @@ A separate branch, `feat/elmer-linear-static-adapter`, was created from the vali
 - `scripts/run_shiv_engine_elmer_adapter_benchmark.py`: end-to-end runner using the same STEP → `mesh_step` → face manifest path as the application, over three axial-bar mesh sizes.
 - `tests/test_elmer_adapter_benchmark.py`: face-selection tests for the adapter benchmark.
 
-This is a backend/API implementation, not yet a user-selectable application backend. It has not yet been locally executed against Elmer, and the latest GitHub Actions run must be checked before treating its regression suite as passing. The support reaction uses Elmer's `displacement loads` output when present; its mapping and sign must be confirmed by the end-to-end force-balance run.
+The user has now executed the production adapter benchmark locally with Elmer 26.2 at all three mesh levels. The focused adapter/mesh suite passed **13/13 tests**. The benchmark completed with:
+- 5.00 mm: 350 nodes, 797 C3D4, loaded-face mean Ux = -0.0099689293 mm, gauge Sxx = -10 MPa, force imbalance = 9.566e-06 N.
+- 2.50 mm: 2,097 nodes, 7,036 C3D4, loaded-face mean Ux = -0.0099757875 mm, gauge Sxx = -9.9999999 MPa, force imbalance = 3.312e-05 N.
+- 1.25 mm: 10,558 nodes, 45,118 C3D4, loaded-face mean Ux = -0.0099812602 mm, gauge Sxx = -10 MPa, force imbalance = 7.453e-05 N.
+
+The displacement approaches the 0.01 mm analytical shortening under refinement; the stress matches the nominal -10 MPa value to the displayed precision; and force imbalance is negligible relative to the 1,000 N applied resultant. The run wrote `runs/shiv_engine_elmer_adapter/elmer_adapter_benchmark.json` locally. This artifact has not been committed. The full Python suite had passed 152 tests before the final SIF syntax fix; after that fix the focused 13-test suite passed, but the full suite has not yet been rerun.
+
+This is successful local end-to-end validation of the narrow named-face adapter path for this axial-bar case. It is not broad validation of arbitrary CAD models, materials, supports, loads, or physics, and it does not yet make Elmer a user-selectable application backend.
 
 ### Next work session — recommended order
 
-1. Pull `feat/elmer-linear-static-adapter` and run the focused Elmer/mesh tests, then the full Python regression suite.
-2. Run `scripts/run_shiv_engine_elmer_adapter_benchmark.py` locally with ElmerGrid and ElmerSolver available; inspect generated SIF, logs, mesh names and JSON metrics.
-3. Resolve any numerical or mesh-group issues before application integration.
-4. Add an explicit solver selector and Elmer result-view path only after the adapter benchmark passes locally; preserve CalculiX as the default and keep the existing BESO path CalculiX-only.
-5. Keep Code_Aster as a later candidate and MFEM deferred unless a concrete custom-FEM requirement emerges.
+1. Rerun the full Python regression suite after the final SIF syntax fix.
+2. Inspect the generated `case.sif`, Elmer logs and local `elmer_adapter_benchmark.json`; retain solver version and output provenance.
+3. Add an explicit solver selector to the application while keeping CalculiX as the default. Route only supported linear-static cases to Elmer and reject unsupported configurations clearly.
+4. Implement a canonical result mapping and a result-view path for Elmer without changing CalculiX output handling.
+5. Keep the existing BESO workflow CalculiX-only and unchanged until a separate, validated Elmer optimisation requirement exists.
+6. Keep Code_Aster as a later candidate and MFEM deferred unless a concrete custom-FEM requirement emerges.
 
-Do not treat the adapter's code presence or CI unit tests as numerical validation. Do not modify the existing BESO implementation or broaden Elmer support beyond the stated linear-static feature set.
+Do not treat one successful benchmark as validation of general CAD or physics support. Do not modify the existing BESO implementation or broaden Elmer support beyond the stated linear-static feature set.
 
-**Resume point:** validate the first named-face adapter end to end on the user's Mac, then integrate it into the application only after that evidence is clean. FEA remains the engineering authority; ML remains an optional accelerator, not a replacement for verification.
+**Resume point:** the first named-face Elmer adapter has passed its three-resolution axial-bar benchmark. Rerun the full suite, then integrate an explicit optional Elmer selection and result path with CalculiX preserved as default. FEA remains the engineering authority; ML remains an optional accelerator, not a replacement for verification.
