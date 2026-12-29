@@ -1113,21 +1113,25 @@ Roles remain deliberately distinct:
 - MFEM: lower-level FEM library for a future custom numerical-method requirement; not a drop-in solver.
 - Code_Aster: documented candidate, not yet registered. Its official GitLab full commit SHA must be verified before adding it.
 
-### Controlled solver benchmark now specified
+### Controlled CalculiX–Elmer benchmark — executed locally
 
-A separate benchmark specification has now been created at `SOLVER_BENCHMARK.md` on this branch. It defines a linear-elastic axial-compression case for a rectangular steel bar, including geometry, units, material properties, loading, supports, mesh-refinement levels, output metrics and initial diagnostic acceptance criteria.
+The axial-compression benchmark is no longer merely a specification. The user ran the CalculiX baseline, Elmer smoke tests and the cross-solver comparison locally on 2026-12-29.
 
-The benchmark is a specification only. It has not yet been executed or validated. Its one-dimensional analytical shortening reference is an idealised comparison; end constraints and three-dimensional boundary effects must be considered when interpreting loaded-face displacement. The benchmark document explicitly requires those assumptions and any deviations to be recorded. It does not authorise production solver integration or changes to BESO.
+The comparison runner reported, at all three common mesh levels:
+- 5.00 mm: 0.0000% cross-solver difference in mean loaded-face Ux and central-gauge Sxx; Elmer force imbalance 2.976e-06 N.
+- 2.50 mm: 0.0000% cross-solver difference in mean loaded-face Ux and central-gauge Sxx; Elmer force imbalance 4.423e-05 N.
+- 1.25 mm: 0.0000% cross-solver difference in mean loaded-face Ux and central-gauge Sxx; Elmer force imbalance 8.596e-05 N.
+
+The comparison runner completed and wrote the local artifact `runs/shiv_engine_axial_bar/calculix_elmer_comparison.json`. The four-decimal percentages are reported precision, not proof of mathematically exact equality. These results support strong agreement for this one 3D, small-displacement, isotropic linear-elastic C3D4 axial-bar case; they do not validate other geometries, materials, load types, formulations or nonlinear physics. See the measured record and caveats in `SOLVER_BENCHMARK.md`.
 
 ### Next work session — recommended order
 
-1. Re-establish the exact branch, clean working tree, submodule status, and latest CI state.
-2. Review `submodule.md` and `SOLVER_BENCHMARK.md`; confirm the benchmark assumptions and acceptance criteria before implementation.
-3. Reproduce the benchmark using the existing CalculiX path as the baseline. Record mesh provenance/quality, solver version, displacement, stress extraction, reactions/equilibrium, runtime and mesh-refinement behaviour.
-4. Evaluate one additional solver at a time (Elmer or Code_Aster) against the same benchmark. Record input mapping, result extraction, convergence, equilibrium, runtime and limitations.
-5. Decide from evidence whether a second backend is justified. Only then design and implement the smallest tested adapter boundary.
-6. Keep MFEM deferred unless a concrete custom-FEM requirement emerges.
+1. Re-establish the exact branch, clean working tree, submodule status and latest CI state.
+2. Review the local machine-readable comparison artifact and solver logs if a deeper audit of stress extraction, reaction-field semantics, mesh quality or solver convergence is required.
+3. Decide whether Elmer merits a narrowly scoped optional backend for a concrete supported use case. Do not infer that a production adapter is already justified by one benchmark.
+4. If proceeding, define the smallest adapter contract and supported-feature matrix, then add focused tests and independent benchmark verification.
+5. Keep Code_Aster as a later candidate and MFEM deferred unless a concrete custom-FEM requirement emerges.
 
-Do not treat submodule registration as solver integration. Do not start large native builds, introduce a general solver abstraction, or modify the existing BESO implementation before the benchmark and integration requirements are clear.
+Do not treat submodule registration or benchmark agreement as production solver integration. Do not introduce a general solver abstraction or modify the existing BESO implementation without a specific requirement and tested plan.
 
-**Resume point:** begin with repository/CI verification, review the benchmark specification, then establish the CalculiX baseline. Preserve the central product goal: use physics-based simulation and optimisation to automatically explore and produce the best-found feasible design within the specified design space, constraints and computational budget. FEA remains the engineering authority; ML remains an optional accelerator, not a replacement for verification.
+**Resume point:** the first CalculiX–Elmer numerical comparison is complete for the documented axial-bar benchmark. Preserve the central product goal: use physics-based simulation and optimisation to automatically explore and produce the best-found feasible design within the specified design space, constraints and computational budget. FEA remains the engineering authority; ML remains an optional accelerator, not a replacement for verification.
