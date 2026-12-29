@@ -29,7 +29,7 @@ The normal CAD meshing path now exports named Gmsh physical groups in addition t
 
 The existing `.faces.json` manifest remains the source of persistent user-facing face IDs and their Gmsh entity tags. The adapter verifies the mesh hash, resolves selected face IDs through the manifest, converts the mesh with ElmerGrid, and then resolves the physical-group names from Elmer's `mesh.names`. It does not assume Elmer boundary IDs match Gmsh IDs.
 
-The additional physical groups are intended to preserve the existing CalculiX path: its exporter continues to use the tetrahedral cells and geometric tags. The user ran the full Python regression suite after the physical-group change and reported 152 passed with one existing PyVista future warning. After the subsequent SIF target-list syntax fix, the focused adapter/mesh suite passed 13/13; a post-fix full-suite rerun remains outstanding.
+The additional physical groups are intended to preserve the existing CalculiX path: its exporter continues to use the tetrahedral cells and geometric tags. The user reran the full Python regression suite after the final SIF target-list syntax fix and reported 152 passed, 0 failed, with one non-blocking PyVista future warning. GitHub Actions run #540 passed.
 
 ## Execution
 
@@ -88,8 +88,20 @@ The applied pressure resultant is independently integrated over the selected tri
 
 When Elmer provides the point field `displacement loads`, the adapter maps the selected support nodes into VTU point order by coordinates and sums that field as a candidate support reaction. The axial-bar comparison supports this interpretation for the tested Elmer build, but this extraction remains solver/build-specific. If the field is absent, reaction and equilibrium are reported as unavailable. The adapter does not invent a reaction value.
 
-## Integration boundary
+## Application integration
 
-This commit adds the backend module and a validation runner. It does **not** yet add a solver selector to the Streamlit UI or change the existing CalculiX workflow. The local end-to-end adapter benchmark has now passed. The next step is a post-fix full regression run, followed by explicit optional application selection and result-view integration.
+The Streamlit Solve workspace now offers an explicit solver selector:
 
-CalculiX remains the default and reference backend. The existing BESO workflow remains CalculiX-only and is not modified by this adapter.
+- **CalculiX** remains the default and retains its existing FRD result path and downloads.
+- **Elmer FEM** routes through the named-face linear-static adapter and reads its VTU output for von Mises stress and displacement contours.
+- Elmer case files, converted mesh, SIF, logs and result data are packaged for download as a ZIP. Failed Elmer runs also retain a downloadable diagnostic ZIP.
+- The workflow dispatcher rejects unknown solver names rather than silently selecting a backend.
+- BESO remains explicitly CalculiX-only and is not routed through the selected static-analysis backend.
+
+The Elmer UI path preserves the same selected CAD support and pressure face assignments. The supported unit convention is mm/N/MPa when the imported STEP geometry is in millimetres. The Elmer adapter still accepts only first-order tetrahedra, triangular boundary facets, one isotropic linear-elastic material assignment, fully fixed supports and positive inward normal pressure.
+
+The result contour uses Elmer's nodal displacement and stress fields. It does not claim integration-point stress maxima. A candidate support reaction is shown only when the adapter can extract the Elmer displacement-load field; otherwise reaction and equilibrium are explicitly unavailable.
+
+The UI and result-view changes have been committed on this branch. Automated CI and local application execution remain to be checked after these commits. Manual browser verification of the Solve selector, both solver paths, result contours, download ZIP and narrow viewport is still required.
+
+CalculiX remains the default and reference backend. The existing BESO implementation is unchanged and remains CalculiX-only.
