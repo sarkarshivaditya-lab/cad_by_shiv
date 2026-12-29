@@ -66,7 +66,7 @@ def test_parse_mesh_elements_and_pressure_boundary_resultant(tmp_path: Path) -> 
     boundaries = tmp_path / "mesh.boundary"
     boundaries.write_text(
         "1 10 1 1 303 1 2 3\n"
-        "2 20 1 2 303 2 3 4\n",
+        "2 20 1 2 303 2 4 3\n",
         encoding="utf-8",
     )
     result = _parse_mesh_boundaries(
