@@ -23,8 +23,7 @@ from cadshiv.inp import NamedFixedSupport, NamedSurfacePressure
 from cadshiv.optimization.runner import run_beso_optimization
 from cadshiv.optimization.view import build_topology_figure
 from cadshiv.results_view import build_elmer_result_figure, build_result_figure
-from cadshiv.workflow import run_named_face_static_analysis
-from cadshiv.elmer import run_named_face_static_analysis_elmer
+from cadshiv.workflow import run_named_face_static_analysis_with_solver
 
 ROOT = Path(__file__).parent
 
@@ -888,18 +887,12 @@ if workflow_stage != "Results" and st.session_state.get("cad_upload_bytes"):
                         mesh_file.write_bytes(st.session_state["cad_mesh_bytes"])
                         manifest_file = face_manifest_path(mesh_file)
                         manifest_file.write_bytes(st.session_state["cad_manifest_bytes"])
-                        if solver_backend == "Elmer FEM":
-                            with st.spinner("Running Elmer FEM linear-static analysis…"):
-                                summary = run_named_face_static_analysis_elmer(
-                                    mesh_file, manifest_file, work, materials[material],
-                                    support_ids, selected_ids, float(pressure_mpa),
-                                )
-                        else:
-                            with st.spinner("Running CalculiX static analysis…"):
-                                summary = run_named_face_static_analysis(
-                                    mesh_file, manifest_file, work, materials[material],
-                                    support_ids, selected_ids, float(pressure_mpa),
-                                )
+                        with st.spinner(f"Running {solver_backend} static analysis…"):
+                            summary = run_named_face_static_analysis_with_solver(
+                                solver_backend, mesh_file, manifest_file, work,
+                                materials[material], support_ids, selected_ids,
+                                float(pressure_mpa),
+                            )
                         st.session_state["cad_last_summary"] = summary
                         st.session_state["cad_last_solver"] = solver_backend
                         with st.container(key="solve-completion-panel"):
