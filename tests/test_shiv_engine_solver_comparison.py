@@ -46,8 +46,6 @@ def test_relative_difference_is_symmetric_and_scale_aware() -> None:
     )
     assert _relative_difference_percent(0.0, 0.0) == 0.0
 
-
-
 def test_elmer_boundary_areas_integrate_both_end_faces(tmp_path) -> None:
     mesh_dir = tmp_path / "mesh"
     mesh_dir.mkdir()
@@ -67,8 +65,8 @@ def test_elmer_boundary_areas_integrate_both_end_faces(tmp_path) -> None:
         "3 11 2 0 303 5 6 7",
         "4 11 2 0 303 5 7 8",
     ]
-    (mesh_dir / "mesh.nodes").write_text("\\n".join(nodes) + "\\n")
-    (mesh_dir / "mesh.boundary").write_text("\\n".join(boundaries) + "\\n")
+    (mesh_dir / "mesh.nodes").write_text("\n".join(nodes) + "\n")
+    (mesh_dir / "mesh.boundary").write_text("\n".join(boundaries) + "\n")
 
     assert _elmer_boundary_areas(mesh_dir, 10, 11) == {
         "fixed_x_min_area_mm2": pytest.approx(100.0),
