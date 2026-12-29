@@ -84,6 +84,20 @@ def generate_beam_step(
     return destination
 
 
+def _force_equilibrium_imbalance(
+    support_reaction_n: np.ndarray,
+    applied_force_n: np.ndarray,
+) -> np.ndarray:
+    """Return the residual of the global force-balance equation."""
+    reaction = np.asarray(support_reaction_n, dtype=float)
+    applied = np.asarray(applied_force_n, dtype=float)
+    if reaction.shape != (3,) or applied.shape != (3,):
+        raise ValueError("Support reaction and applied force must be XYZ vectors.")
+    if not np.isfinite(reaction).all() or not np.isfinite(applied).all():
+        raise ValueError("Support reaction and applied force must be finite.")
+    return reaction + applied
+
+
 def _evaluate_candidate(
     width_mm: float,
     height_mm: float,
@@ -121,7 +135,8 @@ def _evaluate_candidate(
     # The legacy cantilever load is applied on x-max; the fixed support is x-min.
     # These faces do not overlap, so no constrained-node load correction applies.
     reaction = parse_support_total_force(candidate_dir / "component.dat")
-    force_imbalance = reaction + np.array([0.0, 0.0, load_n])
+    applied_force = np.array([0.0, 0.0, -load_n])
+    force_imbalance = _force_equilibrium_imbalance(reaction, applied_force)
     tolerance = max(1e-6, load_n * 1e-5)
     if float(np.linalg.norm(force_imbalance)) > tolerance:
         raise ValueError(
