@@ -1,6 +1,6 @@
 # SHIV ENGINE — Elmer linear-static adapter
 
-**Status:** Initial backend implementation; local end-to-end validation pending  
+**Status:** Initial named-face backend passed local three-resolution axial-bar benchmark  
 **Branch:** `feat/elmer-linear-static-adapter`  
 **Reference benchmark:** `SOLVER_BENCHMARK.md`
 
@@ -29,7 +29,7 @@ The normal CAD meshing path now exports named Gmsh physical groups in addition t
 
 The existing `.faces.json` manifest remains the source of persistent user-facing face IDs and their Gmsh entity tags. The adapter verifies the mesh hash, resolves selected face IDs through the manifest, converts the mesh with ElmerGrid, and then resolves the physical-group names from Elmer's `mesh.names`. It does not assume Elmer boundary IDs match Gmsh IDs.
 
-The additional physical groups are intended to preserve the existing CalculiX path: its exporter continues to use the tetrahedral cells and geometric tags. This compatibility must be confirmed by the full regression suite.
+The additional physical groups are intended to preserve the existing CalculiX path: its exporter continues to use the tetrahedral cells and geometric tags. The user ran the full Python regression suite after the physical-group change and reported 152 passed with one existing PyVista future warning. After the subsequent SIF target-list syntax fix, the focused adapter/mesh suite passed 13/13; a post-fix full-suite rerun remains outstanding.
 
 ## Execution
 
@@ -64,7 +64,21 @@ Then run the full regression suite:
 python -m pytest
 ```
 
-The benchmark runner creates a STEP bar, uses `cadshiv.mesh.mesh_step` to generate three meshes and manifests, identifies the two end faces from the manifest, and runs the adapter. It checks the loaded area, pressure resultant and force-equilibrium residual. The user must inspect the generated `case.sif`, Elmer logs and JSON output after the first local run.
+The benchmark runner creates a STEP bar, uses `cadshiv.mesh.mesh_step` to generate three meshes and manifests, identifies the two end faces from the manifest, and runs the adapter. It checks the loaded area, pressure resultant and force-equilibrium residual.
+
+### Local benchmark result — 2026-12-29
+
+The user ran the focused adapter/mesh tests and benchmark locally with Elmer 26.2. The focused suite passed **13/13 tests in 0.34 seconds**. The end-to-end benchmark completed:
+
+| Mesh | Nodes | C3D4 elements | Mean loaded-face Ux (mm) | Mean gauge Sxx (MPa) | Force imbalance (N) |
+|---:|---:|---:|---:|---:|---:|
+| 5.00 mm | 350 | 797 | -0.0099689293 | -10.0000000 | 9.566e-06 |
+| 2.50 mm | 2,097 | 7,036 | -0.0099757875 | -9.9999999 | 3.312e-05 |
+| 1.25 mm | 10,558 | 45,118 | -0.0099812602 | -10.0000000 | 7.453e-05 |
+
+The displacement approaches the analytical 0.01 mm shortening with refinement. Gauge Sxx matches the nominal -10 MPa compression to the displayed precision. The force-imbalance residuals are negligible relative to the 1,000 N applied resultant and remain well below the benchmark's 0.5 N diagnostic threshold.
+
+The local machine-readable output is `runs/shiv_engine_elmer_adapter/elmer_adapter_benchmark.json`; it has not been committed. This run demonstrates that the named-face adapter can execute the production STEP → Gmsh mesh → face manifest → ElmerGrid → ElmerSolver → VTU result path for this one axial-bar model. It does not validate arbitrary CAD geometry, multiple bodies/materials, arbitrary load/support combinations, higher-order elements or nonlinear/multiphysics analysis.
 
 ## Result and reaction conventions
 
@@ -76,6 +90,6 @@ When Elmer provides the point field `displacement loads`, the adapter maps the s
 
 ## Integration boundary
 
-This commit adds the backend module and a validation runner. It does **not** yet add a solver selector to the Streamlit UI or change the existing CalculiX workflow. The application integration step is conditional on a successful local end-to-end adapter run and regression suite.
+This commit adds the backend module and a validation runner. It does **not** yet add a solver selector to the Streamlit UI or change the existing CalculiX workflow. The local end-to-end adapter benchmark has now passed. The next step is a post-fix full regression run, followed by explicit optional application selection and result-view integration.
 
 CalculiX remains the default and reference backend. The existing BESO workflow remains CalculiX-only and is not modified by this adapter.
