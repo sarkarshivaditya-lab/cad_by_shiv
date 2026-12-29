@@ -47,3 +47,6 @@ def test_sif_uses_resolved_ids_and_compressive_normal_force() -> None:
     assert 'Normal Force = Real -10' in sif
     assert 'Youngs Modulus = Real 200000' in sif
     assert 'Poisson Ratio = Real 0.3' in sif
+    assert 'Post File = "elmer_result.vtu"' in sif
+    assert 'vtu: Save Bulk Only = Logical True' in sif
+    assert 'ResultOutputSolver' not in sif
