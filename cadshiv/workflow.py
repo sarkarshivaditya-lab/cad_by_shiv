@@ -272,3 +272,31 @@ def run_named_face_static_analysis(
         max_stress_outside_peak_radius_mpa=max_stress_outside_peak_radius,
         p99_stress_outside_peak_radius_mpa=p99_stress_outside_peak_radius,
     )
+
+
+
+def run_named_face_static_analysis_with_solver(
+    solver: str,
+    mesh_path: str | Path,
+    manifest_path: str | Path,
+    output_dir: str | Path,
+    material: Material,
+    support_face_ids: Sequence[str],
+    pressure_face_ids: Sequence[str],
+    pressure_mpa: float,
+    timeout_seconds: int = 900,
+):
+    """Dispatch the named-face static workflow to an explicitly selected backend."""
+    if solver == "CalculiX":
+        return run_named_face_static_analysis(
+            mesh_path, manifest_path, output_dir, material,
+            support_face_ids, pressure_face_ids, pressure_mpa, timeout_seconds,
+        )
+    if solver == "Elmer FEM":
+        from cadshiv.elmer import run_named_face_static_analysis_elmer
+
+        return run_named_face_static_analysis_elmer(
+            mesh_path, manifest_path, output_dir, material,
+            support_face_ids, pressure_face_ids, pressure_mpa, timeout_seconds,
+        )
+    raise ValueError(f"Unsupported static solver: {solver}")
