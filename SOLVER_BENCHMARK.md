@@ -182,6 +182,23 @@ Each VTU contained point fields `stress_xx`, `stress_yy`, `stress_zz`, `stress_x
 
 This confirms successful import, boundary-name mapping, solver completion and output-field availability on the installed local Elmer build. The 162-versus-160 fine-mesh boundary triangle count is not itself evidence of a defect; surface triangulations can differ. Compare integrated areas and resultant forces rather than triangle counts alone. No numerical agreement or force equilibrium claim is made at this stage.
 
+## 7.3 CalculiX–Elmer comparison harness
+
+The comparison runner is `scripts/run_shiv_engine_solver_comparison.py`. It consumes the two local JSON artifacts and the Elmer VTU/converted-mesh files created by the preceding runners. It refuses to compare a mesh level unless the CalculiX and Elmer source-mesh SHA-256 hashes match.
+
+The runner extracts Elmer's mean X displacement on the X-max face and mean nodal Sxx in the central gauge region (X = 50–150 mm), then compares both values with the matching CalculiX results and the analytical references. It also integrates the fixed and loaded triangular boundary areas from Elmer's converted `mesh.nodes` and `mesh.boundary` files; both should equal 100 mm² even if the two ends have different triangle counts. The output is written to `runs/shiv_engine_axial_bar/calculix_elmer_comparison.json`.
+
+Run after both solver runners have completed:
+
+```bash
+PYTHONPATH=. python -m pytest tests/test_shiv_engine_solver_comparison.py -v
+PYTHONPATH=. python scripts/run_shiv_engine_solver_comparison.py
+```
+
+The runner also sums the Elmer point field named `displacement loads` over the X-min nodes and compares the resulting vector with the expected +X support reaction. This is explicitly a candidate reaction extraction: confirm the field's semantics and sign against the installed Elmer build and equilibrium result before treating it as validated. If the field is absent, equilibrium is reported as unavailable. The script does not substitute a guessed reaction value.
+
+The harness has unit tests for component extraction, vector summation, relative differences and boundary-area integration. These tests do not execute Elmer or CalculiX. Numerical validation remains pending until the user runs the script locally and reviews the resulting values and logs.
+
 ## 8. Current decision
 
 Use this axial-bar benchmark as the first cross-solver case. Keep the existing cantilever beam-search script as the autonomous optimisation demonstrator; do not silently repurpose its nodal end-load case as the cross-solver benchmark.
