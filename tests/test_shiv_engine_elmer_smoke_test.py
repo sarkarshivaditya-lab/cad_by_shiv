@@ -50,3 +50,6 @@ def test_sif_uses_resolved_ids_and_compressive_normal_force() -> None:
     assert 'Post File = "elmer_result.vtu"' in sif
     assert 'vtu: Save Bulk Only = Logical True' in sif
     assert 'ResultOutputSolver' not in sif
+    assert 'Linear System Preconditioning = ILU1' in sif
+    assert 'Linear System Max Iterations = 10000' in sif
+    assert 'Linear System Convergence Tolerance = 1.0e-8' in sif
