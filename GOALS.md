@@ -1093,12 +1093,46 @@ A release-ready capability must have:
 - explicit limitations and engineering review requirements;
 - user-facing reports that distinguish prediction, simulation and validation.
 
-## 18. Immediate next action
+## 18. Current project state and next work session
 
-**Start with Milestone 0: repository reconnaissance and baseline verification.**
+**Checkpoint date:** 2026-12-29  
+**Active branch:** `feat/shiv-engine-autonomous-optimisation`  
+**Main branch:** unchanged by this work.
 
-No new ML architecture or dependency should be introduced until we have mapped the existing code, identified reusable functions and established the first benchmark's current numerical behaviour.
+### Completed since the initial planning baseline
 
-The first code deliverable after that audit should be a minimal autonomous parameter-optimisation loop that repeatedly modifies a supported component, runs the existing FEA pipeline, evaluates the results and chooses the next candidate—without manual intervention between iterations.
+- Added the first autonomous parameter-search demonstrator in `scripts/run_autonomous_beam_optimization.py`.
+- Added focused tests in `tests/test_autonomous_beam_optimization.py`.
+- Corrected direct-script import handling so the demonstrator can be launched from the repository root with the documented Python command.
+- GitHub Actions passed for the focused test implementation before the direct-execution fix; the later workflow run must be checked before claiming the latest branch head is CI-green.
+- The user ran the beam search locally with CalculiX. All 16 tested candidates were reported feasible under the configured displacement constraint. The lightest reported feasible candidate was width 6 mm × height 6 mm, mass 0.02826 kg, maximum displacement 0.00874008 mm against a 0.01 mm limit. These are user-reported local results, not a fresh assistant-run verification.
+- Registered three actual Git submodules in the feature branch and pushed them in commit `38f02c15ffd694f0d5caefdc7a893101de2cb846`:
+  - CalculiX: `ca981bc119f415d0f177a25a547107740dbe7863`
+  - Elmer FEM: `a1dc880ef32f6a293327db13fab547c525e6e876`
+  - MFEM: `a9f3662fb416f0a03fb0c1a4ed8970203cbfc02e`
+- The user verified locally that all three submodules were checked out at those exact revisions, and that the parent working tree was clean after the push.
+- Updated `submodule.md` to record the completed registration and the exact pins.
 
-That is the first concrete proof of SHIV ENGINE.
+### Current solver integration status
+
+The repositories are present as pinned source submodules only. They have not been built, linked, wrapped, or called by SHIV ENGINE. CalculiX remains the only currently exercised solver backend. The installed local `ccx` executable is separate from the source submodule checkout.
+
+Roles remain deliberately distinct:
+- CalculiX: baseline structural solver and current execution path.
+- Elmer FEM: candidate additional solver, particularly for selected multiphysics use cases, pending capability and benchmark evaluation.
+- MFEM: lower-level FEM library for a future custom numerical-method requirement; not a drop-in solver.
+- Code_Aster: documented candidate, not yet registered. Its official GitLab full commit SHA must be verified before adding it.
+
+### Next work session — recommended order
+
+1. Re-establish the exact branch, clean working tree, submodule status, and latest CI state.
+2. Read the current `submodule.md` and inspect the upstream build and supported-analysis documentation for Elmer and Code_Aster; do not build all source trees indiscriminately.
+3. Define one controlled benchmark specification with explicit units, material, geometry, loads, supports, element formulation, mesh refinement and acceptance tolerances.
+4. Reproduce the benchmark using the existing CalculiX path as the baseline.
+5. Evaluate one additional solver at a time (Elmer or Code_Aster) against that same benchmark. Record input mapping, result extraction, convergence, equilibrium, runtime, and limitations.
+6. Decide from evidence whether a second backend is justified. Only then design and implement the smallest tested adapter boundary.
+7. Keep MFEM deferred unless a concrete custom-FEM requirement emerges.
+
+Do not treat submodule registration as solver integration. Do not start large native builds, introduce a general solver abstraction, or modify the existing BESO implementation before the benchmark and integration requirements are clear.
+
+**Resume point:** begin with repository/CI verification and a narrow solver capability comparison. Preserve the central product goal: use physics-based simulation and optimisation to automatically explore and produce the best-found feasible design within the specified design space, constraints and computational budget. FEA remains the engineering authority; ML remains an optional accelerator, not a replacement for verification.
