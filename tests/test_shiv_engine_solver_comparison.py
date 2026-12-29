@@ -51,14 +51,14 @@ def test_elmer_boundary_areas_integrate_both_end_faces(tmp_path) -> None:
     mesh_dir = tmp_path / "mesh"
     mesh_dir.mkdir()
     nodes = [
-        "1 0 0 0",
-        "2 0 10 0",
-        "3 0 10 10",
-        "4 0 0 10",
-        "5 200 0 0",
-        "6 200 10 0",
-        "7 200 10 10",
-        "8 200 0 10",
+        "1 -1 0 0 0",
+        "2 -1 0 10 0",
+        "3 -1 0 10 10",
+        "4 -1 0 0 10",
+        "5 -1 200 0 0",
+        "6 -1 200 10 0",
+        "7 -1 200 10 10",
+        "8 -1 200 0 10",
     ]
     boundaries = [
         "1 10 1 0 303 1 2 3",
