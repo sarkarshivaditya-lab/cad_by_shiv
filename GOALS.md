@@ -1087,12 +1087,13 @@ A release-ready capability must have:
 
 **Checkpoint date:** 2026-12-29  
 **Active branch:** `main`  
-**Merged branch:** `feat/shiv-engine-autonomous-optimisation`  
-**Merge PR:** [#17](https://github.com/sarkarshivaditya-lab/cad_by_shiv/pull/17)  
-**Merged feature head:** `8f47dbddcad60b35ee53b07df12aac05439a3ae1`  
-**Merge commit on main:** `7f8acdc3ccf0a5169286360a50e3983e56953b0f`  
-**PANIC ROLLBACK POINT (main):** `7f8acdc3ccf0a5169286360a50e3983e56953b0f`  
-**Rollback rule:** for future regressions, first inspect `git log` and working-tree state; use this exact commit as the known-good baseline. Do not force-reset shared `main`; create a recovery branch or revert subsequent commits unless a deliberate destructive rollback is explicitly authorised.
+**Merged branch:** `feat/elmer-linear-static-adapter`  
+**Merge PR:** [#18](https://github.com/sarkarshivaditya-lab/cad_by_shiv/pull/18)  
+**Merged feature head:** `556ee09bf02f52691d2415174d6b4fa71e91e804`  
+**Merge commit on main:** `c22c5f360e5286a5e8577652113c884b74dc9728`  
+**PANIC ROLLBACK COMMIT ID (main):** `c22c5f360e5286a5e8577652113c884b74dc9728`  
+**Previous rollback checkpoint:** `7f8acdc3ccf0a5169286360a50e3983e56953b0f` (merge commit for PR #17).  
+**Rollback rule:** for future regressions, first inspect `git log` and working-tree state; use the panic rollback commit above as the current known-good baseline. Do not force-reset shared `main`; create a recovery branch or revert subsequent commits unless a deliberate destructive rollback is explicitly authorised.
 
 ### Completed since the initial planning baseline
 
@@ -1110,7 +1111,7 @@ A release-ready capability must have:
 
 ### Current solver integration status
 
-The repositories are present as pinned source submodules. CalculiX remains the established application backend and default. Elmer has passed the documented axial-bar comparison and the first named-face adapter has now been executed successfully through the production mesh/manifest path on `feat/elmer-linear-static-adapter`. Application-level solver selection and result visualisation remain to be integrated.
+The repositories are present as pinned source submodules. CalculiX remains the established application backend and default. Elmer has passed the documented axial-bar comparison and its named-face adapter is integrated into the application on `main`, with solver selection and result visualisation.
 
 Roles remain deliberately distinct:
 - CalculiX: established default structural solver and reference backend.
@@ -1152,11 +1153,11 @@ This is successful local end-to-end validation of the narrow named-face adapter 
 
 ### Next work session — recommended order
 
-1. Run the new CI suite and pull the latest branch to the Mac for local regression testing.
-2. Launch the Streamlit application and manually verify solver selection, CalculiX default behavior, Elmer execution, both result contours, downloads and failure diagnostics.
-3. Confirm the existing BESO workflow still runs through CalculiX and is unaffected by the static solver selector.
+1. Continue from `main` at merge commit `c22c5f360e5286a5e8577652113c884b74dc9728`.
+2. The user has pulled the updated `main` branch to the Mac. The latest reported local regression run before merge was 157 passed with 3 non-blocking PyVista future warnings; GitHub Actions for the final PR head passed.
+3. If further validation is required, manually verify the Solve workspace's solver selection, CalculiX default, Elmer execution, both result contours, downloads and failure diagnostics, and confirm BESO remains on CalculiX.
 4. Keep Code_Aster as a later candidate and MFEM deferred unless a concrete custom-FEM requirement emerges.
 
 Do not treat one successful benchmark as validation of general CAD or physics support. Do not modify the existing BESO implementation or broaden Elmer support beyond the stated linear-static feature set.
 
-**Progress update (2026-12-29):** the named-face Elmer adapter passed its three-resolution axial-bar benchmark; the user reran the full local suite with 152 passed and one non-blocking PyVistaFutureWarning, and GitHub Actions run #540 passed. The Streamlit Solve workspace now has an explicit CalculiX/Elmer FEM selector (CalculiX default), solver dispatch, Elmer VTU stress/displacement contours, and Elmer case/diagnostic ZIP downloads. BESO remains explicitly CalculiX-only. Added regression coverage for solver dispatch and Elmer result contours. The current application integration is committed on feat/elmer-linear-static-adapter; its new CI run and local browser workflow are pending. FEA remains the engineering authority; ML remains an optional accelerator, not a replacement for verification.
+**Progress update (2026-12-29):** the named-face Elmer adapter passed its three-resolution axial-bar benchmark; the user subsequently reported 157 local tests passed with 3 non-blocking PyVista future warnings. GitHub Actions passed on the final PR #18 head. PR #18 merged `feat/elmer-linear-static-adapter` into `main` at `c22c5f360e5286a5e8577652113c884b74dc9728`. The Streamlit Solve workspace now has an explicit CalculiX/Elmer FEM selector (CalculiX default), solver dispatch, Elmer VTU stress/displacement contours, and Elmer case/diagnostic ZIP downloads. BESO remains explicitly CalculiX-only. FEA remains the engineering authority; ML remains an optional accelerator, not a replacement for verification.
