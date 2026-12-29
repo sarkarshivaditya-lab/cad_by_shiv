@@ -1115,6 +1115,8 @@ Roles remain deliberately distinct:
 
 ### Controlled CalculiX–Elmer benchmark — executed locally
 
+The focused comparison regression suite was subsequently run by the user on macOS with Python 3.11.18: **6 tests passed in 0.03 seconds** (`tests/test_shiv_engine_solver_comparison.py`). This confirms the covered extraction, comparison and boundary-area helper behaviour; it does not replace the local solver execution evidence below.
+
 The axial-compression benchmark is no longer merely a specification. The user ran the CalculiX baseline, Elmer smoke tests and the cross-solver comparison locally on 2026-12-29.
 
 The comparison runner reported, at all three common mesh levels:
