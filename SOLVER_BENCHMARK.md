@@ -229,7 +229,7 @@ Use this axial-bar benchmark as the first cross-solver case. Keep the existing c
 
 CalculiX remains the reference backend. Elmer is the first additional backend under evaluation because its official documentation describes a linear-elastic StressSolver and an ElmerGrid path for importing Gmsh meshes. Code_Aster remains a later candidate; MFEM remains deferred.
 
-No production solver adapter, generic solver abstraction, or change to BESO is authorised by this benchmark specification alone.
+The user subsequently authorised a narrowly scoped Elmer adapter. Its implementation is isolated on `feat/elmer-linear-static-adapter`; see `ELMER_ADAPTER.md`. The adapter is not yet locally validated or integrated into the Streamlit application. CalculiX remains the default/reference backend, and the existing BESO workflow remains unchanged.
 
 ## 9. Reference documentation
 
