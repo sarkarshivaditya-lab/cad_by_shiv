@@ -260,6 +260,17 @@ def run_case(element_size_mm: float, material, solver_version: str) -> dict[str,
         f"Sxx={mean_gauge_sxx:+.8g} MPa ({stress_error:.3f}% err) | "
         f"|R+F|={imbalance_norm:.3e} N | {runtime_seconds:.2f} s"
     )
+    quality = mesh_info["quality"]
+    print(
+        f"  mesh quality: {quality['status']} | "
+        f"mean ratio min/mean={quality['minimum_quality']:.5f}/"
+        f"{quality['mean_quality']:.5f} | "
+        f"below warning={quality['below_warning_elements']} | "
+        f"degenerate/inverted={quality['degenerate_elements']}/"
+        f"{quality['inverted_elements']} | "
+        f"loaded area={loaded_area:.6f} mm^2 | "
+        f"pressure facets={exported['pressured_faces']}"
+    )
     return result
 
 
