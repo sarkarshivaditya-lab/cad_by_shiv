@@ -142,6 +142,8 @@ def _parse_mesh_boundaries(
     pressure_mpa: float,
 ) -> dict[str, object]:
     support_nodes: set[int] = set()
+    support_counts = {boundary_id: 0 for boundary_id in support_ids}
+    pressure_counts = {boundary_id: 0 for boundary_id in pressure_ids}
     pressure_facets = 0
     pressure_area = 0.0
     applied_force = np.zeros(3, dtype=float)
@@ -166,7 +168,9 @@ def _parse_mesh_boundaries(
             raise ValueError(f"Elmer boundary line {line_number} references a missing node.")
         if boundary_id in support_ids:
             support_nodes.update(triangle)
+            support_counts[boundary_id] += 1
         if boundary_id in pressure_ids:
+            pressure_counts[boundary_id] += 1
             opposite = face_opposites.get(tuple(sorted(triangle)))
             if opposite is None or opposite == 0:
                 raise ValueError(
@@ -184,10 +188,15 @@ def _parse_mesh_boundaries(
             pressure_area += area
             applied_force += -pressure_mpa * area_vector / double_area * area
             pressure_facets += 1
-    if not support_nodes:
-        raise ValueError("Selected Elmer support boundaries contain no nodes.")
-    if pressure_facets == 0:
-        raise ValueError("Selected Elmer pressure boundaries contain no triangular facets.")
+    missing_support = sorted(boundary_id for boundary_id, count in support_counts.items() if count == 0)
+    missing_pressure = sorted(boundary_id for boundary_id, count in pressure_counts.items() if count == 0)
+    if missing_support or missing_pressure:
+        raise ValueError(
+            f"Selected Elmer boundary groups are empty: supports={missing_support}, "
+            f"pressure={missing_pressure}."
+        )
+    if not support_nodes or pressure_facets == 0:
+        raise ValueError("Selected Elmer support or pressure boundaries contain no facets.")
     return {
         "support_node_ids": support_nodes,
         "pressure_facets": pressure_facets,
@@ -238,7 +247,7 @@ Equation 1
 End
 
 Material 1
-  Name = "{material.name.replace(chr(34), '')}"
+  Name = "{re.sub(r'[^A-Za-z0-9 _.-]+', '_', material.name)[:80]}"
   Youngs Modulus = Real {material.youngs_modulus_mpa:.12g}
   Poisson Ratio = Real {material.poisson_ratio:.12g}
 End
@@ -336,6 +345,8 @@ def _extract_vtu(vtu_path: Path, mesh_nodes: dict[int, np.ndarray], support_node
         0.5 * ((sx - sy) ** 2 + (sy - sz) ** 2 + (sz - sx) ** 2)
         + 3.0 * (txy**2 + tyz**2 + tzx**2)
     )
+    if not np.isfinite(von_mises).all():
+        raise ValueError("Elmer von Mises stress contains non-finite values.")
     reaction = None
     if "displacement loads" in point_data:
         load_values = np.asarray(point_data["displacement loads"], dtype=float)
@@ -425,6 +436,8 @@ def run_named_face_static_analysis_elmer(
     mesh_dir = destination / "mesh"
     if mesh_dir.exists():
         shutil.rmtree(mesh_dir)
+    for stale_result in destination.rglob("*.vtu"):
+        stale_result.unlink()
 
     _run(
         [elmer_grid, "14", "2", local_mesh.name, "-autoclean", "-names",
