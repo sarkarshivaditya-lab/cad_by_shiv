@@ -130,7 +130,19 @@ def test_builds_elmer_von_mises_contour(tmp_path):
     figure = build_elmer_result_figure(path, "Von Mises stress", 10.0)
 
     assert len(figure.data) == 1
-    assert list(figure.data[0].intensity) == pytest.approx([100.0, 200.0, 300.0, 400.0])
+    observed = {
+        (round(float(x), 6), round(float(y), 6), round(float(z), 6)): float(value)
+        for x, y, z, value in zip(
+            figure.data[0].x, figure.data[0].y, figure.data[0].z,
+            figure.data[0].intensity,
+        )
+    }
+    assert observed == {
+        (0.0, 0.0, 0.0): 100.0,
+        (2.0, 0.0, 0.0): 200.0,
+        (0.0, 3.0, 0.0): 400.0,
+        (0.0, 0.0, 4.0): 300.0,
+    }
     assert figure.layout.paper_bgcolor == "#191d21"
 
 
@@ -154,4 +166,16 @@ def test_builds_elmer_displacement_contour(tmp_path):
 
     figure = build_elmer_result_figure(path, "Displacement magnitude", 0.0)
 
-    assert list(figure.data[0].intensity) == pytest.approx([0.0, 0.1, 0.2, 0.3])
+    observed = {
+        (round(float(x), 6), round(float(y), 6), round(float(z), 6)): float(value)
+        for x, y, z, value in zip(
+            figure.data[0].x, figure.data[0].y, figure.data[0].z,
+            figure.data[0].intensity,
+        )
+    }
+    assert observed == {
+        (0.0, 0.0, 0.0): 0.0,
+        (1.0, 0.0, 0.0): 0.1,
+        (0.0, 1.0, 0.0): 0.3,
+        (0.0, 0.0, 1.0): 0.2,
+    }
