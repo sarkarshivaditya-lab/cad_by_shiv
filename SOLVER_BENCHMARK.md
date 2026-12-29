@@ -1,6 +1,6 @@
 # SHIV ENGINE — Controlled Solver Comparison Benchmark
 
-**Status:** CalculiX baseline executed successfully on 2026-12-29; Elmer comparison pending  
+**Status:** CalculiX–Elmer axial-bar comparison executed locally on 2026-12-29  
 **Branch:** `feat/shiv-engine-autonomous-optimisation`  
 **Date:** 2026-12-29
 
@@ -180,7 +180,7 @@ The user executed `scripts/run_shiv_engine_elmer_smoke_test.py` locally with Elm
 
 Each VTU contained point fields `stress_xx`, `stress_yy`, `stress_zz`, `stress_xy`, `stress_yz`, `stress_xz`, `vonmises`, `displacement` and `displacement loads`, plus cell field `GeometryIds`. The focused Elmer tests passed (3/3).
 
-This confirms successful import, boundary-name mapping, solver completion and output-field availability on the installed local Elmer build. The 162-versus-160 fine-mesh boundary triangle count is not itself evidence of a defect; surface triangulations can differ. Compare integrated areas and resultant forces rather than triangle counts alone. No numerical agreement or force equilibrium claim is made at this stage.
+This confirms successful import, boundary-name mapping, solver completion and output-field availability on the installed local Elmer build. The 162-versus-160 fine-mesh boundary triangle count is not itself evidence of a defect; surface triangulations can differ. The subsequent comparison runner integrated both end-boundary areas and completed the numerical comparison; see Section 7.4.
 
 ## 7.3 CalculiX–Elmer comparison harness
 
@@ -197,7 +197,29 @@ PYTHONPATH=. python scripts/run_shiv_engine_solver_comparison.py
 
 The runner also sums the Elmer point field named `displacement loads` over the X-min nodes and compares the resulting vector with the expected +X support reaction. This is explicitly a candidate reaction extraction: confirm the field's semantics and sign against the installed Elmer build and equilibrium result before treating it as validated. If the field is absent, equilibrium is reported as unavailable. The script does not substitute a guessed reaction value.
 
-The harness has unit tests for component extraction, vector summation, relative differences and boundary-area integration. These tests do not execute Elmer or CalculiX. Numerical validation remains pending until the user runs the script locally and reviews the resulting values and logs.
+The harness has unit tests for component extraction, vector summation, relative differences and boundary-area integration. These tests do not execute Elmer or CalculiX. The user subsequently ran the comparison script locally; the measured output is recorded in Section 7.4.
+
+## 7.4 CalculiX–Elmer numerical comparison — local execution on 2026-12-29
+
+The user ran:
+
+```bash
+PYTHONPATH=. python scripts/run_shiv_engine_solver_comparison.py
+```
+
+The runner completed and wrote `runs/shiv_engine_axial_bar/calculix_elmer_comparison.json`. Its terminal summary was:
+
+| Mesh size | Ux cross-solver difference | Sxx cross-solver difference | Elmer force imbalance |
+|---:|---:|---:|---:|
+| 5.00 mm | 0.0000% | 0.0000% | 2.976e-06 N |
+| 2.50 mm | 0.0000% | 0.0000% | 4.423e-05 N |
+| 1.25 mm | 0.0000% | 0.0000% | 8.596e-05 N |
+
+The comparison uses matching source-mesh hashes, compares mean loaded-face X displacement and mean central-gauge Sxx, and checks the converted fixed/load boundary areas. The reported cross-solver differences are rounded to four decimal places; interpret them as agreement at the runner's displayed precision, not as proof of exact mathematical identity.
+
+The reported Elmer force-imbalance residuals are all below the benchmark's 0.5 N diagnostic threshold and are negligible relative to the 1,000 N applied resultant. This is evidence of numerical agreement and equilibrium for the tested axial-bar model and the current extraction path. The reaction calculation uses Elmer's `displacement loads` field as implemented by the comparison runner; retain the solver/build-specific qualification and inspect the local JSON/logs if the field's detailed semantics or sign convention is being audited.
+
+**Assessment:** the controlled CalculiX–Elmer comparison passed its reported diagnostic checks on all three mesh levels. This is a meaningful cross-solver verification result for the specific 3D, small-displacement, isotropic linear-elastic C3D4 axial-compression benchmark. It does not validate arbitrary geometry, other element types, general boundary-condition mappings, other material models, nonlinear behaviour, multiphysics, or production readiness of an Elmer adapter. The local JSON result is not committed by this documentation update.
 
 ## 8. Current decision
 
