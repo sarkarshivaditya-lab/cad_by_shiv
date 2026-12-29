@@ -2,7 +2,7 @@
 
 **Integration branch:** `feat/shiv-engine-autonomous-optimisation`  
 **Integration model:** Git submodules pinned to immutable upstream commits  
-**Status:** Source repositories registered; no solver source is copied into CAD by Shiv.
+**Status:** Integration plan and exact upstream pins documented. Actual Git submodule gitlinks are not yet committed; see the execution note below.
 
 ## 1. Purpose and scope
 
@@ -25,13 +25,13 @@ The three GitHub submodule revisions above are pinned to the full commit identif
 
 Code_Aster's official `src` repository was verified at the `main` branch. The GitLab web interface exposed the current abbreviated revision `22a1269f`, but the full 40-character commit SHA could not be independently retrieved in this integration session. A Git submodule gitlink requires the exact commit object ID. Therefore Code_Aster is documented but intentionally not registered as a submodule yet. Do not create a gitlink using an abbreviated SHA or substitute an unofficial GitHub mirror. Complete this entry only after retrieving and verifying the full SHA from the official GitLab remote.
 
-## 3. Why the repositories are separate
+## 3. Repository registration status and exact local commands\n\nThe documentation commit records the intended upstreams and pins, but the parent repository still needs Git tree entries with mode `160000` (gitlinks) for these to become actual submodules. The GitHub file-editing interface available during this session can create ordinary files but cannot safely construct a new tree from the branch's existing tree because it does not expose the branch tree object SHA. A temporary `.gitmodules` file was therefore removed rather than leaving misleading metadata without gitlinks. No source code has been copied into the application repository.\n\nRun the following from the repository root on `feat/shiv-engine-autonomous-optimisation` to create the three verified GitHub submodules at the exact recorded revisions:\n\n```bash\ngit switch feat/shiv-engine-autonomous-optimisation\ngit submodule add https://github.com/Dhondtguido/CalculiX.git external/CalculiX\ngit -C external/CalculiX checkout ca981bc119f415d0f177a25a547107740dbe7863\ngit submodule add https://github.com/ElmerCSC/elmerfem.git external/elmerfem\ngit -C external/elmerfem checkout a1dc880ef32f6a293327db13fab547c525e6e876\ngit submodule add https://github.com/mfem/mfem.git external/mfem\ngit -C external/mfem checkout a9f3662fb416f0a03fb1c0a4ed8970203cbfc02e\n```\n\nThen confirm `.gitmodules` contains the three URLs and paths, and run `git submodule status`. Commit `.gitmodules` and the three gitlink entries together. Do not commit the submodule working-tree contents as ordinary files. Code_Aster remains deferred until its full 40-character official GitLab commit SHA is verified.\n\n## 4. Why the repositories are separate
 
 These upstream projects have independent build systems, native dependencies, release cycles, and licences. Copying their source into the application would create unnecessary maintenance and provenance problems. Submodules preserve upstream history and make the selected revision explicit.
 
 A submodule is a source checkout reference, not a built or integrated solver. Cloning the parent repository does not automatically initialise the submodule working trees.
 
-## 4. Current architecture decision
+## 5. Current architecture decision
 
 - Keep the current CalculiX input generation, process execution, and FRD/DAT result handling working as-is.
 - Do not rewrite the existing BESO optimiser around an imported solver.
@@ -41,7 +41,7 @@ A submodule is a source checkout reference, not a built or integrated solver. Cl
 - Every backend must pass benchmark cases with documented units, element formulations, boundary conditions, convergence checks, force/moment equilibrium, and comparison against analytical or independently trusted results before it can influence design selection.
 - The optimisation controller must remain solver-independent at the product level: it defines design variables, objectives, constraints, budgets, and candidate selection. Solver-specific implementation remains behind explicit integration code.
 
-## 5. Build and checkout behaviour
+## 6. Build and checkout behaviour
 
 Initialise the registered submodules after cloning:
 
@@ -59,7 +59,7 @@ Update a submodule only deliberately. After checking out a reviewed upstream rev
 
 The parent project's ordinary Python test suite does not build or execute these native solver projects. Their dependencies and build instructions must be followed from each upstream repository. Do not add their build dependencies to the Python application environment simply because the source is checked out.
 
-## 6. Licensing and distribution cautions
+## 7. Licensing and distribution cautions
 
 The licence labels above are a starting point from upstream project licence files and policies, not legal advice or a complete file-by-file audit.
 
@@ -70,7 +70,7 @@ The licence labels above are a starting point from upstream project licence file
 
 A submodule does not automatically remove copyleft obligations from a distributed combined product. Process separation and independent executable invocation may help maintain architectural separation, but distribution, linking, modification, and bundling must be reviewed before commercial release. Preserve each upstream licence and notices. Do not copy source files out of these repositories without a separate provenance and licence review.
 
-## 7. Integration checklist before a backend is used
+## 8. Integration checklist before a backend is used
 
 1. Confirm the upstream revision and licence for the exact components used.
 2. Record supported physics, element types, material models, loads, constraints, and nonlinear capabilities.
