@@ -59,3 +59,52 @@ def test_parse_support_total_force_rejects_missing_vector(tmp_path):
     dat.write_text("CalculiX completed without a support total.\n")
     with pytest.raises(ValueError, match="Could not find support total-force"):
         parse_support_total_force(dat)
+
+
+
+def test_static_solver_dispatch_defaults_to_calculix(monkeypatch):
+    import cadshiv.workflow as workflow
+
+    calls = []
+    monkeypatch.setattr(
+        workflow, "run_named_face_static_analysis",
+        lambda *args: calls.append(("CalculiX", args)) or "calculix-result",
+    )
+
+    result = workflow.run_named_face_static_analysis_with_solver(
+        "CalculiX", "mesh.msh", "faces.json", "out", object(),
+        ["support"], ["pressure"], 1.0,
+    )
+
+    assert result == "calculix-result"
+    assert calls[0][0] == "CalculiX"
+
+
+def test_static_solver_dispatches_elmer(monkeypatch):
+    import cadshiv.elmer
+    import cadshiv.workflow as workflow
+
+    calls = []
+    monkeypatch.setattr(
+        cadshiv.elmer, "run_named_face_static_analysis_elmer",
+        lambda *args: calls.append(args) or "elmer-result",
+    )
+
+    result = workflow.run_named_face_static_analysis_with_solver(
+        "Elmer FEM", "mesh.msh", "faces.json", "out", object(),
+        ["support"], ["pressure"], 1.0,
+    )
+
+    assert result == "elmer-result"
+    assert calls[0][:3] == ("mesh.msh", "faces.json", "out")
+
+
+def test_static_solver_dispatch_rejects_unknown_backend():
+    import cadshiv.workflow as workflow
+    import pytest
+
+    with pytest.raises(ValueError, match="Unsupported static solver"):
+        workflow.run_named_face_static_analysis_with_solver(
+            "Unknown", "mesh.msh", "faces.json", "out", object(),
+            ["support"], ["pressure"], 1.0,
+        )
