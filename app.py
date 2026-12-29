@@ -241,7 +241,7 @@ def render_results_workspace() -> None:
         try:
             with st.container(key="results-viewer-panel"):
                 if last_solver == "Elmer FEM":
-                    vtu_path = solver_folder / "elmer_result.vtu"
+                    vtu_path = Path(last_summary.vtu_path)
                     if not vtu_path.is_file():
                         raise FileNotFoundError("Elmer VTU result is missing from the solver workspace.")
                     result_figure = build_elmer_result_figure(
