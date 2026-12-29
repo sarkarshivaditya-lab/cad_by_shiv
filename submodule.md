@@ -2,7 +2,7 @@
 
 **Integration branch:** `feat/shiv-engine-autonomous-optimisation`  
 **Integration model:** Git submodules pinned to immutable upstream commits  
-**Status:** Integration plan and exact upstream pins documented. Actual Git submodule gitlinks are not yet committed; see the execution note below.
+**Status:** Three Git submodules committed and pushed. Code_Aster remains deferred pending verification of its full upstream commit SHA.
 
 ## 1. Purpose and scope
 
@@ -25,7 +25,32 @@ The three GitHub submodule revisions above are pinned to the full commit identif
 
 Code_Aster's official `src` repository was verified at the `main` branch. The GitLab web interface exposed the current abbreviated revision `22a1269f`, but the full 40-character commit SHA could not be independently retrieved in this integration session. A Git submodule gitlink requires the exact commit object ID. Therefore Code_Aster is documented but intentionally not registered as a submodule yet. Do not create a gitlink using an abbreviated SHA or substitute an unofficial GitHub mirror. Complete this entry only after retrieving and verifying the full SHA from the official GitLab remote.
 
-## 3. Repository registration status and exact local commands\n\nThe documentation commit records the intended upstreams and pins, but the parent repository still needs Git tree entries with mode `160000` (gitlinks) for these to become actual submodules. The GitHub file-editing interface available during this session can create ordinary files but cannot safely construct a new tree from the branch's existing tree because it does not expose the branch tree object SHA. A temporary `.gitmodules` file was therefore removed rather than leaving misleading metadata without gitlinks. No source code has been copied into the application repository.\n\nRun the following from the repository root on `feat/shiv-engine-autonomous-optimisation` to create the three verified GitHub submodules at the exact recorded revisions:\n\n```bash\ngit switch feat/shiv-engine-autonomous-optimisation\ngit submodule add https://github.com/Dhondtguido/CalculiX.git external/CalculiX\ngit -C external/CalculiX checkout ca981bc119f415d0f177a25a547107740dbe7863\ngit submodule add https://github.com/ElmerCSC/elmerfem.git external/elmerfem\ngit -C external/elmerfem checkout a1dc880ef32f6a293327db13fab547c525e6e876\ngit submodule add https://github.com/mfem/mfem.git external/mfem\ngit -C external/mfem checkout a9f3662fb416f0a03fb1c0a4ed8970203cbfc02e\n```\n\nThen confirm `.gitmodules` contains the three URLs and paths, and run `git submodule status`. Commit `.gitmodules` and the three gitlink entries together. Do not commit the submodule working-tree contents as ordinary files. Code_Aster remains deferred until its full 40-character official GitLab commit SHA is verified.\n\n## 4. Why the repositories are separate
+## 3. Repository registration status
+
+The following three upstreams are registered as actual Git submodules in the parent repository. Their gitlinks use mode `160000`, and the pinned revisions were verified in the local clone and in commit `38f02c15ffd694f0d5caefdc7a893101de2cb846`:
+
+- `external/CalculiX` — `ca981bc119f415d0f177a25a547107740dbe7863`
+- `external/elmerfem` — `a1dc880ef32f6a293327db13fab547c525e6e876`
+- `external/mfem` — `a9f3662fb416f0a03fb1c0a4ed8970203cbfc02e`
+
+The parent commit also contains `.gitmodules` with the three official upstream URLs. The submodule integration commit was pushed to `feat/shiv-engine-autonomous-optimisation`; `main` was not modified.
+
+To initialise these submodules after a fresh clone:
+
+```bash
+git submodule update --init --recursive
+```
+
+To verify the checked-out revisions:
+
+```bash
+git submodule status
+git ls-files --stage | grep '^160000'
+```
+
+Code_Aster remains deferred until its full 40-character official GitLab commit SHA is verified.
+
+## 4. Why the repositories are separate
 
 These upstream projects have independent build systems, native dependencies, release cycles, and licences. Copying their source into the application would create unnecessary maintenance and provenance problems. Submodules preserve upstream history and make the selected revision explicit.
 
