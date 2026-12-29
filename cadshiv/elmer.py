@@ -213,9 +213,9 @@ def _render_sif(
     pressure_mpa: float,
 ) -> str:
     """Render a linear-elastic static case with named Elmer mesh groups."""
-    body_list = ", ".join(str(value) for value in body_ids)
-    support_list = ", ".join(str(value) for value in support_ids)
-    pressure_list = ", ".join(str(value) for value in pressure_ids)
+    body_list = " ".join(str(value) for value in body_ids)
+    support_list = " ".join(str(value) for value in support_ids)
+    pressure_list = " ".join(str(value) for value in pressure_ids)
     return f"""Header
   CHECK KEYWORDS Warn
   Mesh DB "." "mesh"
