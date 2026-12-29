@@ -46,6 +46,7 @@ def test_relative_difference_is_symmetric_and_scale_aware() -> None:
     )
     assert _relative_difference_percent(0.0, 0.0) == 0.0
 
+
 def test_elmer_boundary_areas_integrate_both_end_faces(tmp_path) -> None:
     mesh_dir = tmp_path / "mesh"
     mesh_dir.mkdir()
