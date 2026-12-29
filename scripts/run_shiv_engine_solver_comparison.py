@@ -121,6 +121,64 @@ def _extract_elmer_fields(vtu_path: Path) -> dict[str, object]:
     }
 
 
+def _elmer_boundary_areas(
+    mesh_dir: Path, fixed_boundary_id: int, loaded_boundary_id: int
+) -> dict[str, float]:
+    """Integrate triangular X-min/X-max areas from Elmer's converted mesh."""
+    node_path = mesh_dir / "mesh.nodes"
+    boundary_path = mesh_dir / "mesh.boundary"
+    if not node_path.is_file() or not boundary_path.is_file():
+        raise FileNotFoundError("Elmer converted mesh is missing mesh.nodes or mesh.boundary.")
+
+    nodes: dict[int, np.ndarray] = {}
+    for line in node_path.read_text().splitlines():
+        fields = line.split()
+        if len(fields) < 4:
+            continue
+        try:
+            node_id = int(fields[0])
+            xyz = np.asarray([float(value) for value in fields[1:4]], dtype=float)
+        except ValueError:
+            continue
+        if np.isfinite(xyz).all():
+            nodes[node_id] = xyz
+
+    areas = {fixed_boundary_id: 0.0, loaded_boundary_id: 0.0}
+    for line in boundary_path.read_text().splitlines():
+        fields = line.split()
+        if len(fields) < 8:
+            continue
+        try:
+            boundary_id = int(fields[1])
+            element_type = int(fields[4])
+            node_ids = [int(value) for value in fields[5:8]]
+        except ValueError:
+            continue
+        if boundary_id not in areas:
+            continue
+        if element_type != 303:
+            raise ValueError(
+                f"Expected linear triangular boundary type 303; found {element_type}."
+            )
+        try:
+            a, b, c = (nodes[node_id] for node_id in node_ids)
+        except KeyError as exc:
+            raise ValueError(f"Boundary references missing Elmer node {exc.args[0]}.") from exc
+        areas[boundary_id] += 0.5 * float(np.linalg.norm(np.cross(b - a, c - a)))
+
+    result = {
+        "fixed_x_min_area_mm2": areas[fixed_boundary_id],
+        "loaded_x_max_area_mm2": areas[loaded_boundary_id],
+    }
+    for name, area in result.items():
+        if not np.isclose(area, WIDTH_MM * HEIGHT_MM, rtol=1.0e-6, atol=1.0e-6):
+            raise ValueError(
+                f"Elmer {name}={area:.9g} mm^2 does not match the "
+                f"analytical {WIDTH_MM * HEIGHT_MM:.9g} mm^2."
+            )
+    return result
+
+
 def _relative_difference_percent(first: float, second: float) -> float:
     denominator = max(abs(first), abs(second), np.finfo(float).tiny)
     return abs(first - second) / denominator * 100.0
@@ -164,6 +222,17 @@ def compare_case(
     if not vtu_files:
         raise FileNotFoundError(f"No Elmer VTU output found in {case_dir}.")
     fields = _extract_elmer_fields(vtu_files[-1])
+    if int(fields["points"]) != int(ccx["nodes"]):
+        raise ValueError(
+            f"{element_size_mm:g} mm Elmer VTU has {fields['points']} points but "
+            f"the shared Gmsh mesh has {ccx['nodes']} nodes."
+        )
+    group_ids = elmer["mesh_names"]["boundaries"]
+    boundary_areas = _elmer_boundary_areas(
+        case_dir / "mesh",
+        int(group_ids["FIXED_X_MIN"]),
+        int(group_ids["LOAD_X_MAX"]),
+    )
 
     elmer_ux = float(fields["mean_loaded_face_ux_mm"])
     elmer_sxx = float(fields["mean_gauge_sxx_mpa"])
@@ -189,6 +258,7 @@ def compare_case(
         },
         "elmer": {
             **fields,
+            "boundary_areas_mm2": boundary_areas,
             "force_imbalance_n": imbalance_norm,
             "solver_runtime_seconds": elmer["elmersolver_runtime_seconds"],
         },
