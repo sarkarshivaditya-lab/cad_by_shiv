@@ -7,12 +7,18 @@ from __future__ import annotations
 
 import itertools
 import math
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Sequence
 
 import gmsh
 import numpy as np
+
+# Support direct execution with `python scripts/run_autonomous_beam_optimization.py`.
+REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
+if str(REPOSITORY_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPOSITORY_ROOT))
 
 from cadshiv.calculix import run_calculix
 from cadshiv.config import Material, load_materials
