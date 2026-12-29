@@ -287,7 +287,7 @@ def main() -> None:
     fine = results[-1]
     output = {
         "benchmark": "SHIV ENGINE axial compression bar — CalculiX vs Elmer",
-        "status": "fields_compared_reaction_checked_when_available",
+        "status": "comparison_metrics_extracted_reaction_candidate",
         "units": "mm, N, MPa",
         "element_type": "first-order tetrahedra (CalculiX C3D4 / Elmer type 504)",
         "analytical_reference": {
