@@ -1057,21 +1057,19 @@ Run the existing full test suite after changes. Do not state solver-backed verif
 
 ## 16. Proposed implementation sequence for the next work sessions
 
-1. Complete a focused source-level audit of existing geometry, mesh, CalculiX, BESO, results and benchmark modules.
-2. Run local baseline tests and solver smoke tests; record exact versions and results.
-3. Produce a module reuse/refactor/new-work matrix.
-4. Define the first canonical specification and candidate/result contracts.\n5. Complete the controlled CalculiX-versus-Code_Aster-versus-Elmer evaluation and document the backend decision.
-5. Select one bounded parameterised bracket benchmark.
-6. Implement a small deterministic candidate-search controller using existing simulation functionality.
-7. Prove the end-to-end autonomous loop.
-8. Add multi-objective optimisation and Pareto reporting.
-9. Expand to component-family generation and topology improvements.
-10. Add online surrogate learning only after the conventional loop has a trustworthy baseline.
+1. Re-establish the current branch, clean working tree, submodule revisions and CI state before implementation.
+2. Complete the controlled CalculiX baseline defined in `SOLVER_BENCHMARK.md`; review the benchmark assumptions and acceptance criteria before treating results as evidence.
+3. Record mesh provenance, quality, solver version, displacement, stress extraction, reactions/equilibrium, runtime and mesh-refinement behaviour.
+4. Evaluate one additional solver (Elmer or Code_Aster) against the same benchmark, documenting any unavoidable differences.
+5. Make an evidence-based backend decision and only then implement the smallest required adapter boundary.
+6. Return to the autonomous optimisation roadmap: extend the beam-search proof of concept toward a bounded, parameterised bracket benchmark.
+7. Prove the end-to-end candidate generation, geometry validation, meshing, simulation, constraint evaluation and independent final verification loop.
+8. Add multi-objective optimisation and Pareto reporting after the single-objective loop is reliable.
+9. Expand to supported component-family generation and validated topology improvements.
+10. Add online surrogate learning only after the conventional optimisation loop has a trustworthy baseline.
 
-Do not skip directly to neural-network training.
-
----
-
+Do not skip directly to neural-network training or broad solver abstraction.
+ 
 ## 17. Definition of done for the SHIV ENGINE initiative
 
 SHIV ENGINE is not complete merely because an optimiser or AI model runs.
@@ -1123,16 +1121,21 @@ Roles remain deliberately distinct:
 - MFEM: lower-level FEM library for a future custom numerical-method requirement; not a drop-in solver.
 - Code_Aster: documented candidate, not yet registered. Its official GitLab full commit SHA must be verified before adding it.
 
+### Controlled solver benchmark now specified
+
+A separate benchmark specification has now been created at `SOLVER_BENCHMARK.md` on this branch. It defines a linear-elastic axial-compression case for a rectangular steel bar, including geometry, units, material properties, loading, supports, mesh-refinement levels, output metrics and initial diagnostic acceptance criteria.
+
+The benchmark is a specification only. It has not yet been executed or validated. Its one-dimensional analytical shortening reference is an idealised comparison; end constraints and three-dimensional boundary effects must be considered when interpreting loaded-face displacement. The benchmark document explicitly requires those assumptions and any deviations to be recorded. It does not authorise production solver integration or changes to BESO.
+
 ### Next work session — recommended order
 
 1. Re-establish the exact branch, clean working tree, submodule status, and latest CI state.
-2. Read the current `submodule.md` and inspect the upstream build and supported-analysis documentation for Elmer and Code_Aster; do not build all source trees indiscriminately.
-3. Define one controlled benchmark specification with explicit units, material, geometry, loads, supports, element formulation, mesh refinement and acceptance tolerances.
-4. Reproduce the benchmark using the existing CalculiX path as the baseline.
-5. Evaluate one additional solver at a time (Elmer or Code_Aster) against that same benchmark. Record input mapping, result extraction, convergence, equilibrium, runtime, and limitations.
-6. Decide from evidence whether a second backend is justified. Only then design and implement the smallest tested adapter boundary.
-7. Keep MFEM deferred unless a concrete custom-FEM requirement emerges.
+2. Review `submodule.md` and `SOLVER_BENCHMARK.md`; confirm the benchmark assumptions and acceptance criteria before implementation.
+3. Reproduce the benchmark using the existing CalculiX path as the baseline. Record mesh provenance/quality, solver version, displacement, stress extraction, reactions/equilibrium, runtime and mesh-refinement behaviour.
+4. Evaluate one additional solver at a time (Elmer or Code_Aster) against the same benchmark. Record input mapping, result extraction, convergence, equilibrium, runtime and limitations.
+5. Decide from evidence whether a second backend is justified. Only then design and implement the smallest tested adapter boundary.
+6. Keep MFEM deferred unless a concrete custom-FEM requirement emerges.
 
 Do not treat submodule registration as solver integration. Do not start large native builds, introduce a general solver abstraction, or modify the existing BESO implementation before the benchmark and integration requirements are clear.
 
-**Resume point:** begin with repository/CI verification and a narrow solver capability comparison. Preserve the central product goal: use physics-based simulation and optimisation to automatically explore and produce the best-found feasible design within the specified design space, constraints and computational budget. FEA remains the engineering authority; ML remains an optional accelerator, not a replacement for verification.
+**Resume point:** begin with repository/CI verification, review the benchmark specification, then establish the CalculiX baseline. Preserve the central product goal: use physics-based simulation and optimisation to automatically explore and produce the best-found feasible design within the specified design space, constraints and computational budget. FEA remains the engineering authority; ML remains an optional accelerator, not a replacement for verification.
