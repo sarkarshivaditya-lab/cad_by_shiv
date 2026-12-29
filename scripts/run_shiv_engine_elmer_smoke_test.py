@@ -158,7 +158,7 @@ Solver 1
   Variable = -dofs 3 Displacement
   Linear System Solver = Iterative
   Linear System Iterative Method = BiCGStab
-  Linear System Preconditioning = ILU1
+  Linear System Preconditioning = ILU0
   Linear System Max Iterations = 5000
   Linear System Convergence Tolerance = 1.0e-10
   Linear System Abort Not Converged = Logical True
