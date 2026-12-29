@@ -86,7 +86,7 @@ def test_parse_mesh_boundaries_rejects_an_empty_selected_group(tmp_path: Path) -
         4: np.array([1.0, 0.0, 1.0]),
     }
     boundaries = tmp_path / "mesh.boundary"
-    boundaries.write_text("1 10 1 1 303 1 2 3\\n", encoding="utf-8")
+    boundaries.write_text("1 10 1 1 303 1 2 3\n", encoding="utf-8")
     with pytest.raises(ValueError, match="boundary groups are empty"):
         _parse_mesh_boundaries(
             boundaries, nodes, {(2, 3, 4): 1}, {10}, {20}, 10.0
