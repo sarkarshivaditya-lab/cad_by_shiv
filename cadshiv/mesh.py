@@ -72,8 +72,20 @@ def mesh_step(
             gmsh.option.setNumber("Mesh.MeshSizeFromPoints", 0)
             gmsh.option.setNumber("Mesh.MeshSizeFromCurvature", 0)
             gmsh.option.setNumber("Mesh.MeshSizeExtendFromBoundary", 0)
-        if not gmsh.model.getEntities(3):
-            raise ValueError("A closed solid STEP model is required.")
+        volumes = [tag for _, tag in gmsh.model.getEntities(3)]
+        surfaces = [tag for _, tag in gmsh.model.getEntities(2)]
+        if not volumes or not surfaces:
+            raise ValueError("A closed solid STEP model with CAD faces is required.")
+
+        # Keep persistent manifest entity tags available to ElmerGrid as named
+        # physical groups. CalculiX continues to use the geometric-tag sidecar.
+        for tag in volumes:
+            group = gmsh.model.addPhysicalGroup(3, [tag])
+            gmsh.model.setPhysicalName(3, group, f"CAD_VOLUME_{tag}")
+        for tag in surfaces:
+            group = gmsh.model.addPhysicalGroup(2, [tag])
+            gmsh.model.setPhysicalName(2, group, f"CAD_FACE_{tag}")
+
         gmsh.model.mesh.generate(3)
         gmsh.write(str(destination))
         node_tags, _, _ = gmsh.model.mesh.getNodes()
