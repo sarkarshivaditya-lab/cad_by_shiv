@@ -1086,7 +1086,7 @@ A release-ready capability must have:
 ## 18. Current project state and next work session
 
 **Checkpoint date:** 2026-12-29  
-**Active branch:** `feat/shiv-engine-autonomous-optimisation`  
+**Active branch:** `feat/elmer-linear-static-adapter`  
 **Main branch:** unchanged by this work.
 
 ### Completed since the initial planning baseline
@@ -1105,11 +1105,11 @@ A release-ready capability must have:
 
 ### Current solver integration status
 
-The repositories are present as pinned source submodules only. They have not been built, linked, wrapped, or called by SHIV ENGINE. CalculiX remains the only currently exercised solver backend. The installed local `ccx` executable is separate from the source submodule checkout.
+The repositories are present as pinned source submodules. CalculiX remains the established application backend. Elmer has passed the documented axial-bar comparison and a first named-face adapter implementation is now under development on `feat/elmer-linear-static-adapter`; the new adapter has not yet been locally executed or accepted for application use.
 
 Roles remain deliberately distinct:
-- CalculiX: baseline structural solver and current execution path.
-- Elmer FEM: candidate additional solver, particularly for selected multiphysics use cases, pending capability and benchmark evaluation.
+- CalculiX: established default structural solver and reference backend.
+- Elmer FEM: optional linear-static structural backend under implementation and local validation. The first adapter scope is limited to C3D4-equivalent tetrahedra, triangular boundary facets, isotropic linear elasticity, full fixed supports and inward normal pressure.
 - MFEM: lower-level FEM library for a future custom numerical-method requirement; not a drop-in solver.
 - Code_Aster: documented candidate, not yet registered. Its official GitLab full commit SHA must be verified before adding it.
 
@@ -1126,14 +1126,26 @@ The comparison runner reported, at all three common mesh levels:
 
 The comparison runner completed and wrote the local artifact `runs/shiv_engine_axial_bar/calculix_elmer_comparison.json`. The four-decimal percentages are reported precision, not proof of mathematically exact equality. These results support strong agreement for this one 3D, small-displacement, isotropic linear-elastic C3D4 axial-bar case; they do not validate other geometries, materials, load types, formulations or nonlinear physics. See the measured record and caveats in `SOLVER_BENCHMARK.md`.
 
+### First named-face Elmer adapter — implementation in progress
+
+A separate branch, `feat/elmer-linear-static-adapter`, was created from the validated benchmark branch. The first backend implementation now includes:
+
+- `cadshiv/elmer.py`: ElmerGrid conversion, named CAD-face group resolution through the face manifest, SIF generation, guarded ElmerSolver execution, VTU result extraction, pressure resultant integration and optional support-reaction/equilibrium extraction.
+- `cadshiv/mesh.py`: named physical groups `CAD_VOLUME_<entity-tag>` and `CAD_FACE_<entity-tag>` so ElmerGrid can preserve the production mesh's CAD-face assignments.
+- `tests/test_elmer.py` and additional checks in `tests/test_mesh.py`: focused parser, SIF, force-integration and physical-group coverage.
+- `scripts/run_shiv_engine_elmer_adapter_benchmark.py`: end-to-end runner using the same STEP → `mesh_step` → face manifest path as the application, over three axial-bar mesh sizes.
+- `tests/test_elmer_adapter_benchmark.py`: face-selection tests for the adapter benchmark.
+
+This is a backend/API implementation, not yet a user-selectable application backend. It has not yet been locally executed against Elmer, and the latest GitHub Actions run must be checked before treating its regression suite as passing. The support reaction uses Elmer's `displacement loads` output when present; its mapping and sign must be confirmed by the end-to-end force-balance run.
+
 ### Next work session — recommended order
 
-1. Re-establish the exact branch, clean working tree, submodule status and latest CI state.
-2. Review the local machine-readable comparison artifact and solver logs if a deeper audit of stress extraction, reaction-field semantics, mesh quality or solver convergence is required.
-3. Decide whether Elmer merits a narrowly scoped optional backend for a concrete supported use case. Do not infer that a production adapter is already justified by one benchmark.
-4. If proceeding, define the smallest adapter contract and supported-feature matrix, then add focused tests and independent benchmark verification.
+1. Pull `feat/elmer-linear-static-adapter` and run the focused Elmer/mesh tests, then the full Python regression suite.
+2. Run `scripts/run_shiv_engine_elmer_adapter_benchmark.py` locally with ElmerGrid and ElmerSolver available; inspect generated SIF, logs, mesh names and JSON metrics.
+3. Resolve any numerical or mesh-group issues before application integration.
+4. Add an explicit solver selector and Elmer result-view path only after the adapter benchmark passes locally; preserve CalculiX as the default and keep the existing BESO path CalculiX-only.
 5. Keep Code_Aster as a later candidate and MFEM deferred unless a concrete custom-FEM requirement emerges.
 
-Do not treat submodule registration or benchmark agreement as production solver integration. Do not introduce a general solver abstraction or modify the existing BESO implementation without a specific requirement and tested plan.
+Do not treat the adapter's code presence or CI unit tests as numerical validation. Do not modify the existing BESO implementation or broaden Elmer support beyond the stated linear-static feature set.
 
-**Resume point:** the first CalculiX–Elmer numerical comparison is complete for the documented axial-bar benchmark. Preserve the central product goal: use physics-based simulation and optimisation to automatically explore and produce the best-found feasible design within the specified design space, constraints and computational budget. FEA remains the engineering authority; ML remains an optional accelerator, not a replacement for verification.
+**Resume point:** validate the first named-face adapter end to end on the user's Mac, then integrate it into the application only after that evidence is clean. FEA remains the engineering authority; ML remains an optional accelerator, not a replacement for verification.
