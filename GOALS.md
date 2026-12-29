@@ -1143,17 +1143,15 @@ The user has now executed the production adapter benchmark locally with Elmer 26
 
 The displacement approaches the 0.01 mm analytical shortening under refinement; the stress matches the nominal -10 MPa value to the displayed precision; and force imbalance is negligible relative to the 1,000 N applied resultant. The run wrote `runs/shiv_engine_elmer_adapter/elmer_adapter_benchmark.json` locally. This artifact has not been committed. The user subsequently reran the full Python suite after the final SIF syntax fix: **152 passed, 1 non-blocking PyVistaFutureWarning, 0 failed**. GitHub Actions run #540 also passed on this branch.
 
-This is successful local end-to-end validation of the narrow named-face adapter path for this axial-bar case. It is not broad validation of arbitrary CAD models, materials, supports, loads, or physics, and it does not yet make Elmer a user-selectable application backend.
+This is successful local end-to-end validation of the narrow named-face adapter path for this axial-bar case. It is not broad validation of arbitrary CAD models, materials, supports, loads, or physics. The application now exposes Elmer as an optional backend within this limited feature set.
 
 ### Next work session — recommended order
 
-1. Rerun the full Python regression suite after the final SIF syntax fix.
-2. Inspect the generated `case.sif`, Elmer logs and local `elmer_adapter_benchmark.json`; retain solver version and output provenance.
-3. Add an explicit solver selector to the application while keeping CalculiX as the default. Route only supported linear-static cases to Elmer and reject unsupported configurations clearly.
-4. Implement a canonical result mapping and a result-view path for Elmer without changing CalculiX output handling.
-5. Keep the existing BESO workflow CalculiX-only and unchanged until a separate, validated Elmer optimisation requirement exists.
-6. Keep Code_Aster as a later candidate and MFEM deferred unless a concrete custom-FEM requirement emerges.
+1. Run the new CI suite and pull the latest branch to the Mac for local regression testing.
+2. Launch the Streamlit application and manually verify solver selection, CalculiX default behavior, Elmer execution, both result contours, downloads and failure diagnostics.
+3. Confirm the existing BESO workflow still runs through CalculiX and is unaffected by the static solver selector.
+4. Keep Code_Aster as a later candidate and MFEM deferred unless a concrete custom-FEM requirement emerges.
 
 Do not treat one successful benchmark as validation of general CAD or physics support. Do not modify the existing BESO implementation or broaden Elmer support beyond the stated linear-static feature set.
 
-**Resume point (2026-12-29):** the named-face Elmer adapter has passed its three-resolution axial-bar benchmark; the full local suite passes (152 tests, one non-blocking PyVistaFutureWarning), and GitHub Actions run #540 passed. Proceed with application integration: add an explicit optional Elmer selection and VTU result-view path while preserving CalculiX as default and leaving BESO CalculiX-only. FEA remains the engineering authority; ML remains an optional accelerator, not a replacement for verification.
+**Progress update (2026-12-29):** the named-face Elmer adapter passed its three-resolution axial-bar benchmark; the user reran the full local suite with 152 passed and one non-blocking PyVistaFutureWarning, and GitHub Actions run #540 passed. The Streamlit Solve workspace now has an explicit CalculiX/Elmer FEM selector (CalculiX default), solver dispatch, Elmer VTU stress/displacement contours, and Elmer case/diagnostic ZIP downloads. BESO remains explicitly CalculiX-only. Added regression coverage for solver dispatch and Elmer result contours. The current application integration is committed on feat/elmer-linear-static-adapter; its new CI run and local browser workflow are pending. FEA remains the engineering authority; ML remains an optional accelerator, not a replacement for verification.
