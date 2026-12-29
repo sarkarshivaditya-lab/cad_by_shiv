@@ -1,6 +1,6 @@
 # SHIV ENGINE — Controlled Solver Comparison Benchmark
 
-**Status:** Specification and CalculiX runner implemented; local solver execution pending  
+**Status:** CalculiX baseline executed successfully on 2026-12-29; Elmer comparison pending  
 **Branch:** `feat/shiv-engine-autonomous-optimisation`  
 **Date:** 2026-12-29
 
@@ -98,6 +98,26 @@ The runner reports displacement/stress deviations as warnings rather than silent
 
 A focused unit test covers the loaded-face area integration. GitHub Actions tests do not run CalculiX, so a green CI result is not evidence that this solver benchmark has executed.
 
+
+## 5.2 CalculiX baseline — local execution on 2026-12-29
+
+The user executed the dedicated runner locally with CalculiX 2.23. All three refinement cases completed and produced finite result fields. The recorded terminal output was:
+
+| Mesh size | Nodes | C3D4 elements | Mean loaded-face Ux (mm) | Displacement error | Gauge Sxx (MPa) | Stress error | Force imbalance (N) | Runtime |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 5.00 mm | 349 | 790 | -0.0099688275 | 0.312% | -10.000000 | 0.000% | 1.640e-11 | 0.04 s |
+| 2.50 mm | 2,088 | 6,988 | -0.0099757790 | 0.242% | -10.000000 | 0.000% | 2.131e-12 | 0.10 s |
+| 1.25 mm | 10,547 | 45,082 | -0.0099810762 | 0.189% | -10.000000 | 0.000% | 5.626e-11 | 0.62 s |
+
+The analytical axial shortening is 0.01 mm in compression, the nominal axial stress is -10 MPa, and the applied resultant is 1,000 N. The displacement error decreases monotonically across the three mesh levels. The gauge stress matches the nominal value at the reported precision, and the force residual is negligible relative to the applied load.
+
+**Assessment:** the CalculiX axial-bar baseline meets the diagnostic displacement, stress and equilibrium criteria. This supports the existing Gmsh → meshio → CalculiX workflow for this specific 3D, small-displacement, isotropic linear-elastic C3D4 case. It does not validate other geometries, load types, element formulations, nonlinear physics or engineering safety.
+
+The terminal summary supplied for this run did not include the JSON's mesh-quality statistics, physical-group details or SHA-256 hashes. The runner records these in `runs/shiv_engine_axial_bar/calculix_baseline.json`; a subsequent runner revision also prints concise quality and loaded-area diagnostics for each level. Do not infer unreported quality values from the displacement/stress results.
+
+GitHub Actions run 484 for commit `ea773d10752034446c401f7c3dbe09ecb59fd4fa` completed successfully. CI runs the Python regression suite; it does not execute CalculiX. The numerical results above are from the user's local solver execution, not CI.
+
+
 ## 6. Initial acceptance criteria
 
 These are diagnostic thresholds to be reviewed after the first CalculiX baseline; they are not certification limits.
@@ -106,7 +126,7 @@ These are diagnostic thresholds to be reviewed after the first CalculiX baseline
 - The loaded-face mean axial displacement must be within 5% of the analytical 0.01 mm value on the fine mesh.
 - The displacement error should decrease or stabilise under refinement; unexpected non-monotonic behaviour must be investigated rather than hidden.
 - The central-gauge mean axial stress should be within 5% of 10 MPa on the fine mesh, with the exact stress measure and extraction convention stated.
-- Where reactions can be extracted reliably, the global X-force imbalance should be below 0.5% of the 1,000 N applied resultant.
+- Where reactions can be extracted reliably, the global X-force imbalance should be below 0.5 N (0.05% of the 1,000 N applied resultant).
 - Cross-solver differences must be assessed against the analytical reference and mesh convergence, not just against each other.
 
 If the fine-mesh thresholds are not met, investigate boundary mapping, load sign/units, element formulation, solver settings and mesh convergence before relaxing the thresholds.
