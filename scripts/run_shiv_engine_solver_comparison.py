@@ -133,11 +133,13 @@ def _elmer_boundary_areas(
     nodes: dict[int, np.ndarray] = {}
     for line in node_path.read_text().splitlines():
         fields = line.split()
-        if len(fields) < 4:
+        # ElmerGrid mesh.nodes records are: node_id partition x y z.
+        # The partition integer is metadata, not the first coordinate.
+        if len(fields) < 5:
             continue
         try:
             node_id = int(fields[0])
-            xyz = np.asarray([float(value) for value in fields[1:4]], dtype=float)
+            xyz = np.asarray([float(value) for value in fields[2:5]], dtype=float)
         except ValueError:
             continue
         if np.isfinite(xyz).all():
