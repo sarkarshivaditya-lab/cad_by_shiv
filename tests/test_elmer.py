@@ -41,8 +41,8 @@ def test_parse_mesh_names_rejects_duplicate_boundary_names(tmp_path: Path) -> No
 def test_render_sif_uses_all_resolved_groups_and_material() -> None:
     material = Material("Test Steel", 200000.0, 0.3, 7850.0, 250.0)
     sif = _render_sif([1, 4], [2, 3], [5], material, 12.5)
-    assert "Target Bodies(2) = 1, 4" in sif
-    assert "Target Boundaries(2) = 2, 3" in sif
+    assert "Target Bodies(2) = 1 4" in sif
+    assert "Target Boundaries(2) = 2 3" in sif
     assert "Target Boundaries(1) = 5" in sif
     assert "Youngs Modulus = Real 200000" in sif
     assert "Poisson Ratio = Real 0.3" in sif
