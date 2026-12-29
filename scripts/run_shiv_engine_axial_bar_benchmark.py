@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import itertools
+from collections import Counter
 import re
 import subprocess
 import time
@@ -121,6 +123,22 @@ def create_mesh(element_size_mm: float, mesh_path: Path) -> dict[str, object]:
     }
 
 
+def _loaded_face_area(points: np.ndarray, tetrahedra: np.ndarray) -> float:
+    """Integrate the triangulated exterior area on the loaded X-max plane."""
+    owners: Counter[tuple[int, int, int]] = Counter()
+    for tetra in tetrahedra:
+        for face in itertools.combinations((int(node) for node in tetra), 3):
+            owners[tuple(sorted(face))] += 1
+    x_tolerance = max(LENGTH_MM * 1e-9, 1e-8)
+    area = 0.0
+    for face, count in owners.items():
+        if count != 1 or not np.all(np.abs(points[list(face), 0] - LENGTH_MM) <= x_tolerance):
+            continue
+        a, b, c = points[list(face)]
+        area += 0.5 * float(np.linalg.norm(np.cross(b - a, c - a)))
+    return area
+
+
 def _reported_reaction(dat_path: Path) -> np.ndarray:
     """Read CalculiX TOTALS=ONLY support force vector from the DAT file."""
     text = dat_path.read_text(errors="replace")
@@ -145,6 +163,17 @@ def run_case(element_size_mm: float, material, solver_version: str) -> dict[str,
     mesh_info = create_mesh(element_size_mm, mesh_path)
     mesh = meshio.read(mesh_path)
     points = np.asarray(mesh.points[:, :3], dtype=float)
+    tetrahedra = np.vstack([
+        np.asarray(cell.data, dtype=int)
+        for cell in mesh.cells if cell.type == "tetra"
+    ])
+    loaded_area = _loaded_face_area(points, tetrahedra)
+    expected_area = WIDTH_MM * HEIGHT_MM
+    if not np.isclose(loaded_area, expected_area, rtol=1e-9, atol=1e-8):
+        raise RuntimeError(
+            f"Loaded mesh area {loaded_area:.9g} mm^2 differs from "
+            f"the analytical {expected_area:.9g} mm^2."
+        )
     exported = export_calculix_inp(
         mesh_path,
         input_path,
@@ -211,6 +240,7 @@ def run_case(element_size_mm: float, material, solver_version: str) -> dict[str,
         "mesh_quality": mesh_info["quality"],
         "physical_groups": mesh_info["physical_groups"],
         "pressure_faces": exported["pressured_faces"],
+        "loaded_face_area_mm2": loaded_area,
         "applied_force_n": expected_force,
         "analytical_shortening_mm": -expected_shortening,
         "mean_loaded_face_ux_mm": mean_loaded_ux,
