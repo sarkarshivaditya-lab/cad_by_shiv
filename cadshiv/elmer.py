@@ -75,7 +75,7 @@ def _parse_mesh_names(path: Path) -> dict[str, dict[str, int]]:
         if not name or group_id <= 0:
             raise ValueError(f"Invalid Elmer mesh name on line {line_number}: {line!r}")
         if name in groups[section]:
-            raise ValueError(f"Duplicate Elmer {section[:-1]} name: {name}")
+            section_name = {"bodies": "body", "boundaries": "boundary"}[section]\n            raise ValueError(f"Duplicate Elmer {section_name} name: {name}")
         groups[section][name] = group_id
     return groups
 
