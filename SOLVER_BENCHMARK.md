@@ -1,6 +1,6 @@
 # SHIV ENGINE — Controlled Solver Comparison Benchmark
 
-**Status:** Benchmark specification proposal  
+**Status:** Specification and CalculiX runner implemented; local solver execution pending  
 **Branch:** `feat/shiv-engine-autonomous-optimisation`  
 **Date:** 2026-12-29
 
@@ -75,6 +75,28 @@ Record for every solver and mesh level:
 8. Warnings, unsupported mappings and any manual intervention.
 
 Do not compare raw maximum stress values at the fixed or loaded edges. Those locations can contain boundary-condition-induced stress concentrations and are not the benchmark acceptance metric.
+
+## 5.1 CalculiX runner implementation
+
+The dedicated runner is `scripts/run_shiv_engine_axial_bar_benchmark.py`. It is separate from the production STEP meshing path and:
+
+- creates the rectangular solid directly with Gmsh OCC;
+- writes MSH 2.2 and named physical groups `BAR_VOLUME`, `FIXED_X_MIN` and `LOAD_X_MAX`;
+- checks that meshio retains the named physical groups and that the integrated X-max surface area is 100 mm²;
+- assesses C3D4 mesh quality and records a SHA-256 mesh hash;
+- runs the existing CalculiX input exporter and solver for all three mesh sizes;
+- extracts mean loaded-face nodal Ux, central-length nodal Sxx, support reaction and force imbalance;
+- records solver version, mesh counts, quality, result metrics and wall time in `runs/shiv_engine_axial_bar/calculix_baseline.json`.
+
+Run from the repository root in the project's virtual environment:
+
+```bash
+PYTHONPATH=. python scripts/run_shiv_engine_axial_bar_benchmark.py
+```
+
+The runner reports displacement/stress deviations as warnings rather than silently changing the benchmark if the first run exposes three-dimensional end effects. It fails on invalid physical groups, incorrect loaded area, invalid/non-finite result fields, wrong compression signs or a fine-mesh force imbalance above 0.5 N. The displacement and stress extraction values are nodal FRD values averaged over the selected node sets; they are not integration-point maxima.
+
+A focused unit test covers the loaded-face area integration. GitHub Actions tests do not run CalculiX, so a green CI result is not evidence that this solver benchmark has executed.
 
 ## 6. Initial acceptance criteria
 
