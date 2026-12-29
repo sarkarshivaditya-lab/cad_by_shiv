@@ -1,7 +1,7 @@
 # SHIV ENGINE — Controlled Solver Comparison Benchmark
 
 **Status:** CalculiX–Elmer axial-bar comparison executed locally on 2026-12-29  
-**Branch:** `feat/shiv-engine-autonomous-optimisation`  
+**Branch:** `feat/elmer-linear-static-adapter`  
 **Date:** 2026-12-29
 
 ## 1. Purpose
@@ -223,13 +223,36 @@ The focused comparison regression suite was then run locally on macOS (Python 3.
 
 **Assessment:** the controlled CalculiX–Elmer comparison passed its reported diagnostic checks on all three mesh levels. This is a meaningful cross-solver verification result for the specific 3D, small-displacement, isotropic linear-elastic C3D4 axial-compression benchmark. It does not validate arbitrary geometry, other element types, general boundary-condition mappings, other material models, nonlinear behaviour, multiphysics, or production readiness of an Elmer adapter. The local JSON result is not committed by this documentation update.
 
+
+## 7.5 Production named-face Elmer adapter benchmark — local execution on 2026-12-29
+
+The user ran the production-path benchmark:
+
+```bash
+PYTHONPATH=. python scripts/run_shiv_engine_elmer_adapter_benchmark.py
+```
+
+The benchmark uses the application's `mesh_step` and CAD-face manifest pipeline, converts the generated MSH mesh with ElmerGrid, resolves named physical groups, runs ElmerSolver 26.2 and reads the resulting VTU fields. The focused suite immediately preceding the benchmark passed **13/13 tests in 0.34 seconds**.
+
+| Mesh size | Nodes | C3D4 elements | Mean loaded-face Ux (mm) | Mean gauge Sxx (MPa) | Force imbalance (N) |
+|---:|---:|---:|---:|---:|---:|
+| 5.00 mm | 350 | 797 | -0.0099689293 | -10.0000000 | 9.566e-06 |
+| 2.50 mm | 2,097 | 7,036 | -0.0099757875 | -9.9999999 | 3.312e-05 |
+| 1.25 mm | 10,558 | 45,118 | -0.0099812602 | -10.0000000 | 7.453e-05 |
+
+The loaded-face displacement approaches the analytical 0.01 mm axial shortening under refinement. The central-gauge Sxx matches the nominal -10 MPa compressive stress to the displayed precision. All reported force-imbalance residuals are below 0.5 N and negligible relative to the 1,000 N applied resultant.
+
+The benchmark wrote `runs/shiv_engine_elmer_adapter/elmer_adapter_benchmark.json` locally. That machine-readable artifact and solver logs remain local and are not included in this documentation commit.
+
+**Assessment:** the named-face Elmer adapter has completed its first end-to-end production-mesh-path benchmark on all three mesh levels. This establishes the STEP → Gmsh mesh/manifest → ElmerGrid named-group conversion → ElmerSolver → VTU extraction path for this specific single-body axial-bar model. It does not establish general CAD or physics support, nor application-level integration. The full Python suite (152 passed, one PyVista future warning) was run before the final SIF target-list syntax correction; after that correction, the focused 13-test suite and the end-to-end benchmark passed. A post-correction full-suite run remains required.
+
 ## 8. Current decision
 
 Use this axial-bar benchmark as the first cross-solver case. Keep the existing cantilever beam-search script as the autonomous optimisation demonstrator; do not silently repurpose its nodal end-load case as the cross-solver benchmark.
 
 CalculiX remains the reference backend. Elmer is the first additional backend under evaluation because its official documentation describes a linear-elastic StressSolver and an ElmerGrid path for importing Gmsh meshes. Code_Aster remains a later candidate; MFEM remains deferred.
 
-No production solver adapter, generic solver abstraction, or change to BESO is authorised by this benchmark specification alone.
+The user subsequently authorised a narrowly scoped Elmer adapter. Its implementation is isolated on `feat/elmer-linear-static-adapter`; see `ELMER_ADAPTER.md`. The user has now run its production named-face benchmark locally at three mesh resolutions; all cases completed with displacement/stress results and force imbalance below 0.5 N. This validates the adapter path for the documented axial-bar case only. It is not yet integrated into the Streamlit application. CalculiX remains the default/reference backend, and the existing BESO workflow remains unchanged.
 
 ## 9. Reference documentation
 
