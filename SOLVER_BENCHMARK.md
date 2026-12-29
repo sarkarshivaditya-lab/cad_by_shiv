@@ -168,6 +168,20 @@ The first command regenerates the common Gmsh meshes. The second command perform
 **Scope boundary:** this first Elmer runner establishes conversion, physical-group mapping, solver completion and available output fields. It does not yet calculate displacement/stress comparison metrics or claim force equilibrium. Those require inspecting the actual VTU fields and confirming how the pinned Elmer build reports reactions. Do not treat successful process exit alone as numerical validation.
 
 
+## 7.2 Elmer smoke-test execution — local result on 2026-12-29
+
+The user executed `scripts/run_shiv_engine_elmer_smoke_test.py` locally with Elmer 26.2. The runner completed all three mesh levels:
+
+| Mesh size | Tetrahedra | Fixed boundary triangles | Loaded boundary triangles | ElmerSolver runtime |
+|---:|---:|---:|---:|---:|
+| 5.00 mm | 790 | 14 | 14 | 0.10 s |
+| 2.50 mm | 6,988 | 42 | 42 | 0.47 s |
+| 1.25 mm | 45,082 | 162 | 160 | 2.62 s |
+
+Each VTU contained point fields `stress_xx`, `stress_yy`, `stress_zz`, `stress_xy`, `stress_yz`, `stress_xz`, `vonmises`, `displacement` and `displacement loads`, plus cell field `GeometryIds`. The focused Elmer tests passed (3/3).
+
+This confirms successful import, boundary-name mapping, solver completion and output-field availability on the installed local Elmer build. The 162-versus-160 fine-mesh boundary triangle count is not itself evidence of a defect; surface triangulations can differ. Compare integrated areas and resultant forces rather than triangle counts alone. No numerical agreement or force equilibrium claim is made at this stage.
+
 ## 8. Current decision
 
 Use this axial-bar benchmark as the first cross-solver case. Keep the existing cantilever beam-search script as the autonomous optimisation demonstrator; do not silently repurpose its nodal end-load case as the cross-solver benchmark.
