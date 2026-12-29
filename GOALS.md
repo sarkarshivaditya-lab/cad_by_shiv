@@ -1105,11 +1105,11 @@ A release-ready capability must have:
 
 ### Current solver integration status
 
-The repositories are present as pinned source submodules. CalculiX remains the established application backend. Elmer has passed the documented axial-bar comparison and a first named-face adapter implementation is now under development on `feat/elmer-linear-static-adapter`; the new adapter has not yet been locally executed or accepted for application use.
+The repositories are present as pinned source submodules. CalculiX remains the established application backend and default. Elmer has passed the documented axial-bar comparison and the first named-face adapter has now been executed successfully through the production mesh/manifest path on `feat/elmer-linear-static-adapter`. Application-level solver selection and result visualisation remain to be integrated.
 
 Roles remain deliberately distinct:
 - CalculiX: established default structural solver and reference backend.
-- Elmer FEM: optional linear-static structural backend under implementation and local validation. The first adapter scope is limited to C3D4-equivalent tetrahedra, triangular boundary facets, isotropic linear elasticity, full fixed supports and inward normal pressure.
+- Elmer FEM: optional linear-static structural backend, locally validated on the documented axial-bar benchmark but not yet exposed in the application UI. The first adapter scope is limited to C3D4-equivalent tetrahedra, triangular boundary facets, isotropic linear elasticity, full fixed supports and inward normal pressure.
 - MFEM: lower-level FEM library for a future custom numerical-method requirement; not a drop-in solver.
 - Code_Aster: documented candidate, not yet registered. Its official GitLab full commit SHA must be verified before adding it.
 
@@ -1141,7 +1141,7 @@ The user has now executed the production adapter benchmark locally with Elmer 26
 - 2.50 mm: 2,097 nodes, 7,036 C3D4, loaded-face mean Ux = -0.0099757875 mm, gauge Sxx = -9.9999999 MPa, force imbalance = 3.312e-05 N.
 - 1.25 mm: 10,558 nodes, 45,118 C3D4, loaded-face mean Ux = -0.0099812602 mm, gauge Sxx = -10 MPa, force imbalance = 7.453e-05 N.
 
-The displacement approaches the 0.01 mm analytical shortening under refinement; the stress matches the nominal -10 MPa value to the displayed precision; and force imbalance is negligible relative to the 1,000 N applied resultant. The run wrote `runs/shiv_engine_elmer_adapter/elmer_adapter_benchmark.json` locally. This artifact has not been committed. The full Python suite had passed 152 tests before the final SIF syntax fix; after that fix the focused 13-test suite passed, but the full suite has not yet been rerun.
+The displacement approaches the 0.01 mm analytical shortening under refinement; the stress matches the nominal -10 MPa value to the displayed precision; and force imbalance is negligible relative to the 1,000 N applied resultant. The run wrote `runs/shiv_engine_elmer_adapter/elmer_adapter_benchmark.json` locally. This artifact has not been committed. The user subsequently reran the full Python suite after the final SIF syntax fix: **152 passed, 1 non-blocking PyVistaFutureWarning, 0 failed**. GitHub Actions run #540 also passed on this branch.
 
 This is successful local end-to-end validation of the narrow named-face adapter path for this axial-bar case. It is not broad validation of arbitrary CAD models, materials, supports, loads, or physics, and it does not yet make Elmer a user-selectable application backend.
 
@@ -1156,4 +1156,4 @@ This is successful local end-to-end validation of the narrow named-face adapter 
 
 Do not treat one successful benchmark as validation of general CAD or physics support. Do not modify the existing BESO implementation or broaden Elmer support beyond the stated linear-static feature set.
 
-**Resume point:** the first named-face Elmer adapter has passed its three-resolution axial-bar benchmark. Rerun the full suite, then integrate an explicit optional Elmer selection and result path with CalculiX preserved as default. FEA remains the engineering authority; ML remains an optional accelerator, not a replacement for verification.
+**Resume point (2026-12-29):** the named-face Elmer adapter has passed its three-resolution axial-bar benchmark; the full local suite passes (152 tests, one non-blocking PyVistaFutureWarning), and GitHub Actions run #540 passed. Proceed with application integration: add an explicit optional Elmer selection and VTU result-view path while preserving CalculiX as default and leaving BESO CalculiX-only. FEA remains the engineering authority; ML remains an optional accelerator, not a replacement for verification.
