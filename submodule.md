@@ -2,7 +2,7 @@
 
 **Integration branch:** `feat/shiv-engine-autonomous-optimisation`  
 **Integration model:** Git submodules pinned to immutable upstream commits  
-**Status:** Three Git submodules committed and pushed. Code_Aster remains deferred pending verification of its full upstream commit SHA.
+**Status:** Three Git submodules committed, pushed and locally verified on 2026-12-29. Code_Aster remains deferred pending verification of its full upstream commit SHA.\n**Parent integration commit:** `38f02c15ffd694f0d5caefdc7a893101de2cb846`.
 
 ## 1. Purpose and scope
 
@@ -34,6 +34,19 @@ The following three upstreams are registered as actual Git submodules in the par
 - `external/mfem` — `a9f3662fb416f0a03fb1c0a4ed8970203cbfc02e`
 
 The parent commit also contains `.gitmodules` with the three official upstream URLs. The submodule integration commit was pushed to `feat/shiv-engine-autonomous-optimisation`; `main` was not modified.
+
+### Local verification record
+
+The user confirmed the following output from `git submodule status` after pushing the integration commit:
+
+```text
+ ca981bc119f415d0f177a25a547107740dbe7863 external/CalculiX (v2.24-11-gca981bc)
+ a1dc880ef32f6a293327db13fab547c525e6e876 external/elmerfem (release-26.2-1136-ga1dc880ef)
+ a9f3662fb416f0a03fb0c1a4ed8970203cbfc02e external/mfem (v4.10-1138-ga9f3662fb4)
+```
+
+The user also confirmed that the parent working tree was clean and the feature branch was up to date with origin after the push. This verifies source checkout and pin consistency only; it does not verify that any of the three source projects builds or runs on the user's machine, or that they are integrated with the application.
+
 
 To initialise these submodules after a fresh clone:
 
