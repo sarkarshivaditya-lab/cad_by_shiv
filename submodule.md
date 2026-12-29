@@ -2,7 +2,8 @@
 
 **Integration branch:** `feat/shiv-engine-autonomous-optimisation`  
 **Integration model:** Git submodules pinned to immutable upstream commits  
-**Status:** Three Git submodules committed, pushed and locally verified on 2026-12-29. Code_Aster remains deferred pending verification of its full upstream commit SHA.\n**Parent integration commit:** `38f02c15ffd694f0d5caefdc7a893101de2cb846`.
+**Status:** Three Git submodules committed, pushed and locally verified on 2026-12-29. Code_Aster remains deferred pending verification of its full upstream commit SHA.
+**Parent integration commit:** `38f02c15ffd694f0d5caefdc7a893101de2cb846`.
 
 ## 1. Purpose and scope
 
