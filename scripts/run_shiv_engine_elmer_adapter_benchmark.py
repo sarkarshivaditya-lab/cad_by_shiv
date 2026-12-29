@@ -99,7 +99,8 @@ def main() -> None:
     material = materials["Structural steel (generic illustrative)"]
     results = []
     for size in MESH_SIZES_MM:
-        mesh_path = RUN_DIR / f"axial_bar_{size:g}mm.msh".replace(".", "p")
+        stem = f"axial_bar_{size:g}mm".replace(".", "p")
+        mesh_path = RUN_DIR / f"{stem}.msh"
         mesh_info = mesh_step(step_path, mesh_path, size)
         manifest_path = face_manifest_path(mesh_path)
         manifest = load_face_manifest(manifest_path)
