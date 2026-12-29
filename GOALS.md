@@ -3,8 +3,8 @@
 **Project:** CAD by Shiv  
 **Subsystem:** SHIV ENGINE  
 **Document status:** Planning baseline / v1.0  
-**Branch:** `feat/elmer-linear-static-adapter`  
-**Base branch:** `main`  
+**Branch:** `main`  
+**Merged source branch:** `feat/shiv-engine-autonomous-optimisation`  
 **Date:** 2026-12-29
 
 ---
@@ -1086,8 +1086,13 @@ A release-ready capability must have:
 ## 18. Current project state and next work session
 
 **Checkpoint date:** 2026-12-29  
-**Active branch:** `feat/elmer-linear-static-adapter`  
-**Main branch:** unchanged by this work.
+**Active branch:** `main`  
+**Merged branch:** `feat/shiv-engine-autonomous-optimisation`  
+**Merge PR:** [#17](https://github.com/sarkarshivaditya-lab/cad_by_shiv/pull/17)  
+**Merged feature head:** `8f47dbddcad60b35ee53b07df12aac05439a3ae1`  
+**Merge commit on main:** `7f8acdc3ccf0a5169286360a50e3983e56953b0f`  
+**PANIC ROLLBACK POINT (main):** `7f8acdc3ccf0a5169286360a50e3983e56953b0f`  
+**Rollback rule:** for future regressions, first inspect `git log` and working-tree state; use this exact commit as the known-good baseline. Do not force-reset shared `main`; create a recovery branch or revert subsequent commits unless a deliberate destructive rollback is explicitly authorised.
 
 ### Completed since the initial planning baseline
 
