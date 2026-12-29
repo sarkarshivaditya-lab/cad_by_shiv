@@ -3,6 +3,7 @@ import pytest
 from cadshiv.config import Material
 from scripts.run_autonomous_beam_optimization import (
     BeamCandidateResult,
+    _force_equilibrium_imbalance,
     run_beam_parameter_search,
     select_best_candidate,
 )
@@ -94,3 +95,18 @@ def test_search_rejects_candidate_grid_over_budget(tmp_path):
             max_candidates=8,
             evaluator=lambda *args, **kwargs: None,
         )
+
+
+def test_force_equilibrium_uses_signed_applied_load_vector():
+    reaction = [0.0, 0.0, 1.0]
+    applied_force = [0.0, 0.0, -1.0]
+
+    assert _force_equilibrium_imbalance(reaction, applied_force) == pytest.approx(
+        [0.0, 0.0, 0.0]
+    )
+
+
+def test_force_equilibrium_reports_unbalanced_load():
+    assert _force_equilibrium_imbalance(
+        [0.0, 0.0, 1.0], [0.0, 0.0, -2.0]
+    ) == pytest.approx([0.0, 0.0, -1.0])
