@@ -385,6 +385,8 @@ def run_named_face_static_analysis_elmer(
     material.validate()
     if not mesh.is_file() or not manifest_file.is_file():
         raise FileNotFoundError("Mesh and CAD-face manifest must both exist.")
+    support_face_ids = tuple(support_face_ids)
+    pressure_face_ids = tuple(pressure_face_ids)
     if not support_face_ids or not pressure_face_ids:
         raise ValueError("At least one support face and one pressure face are required.")
     if len(set(support_face_ids)) != len(support_face_ids):
@@ -409,7 +411,6 @@ def run_named_face_static_analysis_elmer(
     manifest = load_face_manifest(manifest_file)
     if manifest.get("mesh_sha256") != sha256_file(mesh):
         raise ValueError("CAD face manifest is stale: its mesh hash does not match.")
-    selected_tags = selected_surface_tags(manifest, tuple(support_face_ids + pressure_face_ids))
     support_tags = selected_surface_tags(manifest, tuple(support_face_ids))
     pressure_tags = selected_surface_tags(manifest, tuple(pressure_face_ids))
 
