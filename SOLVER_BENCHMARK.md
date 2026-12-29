@@ -1,7 +1,7 @@
 # SHIV ENGINE — Controlled Solver Comparison Benchmark
 
 **Status:** CalculiX–Elmer axial-bar comparison executed locally on 2026-12-29  
-**Branch:** `feat/shiv-engine-autonomous-optimisation`  
+**Branch:** `feat/elmer-linear-static-adapter`  
 **Date:** 2026-12-29
 
 ## 1. Purpose
@@ -229,7 +229,7 @@ Use this axial-bar benchmark as the first cross-solver case. Keep the existing c
 
 CalculiX remains the reference backend. Elmer is the first additional backend under evaluation because its official documentation describes a linear-elastic StressSolver and an ElmerGrid path for importing Gmsh meshes. Code_Aster remains a later candidate; MFEM remains deferred.
 
-The user subsequently authorised a narrowly scoped Elmer adapter. Its implementation is isolated on `feat/elmer-linear-static-adapter`; see `ELMER_ADAPTER.md`. The adapter is not yet locally validated or integrated into the Streamlit application. CalculiX remains the default/reference backend, and the existing BESO workflow remains unchanged.
+The user subsequently authorised a narrowly scoped Elmer adapter. Its implementation is isolated on `feat/elmer-linear-static-adapter`; see `ELMER_ADAPTER.md`. The user has now run its production named-face benchmark locally at three mesh resolutions; all cases completed with displacement/stress results and force imbalance below 0.5 N. This validates the adapter path for the documented axial-bar case only. It is not yet integrated into the Streamlit application. CalculiX remains the default/reference backend, and the existing BESO workflow remains unchanged.
 
 ## 9. Reference documentation
 
