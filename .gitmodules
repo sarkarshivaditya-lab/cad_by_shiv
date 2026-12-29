@@ -1,0 +1,9 @@
+[submodule "external/CalculiX"]
+	path = external/CalculiX
+	url = https://github.com/Dhondtguido/CalculiX.git
+[submodule "external/elmerfem"]
+	path = external/elmerfem
+	url = https://github.com/ElmerCSC/elmerfem.git
+[submodule "external/mfem"]
+	path = external/mfem
+	url = https://github.com/mfem/mfem.git
