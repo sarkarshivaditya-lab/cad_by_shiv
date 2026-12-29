@@ -93,7 +93,7 @@ def test_builds_elmer_von_mises_contour(tmp_path):
         [0.0, 1.0, 0.0], [0.0, 0.0, 1.0],
     ])
     grid = pv.UnstructuredGrid(
-        {pv.CellType.TETRA: np.array([4, 0, 1, 2, 3])}, points
+        {pv.CellType.TETRA: np.array([[0, 1, 2, 3]], dtype=np.int64)}, points
     )
     grid.point_data["displacement"] = np.array([
         [0.0, 0.0, 0.0], [0.1, 0.0, 0.0],
