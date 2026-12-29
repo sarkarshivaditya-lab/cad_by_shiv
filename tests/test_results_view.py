@@ -82,3 +82,60 @@ def test_rejects_negative_deformation_scale(solved_mesh_and_frd):
 
     with pytest.raises(ValueError, match="Deformation scale"):
         build_result_figure(mesh, frd, deformation_scale=-1.0)
+
+
+
+def test_builds_elmer_von_mises_contour(tmp_path):
+    import pyvista as pv
+
+    points = np.array([
+        [0.0, 0.0, 0.0], [1.0, 0.0, 0.0],
+        [0.0, 1.0, 0.0], [0.0, 0.0, 1.0],
+    ])
+    grid = pv.UnstructuredGrid(
+        {pv.CellType.TETRA: np.array([4, 0, 1, 2, 3])}, points
+    )
+    grid.point_data["displacement"] = np.array([
+        [0.0, 0.0, 0.0], [0.1, 0.0, 0.0],
+        [0.0, 0.2, 0.0], [0.0, 0.0, 0.3],
+    ])
+    for name, values in {
+        "stress_xx": [100.0, 200.0, 300.0, 400.0],
+        "stress_yy": [0.0] * 4, "stress_zz": [0.0] * 4,
+        "stress_xy": [0.0] * 4, "stress_yz": [0.0] * 4,
+        "stress_xz": [0.0] * 4,
+    }.items():
+        grid.point_data[name] = np.asarray(values)
+    path = tmp_path / "elmer_result.vtu"
+    grid.save(path)
+
+    from cadshiv.results_view import build_elmer_result_figure
+
+    figure = build_elmer_result_figure(path, "Von Mises stress", 10.0)
+
+    assert len(figure.data) == 1
+    assert list(figure.data[0].intensity) == pytest.approx([100.0, 200.0, 300.0, 400.0])
+    assert figure.layout.paper_bgcolor == "#191d21"
+
+
+def test_builds_elmer_displacement_contour(tmp_path):
+    import pyvista as pv
+
+    grid = pv.UnstructuredGrid(
+        {pv.CellType.TETRA: np.array([4, 0, 1, 2, 3])},
+        np.array([[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]),
+    )
+    grid.point_data["displacement"] = np.array([
+        [0.0, 0.0, 0.0], [0.1, 0.0, 0.0],
+        [0.0, 0.2, 0.0], [0.0, 0.0, 0.3],
+    ])
+    for name in ("stress_xx", "stress_yy", "stress_zz", "stress_xy", "stress_yz", "stress_xz"):
+        grid.point_data[name] = np.zeros(4)
+    path = tmp_path / "elmer_result.vtu"
+    grid.save(path)
+
+    from cadshiv.results_view import build_elmer_result_figure
+
+    figure = build_elmer_result_figure(path, "Displacement magnitude", 0.0)
+
+    assert list(figure.data[0].intensity) == pytest.approx([0.0, 0.1, 0.2, 0.3])
