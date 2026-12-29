@@ -968,21 +968,30 @@ if workflow_stage != "Results" and st.session_state.get("cad_upload_bytes"):
                         with st.container(key="solve-failure-panel"):
                             st.error(f"Static analysis failed: {exc}")
                             st.caption(f"Diagnostic files retained in: {work}")
-                            for filename, label, mime in (
-                                ("component.inp", "Download failed-run input deck", "text/plain"),
-                                ("component.dat", "Download DAT diagnostics", "text/plain"),
-                                ("component.frd", "Download FRD results", "application/octet-stream"),
-                                ("component.sta", "Download solver status", "text/plain"),
-                            ):
-                                artifact = work / filename
-                                if artifact.is_file():
-                                    st.download_button(
-                                        label,
-                                        artifact.read_bytes(),
-                                        filename,
-                                        mime=mime,
-                                        key=f"failed_run_{filename}",
-                                    )
+                            if solver_backend == "Elmer FEM":
+                                st.download_button(
+                                    "Download Elmer diagnostics (ZIP)",
+                                    _zip_solver_workspace(work),
+                                    "elmer_failed_run.zip",
+                                    mime="application/zip",
+                                    key="failed_elmer_run_zip",
+                                )
+                            else:
+                                for filename, label, mime in (
+                                    ("component.inp", "Download failed-run input deck", "text/plain"),
+                                    ("component.dat", "Download DAT diagnostics", "text/plain"),
+                                    ("component.frd", "Download FRD results", "application/octet-stream"),
+                                    ("component.sta", "Download solver status", "text/plain"),
+                                ):
+                                    artifact = work / filename
+                                    if artifact.is_file():
+                                        st.download_button(
+                                            label,
+                                            artifact.read_bytes(),
+                                            filename,
+                                            mime=mime,
+                                            key=f"failed_run_{filename}",
+                                        )
 
 
 
