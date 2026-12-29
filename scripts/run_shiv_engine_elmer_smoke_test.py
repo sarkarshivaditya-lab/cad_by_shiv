@@ -74,7 +74,7 @@ def _validate_converted_mesh(mesh_dir: Path, names: dict[str, dict[str, int]]) -
     body_elements = 0
     for line in (mesh_dir / "mesh.elements").read_text().splitlines():
         fields = line.split()
-        if len(fields) < 8:
+        if len(fields) < 7:
             continue
         element_body, element_type = int(fields[1]), int(fields[2])
         if element_body == body_id:
