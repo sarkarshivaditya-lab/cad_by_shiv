@@ -107,7 +107,7 @@ The following are not first-milestone deliverables:
 
 - a general-purpose autonomous AI that can design any arbitrary mechanical object from free-form text;
 - a huge pretrained neural network trained before the engine can perform optimisation;
-- replacing CalculiX before a demonstrated technical need;
+- replacing the working CalculiX backend before a controlled comparison demonstrates a technical need;
 - claiming global mathematical optimality for arbitrary engineering design problems;
 - automatic engineering certification or safety approval;
 - automatic fatigue-life certification without appropriate material data, load histories, methods and validation;
@@ -342,6 +342,45 @@ SimulationResult:
 The final contract must describe field locations, interpolation/averaging, units, element support and missing data explicitly. Do not collapse distinct stress measures or solver statuses into one ambiguous metric.
 
 CalculiX is the first solver adapter. Keep the orchestration layer solver-independent so another solver can be introduced later without rewriting the optimisation controller.
+
+#### 5.4.1 Multi-solver strategy and evaluation roadmap
+
+SHIV ENGINE should evolve toward a solver-independent simulation architecture with multiple validated solver backends. The optimisation controller, engineering specification, candidate store and canonical result model must not be coupled directly to one solver's input-deck format or output conventions.
+
+The initial backend strategy is:
+
+- **CalculiX — baseline and first production adapter.** Retain the existing integration and current benchmark workflow. Do not discard working functionality or migrate merely for feature-count reasons.
+- **Code_Aster — advanced structural mechanics candidate.** Evaluate it for broader nonlinear structural and thermomechanical analysis, fatigue-related workflows and advanced structural capabilities. Treat it as a candidate requiring a focused integration and validation study, not an assumed drop-in replacement.
+- **Elmer FEM — multiphysics candidate.** Evaluate it for structural mechanics and future coupling with thermal and other physics. Its suitability for each intended analysis must be demonstrated independently.
+- **MFEM — optional future custom-solver foundation.** Keep it on the research list if a specific requirement eventually justifies developing and maintaining solver functionality ourselves. It is not a near-term replacement for an established solver.
+
+The first comparison must use a controlled, reproducible benchmark. Start with the current cantilever and add a simple benchmark with a well-understood analytical solution if needed. Hold geometry, units, material properties, loading, supports and acceptance definitions constant. Use equivalent element formulations and mesh quality where possible, and document unavoidable differences.
+
+Record and compare:
+
+- tip displacement and its difference from analytical expectations;
+- stress measures and their extraction/averaging conventions;
+- support reactions and global force/moment equilibrium;
+- mesh-refinement behaviour and convergence;
+- solver success, convergence status and numerical warnings;
+- wall-clock time and resource requirements;
+- supported structural/nonlinear/thermal capabilities relevant to the roadmap;
+- automation, installation, deployment and Python integration effort;
+- licence obligations and redistribution implications for the intended product.
+
+Do not compare a single raw stress maximum across solvers without checking element formulation, integration-point output, extrapolation, nodal averaging and singularities. A solver that produces a different number is not automatically less accurate. Define benchmark-specific tolerances and compare against analytical or independently validated references wherever possible.
+
+The outcome must be a documented backend decision:
+
+1. retain CalculiX alone if it meets the validated near-term requirements;
+2. add Code_Aster as an optional advanced structural backend if its capabilities justify the integration cost;
+3. add Elmer when a concrete multiphysics use case justifies it;
+4. consider MFEM only if a measured requirement cannot be met effectively by available solvers.
+
+A common adapter interface does not make solver results interchangeable. Each backend requires its own input validation, supported-feature matrix, result mapping, regression tests and numerical verification. The final design acceptance path must remain explicit about which solver and formulation produced each result. No backend may silently substitute an unsupported material model, element type, contact formulation or load condition.
+
+Before distributing any solver with CAD by Shiv, review the exact upstream licence, bundled dependencies, modification obligations, notices and the proposed distribution/deployment model. Record that review; do not infer commercial redistribution rights from the fact that a solver is open source.
+
 
 ### 5.5 Engineering Intelligence and Optimisation
 
@@ -763,6 +802,22 @@ The first loop should target robust, interpretable parameter optimisation rather
 - benchmark comparison is reproducible;
 - existing application regression tests remain passing.
 
+### Milestone 1.5 — Solver-backend evaluation and abstraction
+
+This milestone follows the first successful autonomous simulation loop. It does not block ongoing validation of the CalculiX demonstrator.
+
+- audit the existing CalculiX execution and result-parsing path and identify the minimum solver-independent contracts;
+- preserve CalculiX as the reference backend while extracting only the adapter boundary needed for another solver;
+- prepare reproducible benchmark inputs for a cantilever and at least one additional analytical structural case;
+- investigate Code_Aster and Elmer installation, automation, supported physics, result extraction and deployment requirements;
+- run equivalent cases with each candidate solver where practical;
+- compare displacement, stress with documented extraction conventions, reactions/equilibrium, mesh convergence, solver robustness and runtime;
+- document unsupported or non-equivalent features rather than forcing artificial parity;
+- review licences and distribution implications before selecting a solver for bundling;
+- produce a decision report recommending which backend(s) to retain, integrate or defer.
+
+**Exit criteria:** a repeatable comparison report with numerical evidence, integration estimates, a supported-feature matrix and a documented backend decision. No solver is added to the production workflow solely because it has a longer feature list. CalculiX remains operational throughout the evaluation.
+
 ### Milestone 2 — General multi-objective optimisation
 
 - formalise multiple objectives and hard constraints;
@@ -1005,7 +1060,7 @@ Run the existing full test suite after changes. Do not state solver-backed verif
 1. Complete a focused source-level audit of existing geometry, mesh, CalculiX, BESO, results and benchmark modules.
 2. Run local baseline tests and solver smoke tests; record exact versions and results.
 3. Produce a module reuse/refactor/new-work matrix.
-4. Define the first canonical specification and candidate/result contracts.
+4. Define the first canonical specification and candidate/result contracts.\n5. Complete the controlled CalculiX-versus-Code_Aster-versus-Elmer evaluation and document the backend decision.
 5. Select one bounded parameterised bracket benchmark.
 6. Implement a small deterministic candidate-search controller using existing simulation functionality.
 7. Prove the end-to-end autonomous loop.
