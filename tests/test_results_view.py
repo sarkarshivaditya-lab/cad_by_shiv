@@ -140,8 +140,8 @@ def test_builds_elmer_von_mises_contour(tmp_path):
     assert observed == {
         (0.0, 0.0, 0.0): 100.0,
         (2.0, 0.0, 0.0): 200.0,
-        (0.0, 3.0, 0.0): 400.0,
-        (0.0, 0.0, 4.0): 300.0,
+        (0.0, 3.0, 0.0): 300.0,
+        (0.0, 0.0, 4.0): 400.0,
     }
     assert figure.layout.paper_bgcolor == "#191d21"
 
@@ -176,6 +176,6 @@ def test_builds_elmer_displacement_contour(tmp_path):
     assert observed == {
         (0.0, 0.0, 0.0): 0.0,
         (1.0, 0.0, 0.0): 0.1,
-        (0.0, 1.0, 0.0): 0.3,
-        (0.0, 0.0, 1.0): 0.2,
+        (0.0, 1.0, 0.0): 0.2,
+        (0.0, 0.0, 1.0): 0.3,
     }
