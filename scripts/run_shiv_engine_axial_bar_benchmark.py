@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import subprocess
 import time
 from pathlib import Path
 
@@ -16,7 +17,7 @@ import gmsh
 import meshio
 import numpy as np
 
-from cadshiv.calculix import run_calculix
+from cadshiv.calculix import find_calculix, run_calculix
 from cadshiv.config import load_materials
 from cadshiv.inp import FixedSupport, SurfacePressure, export_calculix_inp
 from cadshiv.mesh_quality import assess_tetrahedral_mesh
@@ -94,15 +95,28 @@ def create_mesh(element_size_mm: float, mesh_path: Path) -> dict[str, object]:
     physical = mesh.cell_data.get("gmsh:physical")
     if physical is None or len(physical) != len(mesh.cells):
         raise RuntimeError("MSH file did not retain Gmsh physical-group tags.")
-    physical_tags = sorted({int(value) for block in physical for value in block})
-    if len(physical_tags) < 3:
-        raise RuntimeError("Expected physical tags for volume and both end faces.")
+    expected_groups = {
+        "BAR_VOLUME": (3, "tetra"),
+        "FIXED_X_MIN": (2, "triangle"),
+        "LOAD_X_MAX": (2, "triangle"),
+    }
+    for name, (dimension, cell_type) in expected_groups.items():
+        group = mesh.field_data.get(name)
+        if group is None or int(group[1]) != dimension:
+            raise RuntimeError(f"Missing or incorrectly dimensioned physical group {name}.")
+        tag = int(group[0])
+        found = any(
+            cell.type == cell_type and np.any(np.asarray(block) == tag)
+            for cell, block in zip(mesh.cells, physical)
+        )
+        if not found:
+            raise RuntimeError(f"Physical group {name} has no corresponding {cell_type} elements.")
 
     return {
         "nodes": int(len(mesh.points)),
         "tetrahedra": int(len(tetrahedra)),
         "quality": quality,
-        "physical_tags": physical_tags,
+        "physical_groups": sorted(expected_groups),
         "mesh_sha256": hashlib.sha256(mesh_path.read_bytes()).hexdigest(),
     }
 
@@ -121,7 +135,7 @@ def _reported_reaction(dat_path: Path) -> np.ndarray:
     return np.array([float(value) for value in match.groups()], dtype=float)
 
 
-def run_case(element_size_mm: float, material) -> dict[str, object]:
+def run_case(element_size_mm: float, material, solver_version: str) -> dict[str, object]:
     """Generate, solve and evaluate one mesh-refinement level."""
     stem = f"axial_bar_{element_size_mm:g}mm".replace(".", "p")
     mesh_path = RUN_DIR / f"{stem}.msh"
@@ -131,10 +145,6 @@ def run_case(element_size_mm: float, material) -> dict[str, object]:
     mesh_info = create_mesh(element_size_mm, mesh_path)
     mesh = meshio.read(mesh_path)
     points = np.asarray(mesh.points[:, :3], dtype=float)
-    tetrahedra = np.vstack([
-        np.asarray(cell.data, dtype=int)
-        for cell in mesh.cells if cell.type == "tetra"
-    ])
     exported = export_calculix_inp(
         mesh_path,
         input_path,
@@ -199,7 +209,7 @@ def run_case(element_size_mm: float, material) -> dict[str, object]:
         "tetrahedra": mesh_info["tetrahedra"],
         "mesh_sha256": mesh_info["mesh_sha256"],
         "mesh_quality": mesh_info["quality"],
-        "physical_tags": mesh_info["physical_tags"],
+        "physical_groups": mesh_info["physical_groups"],
         "pressure_faces": exported["pressured_faces"],
         "applied_force_n": expected_force,
         "analytical_shortening_mm": -expected_shortening,
@@ -211,7 +221,7 @@ def run_case(element_size_mm: float, material) -> dict[str, object]:
         "support_reaction_n": reaction.tolist(),
         "force_imbalance_n": imbalance_norm,
         "solver_runtime_seconds": runtime_seconds,
-        "solver_version": "record separately from ccx -v",
+        "solver_version": solver_version,
     }
     print(
         f"{element_size_mm:5.2f} mm | {mesh_info['nodes']:7,d} nodes | "
@@ -231,7 +241,17 @@ def main() -> None:
     if not np.isclose(material.poisson_ratio, POISSON_RATIO):
         raise ValueError("Selected material Poisson ratio does not match benchmark.")
 
-    print("SHIV ENGINE axial-bar benchmark | mm, N, MPa | C3D4")
+    executable = find_calculix()
+    if executable is None:
+        raise RuntimeError("CalculiX 'ccx' was not found on PATH.")
+    version_result = subprocess.run(
+        [executable, "-v"], capture_output=True, text=True, check=False
+    )
+    solver_version = (version_result.stdout + version_result.stderr).strip()
+    if not solver_version:
+        solver_version = f"version command returned {version_result.returncode}"
+
+    print(f"SHIV ENGINE axial-bar benchmark | mm, N, MPa | C3D4 | {solver_version}")
     print(
         f"Geometry: {LENGTH_MM:g} x {WIDTH_MM:g} x {HEIGHT_MM:g} mm | "
         f"E={YOUNGS_MODULUS_MPA:g} MPa | nu={POISSON_RATIO:g} | "
@@ -243,7 +263,7 @@ def main() -> None:
         f"Applied force: {PRESSURE_MPA * WIDTH_MM * HEIGHT_MM:.6g} N"
     )
     print("\nMesh | Nodes | Elements | Mean loaded-face Ux | Gauge Sxx | Equilibrium | Time")
-    results = [run_case(size, material) for size in MESH_SIZES_MM]
+    results = [run_case(size, material, solver_version) for size in MESH_SIZES_MM]
 
     fine = results[-1]
     if fine["displacement_error_percent"] > DISPLACEMENT_TOLERANCE_PERCENT:
