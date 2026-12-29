@@ -237,7 +237,7 @@ End
 
 Body 1
   Name = "CAD by Shiv structural component"
-  Target Bodies({len(body_ids)}) = {{{body_list}}}
+  Target Bodies({len(body_ids)}) = {body_list}
   Equation = 1
   Material = 1
 End
@@ -272,7 +272,7 @@ End
 
 Boundary Condition 1
   Name = "Fully fixed CAD faces"
-  Target Boundaries({len(support_ids)}) = {{{support_list}}}
+  Target Boundaries({len(support_ids)}) = {support_list}
   Displacement 1 = Real 0.0
   Displacement 2 = Real 0.0
   Displacement 3 = Real 0.0
@@ -280,7 +280,7 @@ End
 
 Boundary Condition 2
   Name = "Inward pressure on CAD faces"
-  Target Boundaries({len(pressure_ids)}) = {{{pressure_list}}}
+  Target Boundaries({len(pressure_ids)}) = {pressure_list}
   Normal Force = Real {-pressure_mpa:.12g}
 End
 """
