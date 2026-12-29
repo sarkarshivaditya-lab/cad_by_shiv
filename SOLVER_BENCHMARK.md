@@ -219,6 +219,8 @@ The comparison uses matching source-mesh hashes, compares mean loaded-face X dis
 
 The reported Elmer force-imbalance residuals are all below the benchmark's 0.5 N diagnostic threshold and are negligible relative to the 1,000 N applied resultant. This is evidence of numerical agreement and equilibrium for the tested axial-bar model and the current extraction path. The reaction calculation uses Elmer's `displacement loads` field as implemented by the comparison runner; retain the solver/build-specific qualification and inspect the local JSON/logs if the field's detailed semantics or sign convention is being audited.
 
+The focused comparison regression suite was then run locally on macOS (Python 3.11.18, pytest 9.2.0): **6 passed in 0.03 seconds**. This validates the six covered comparison-helper tests, not the external solver executables themselves.
+
 **Assessment:** the controlled CalculiX–Elmer comparison passed its reported diagnostic checks on all three mesh levels. This is a meaningful cross-solver verification result for the specific 3D, small-displacement, isotropic linear-elastic C3D4 axial-compression benchmark. It does not validate arbitrary geometry, other element types, general boundary-condition mappings, other material models, nonlinear behaviour, multiphysics, or production readiness of an Elmer adapter. The local JSON result is not committed by this documentation update.
 
 ## 8. Current decision
